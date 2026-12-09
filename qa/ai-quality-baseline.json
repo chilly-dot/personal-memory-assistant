@@ -1,0 +1,9 @@
+{
+  "version": "lexical-smoke-v1",
+  "dataset_sha256": "802ed2a469e1697749a989aa5ceedb63a98358c947a78c1c5719cf5f6888c7db",
+  "mode": "keyword_search_12",
+  "minimum_at_5": {"precision": 0.23, "recall": 0.63, "hit": 0.72, "rr": 0.63, "ndcg": 0.60},
+  "max_unanswerable_nonempty_rate": 0.25,
+  "scope": "49 synthetic documents, 44 fixed queries: 36 positive and 8 unanswerable. Lexical fallback only; not production vector quality.",
+  "review_required_for_changes": true
+}

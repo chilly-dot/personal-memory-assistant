@@ -1,0 +1,93 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.so
+.venv/
+venv/
+env/
+
+# 本机凭据与依赖（私有仓库也不提交）
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+node_modules/
+
+# 编辑器
+.vscode/
+.idea/
+
+# 运行时数据（不应入库）
+backend/data/*
+backend/data/vectors.npy
+backend/data/vectors.npy.tmp
+backend/data/memories.*.jsonl
+backend/data/index.json
+backend/data/settings.json
+backend/data/todos.json
+backend/data/todos.json.tmp
+backend/data/attachments/
+!backend/data/.gitkeep
+
+# 系统
+.DS_Store
+Thumbs.db
+
+# 日志
+*.log
+.tmp_*.txt
+.tmp_*.json
+.tmp_*.mjs
+frontend/promo/frames/
+frontend/promo/analysis.wav
+frontend/promo/raw-record.webm
+frontend/promo/video-only.mp4
+frontend/promo/video-only-60.mp4
+frontend/promo/video-only-v2.mp4
+frontend/promo/check_*.png
+
+# 构建产物和安装界面生成素材
+build/
+dist/
+*.spec
+packaging/assets/
+
+# 媒体成品不进版本库（音乐版权 / 体积）
+frontend/promo/3-strikes.mp3
+frontend/promo/*.mp4
+frontend/promo/dolly/*.mp4
+
+# AI 简历子应用构建产物（源码在 resume-app/，构建命令见 HANDOFF §19）
+frontend/resume/
+resume-app/node_modules/
+resume-app/dist/
+resume-app/.env*
+
+# 学术PPT 渲染工具链（本机安装，不入库）
+tools/
+.PsnMory/
+backend/pptgen/assets/node_modules/
+
+# Local handoff notes and generated evaluation evidence (may contain host details).
+/HANDOFF.md
+/models/
+/docs/evaluation/*
+!/docs/evaluation/README.md
+*.sqlite
+*.sqlite3
+*.sqlite3-*
+*.db
+*.db-*
+*.pfx
+*.p12
+*.crt
+*.cer
+*.jks
+*.keystore
+*.bak
+*.dump
+*.har
+/frontend/promo/*.wav

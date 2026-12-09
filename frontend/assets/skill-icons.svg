@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+<symbol id="layers" viewBox="0 0 24 24"><path d="m12 2 10 5-10 5L2 7z" fill="currentColor"/><path d="m2 12 10 5 10-5M2 17l10 5 10-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></symbol>
+<symbol id="code" viewBox="0 0 24 24"><path d="m8 6-6 6 6 6m8-12 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="folder" viewBox="0 0 24 24"><path d="M2 6a2 2 0 0 1 2-2h5l3 3h8a2 2 0 0 1 2 2v11H2z" fill="currentColor" opacity=".25"/><path d="M2 9h20l-2 11H2z" fill="currentColor"/><path d="M2 9V6a2 2 0 0 1 2-2h5l3 3h8" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+<symbol id="edit" viewBox="0 0 24 24"><path d="M14 4H4v16h16V10M12 12l7-9 3 3-8 8-4 1z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="upload" viewBox="0 0 24 24"><path d="M12 16V2M6 8l6-6 6 6M3 14v7h18v-7" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="plus" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+<symbol id="refresh" viewBox="0 0 24 24"><path d="M20 8a8 8 0 0 0-14-2L3 9m0-6v6h6M4 16a8 8 0 0 0 14 2l3-3m0 6v-6h-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="copy" viewBox="0 0 24 24"><path d="M9 8h11v13H9zM15 8V3H4v13h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+<symbol id="save" viewBox="0 0 24 24"><path d="M4 3h14l3 3v15H3V3zM7 3v7h10V3M7 21v-7h10v7" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round"/></symbol>
+<symbol id="trash" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="zip" viewBox="0 0 24 24"><path d="M4 2h11l5 5v15H4z" fill="currentColor" opacity=".15"/><path d="M4 2h11l5 5v15H4zM15 2v6h5M9 3v2m3 0v2m-3 0v2m3 0v2M7 15h10v5H7z" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 17h4" stroke="currentColor" stroke-width="1.5"/></symbol>
+<symbol id="expand" viewBox="0 0 24 24"><path d="M14 3h7v7M21 3l-7 7M10 21H3v-7m0 7 7-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="currentColor"/><path d="M12 10v7m0-11v1" stroke="white" stroke-width="2" stroke-linecap="round"/></symbol>
+<symbol id="sparkles" viewBox="0 0 24 24"><path d="m12 2 3 7 7 3-7 3-3 7-3-7-7-3 7-3zM20 1v6m-3-3h6" fill="currentColor"/></symbol>
+</svg>

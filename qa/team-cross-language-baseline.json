@@ -1,0 +1,8 @@
+{
+  "version": "independent-bilingual-v1",
+  "positive_questions": 24,
+  "minimum_hit_at_1": 0.75,
+  "minimum_recall_at_8": 0.95,
+  "minimum_evidence_recall_at_8": 0.90,
+  "limits": "Synthetic topics, not a blinded natural-user evaluation; generic no-answer probes are reported without claiming abstention."
+}

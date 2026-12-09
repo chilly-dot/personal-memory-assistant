@@ -1,0 +1,32 @@
+[
+  {
+    "output": "flame.png",
+    "source": "ChatGPT 图像 2026年12月6日 17_08_09-1.png",
+    "sha256": "E927146908ABAA23A469FF1359F33A0A124E74D942882C2288F772B791B7231D",
+    "size": [
+      106,
+      117
+    ],
+    "crop": [
+      280,
+      250,
+      660,
+      730
+    ]
+  },
+  {
+    "output": "header-cat.png",
+    "source": "ChatGPT 图像 2026年12月6日 17_08_10-2.png",
+    "sha256": "441E4F429583E7BFBA9559741CFF04BB9B0B0C58CC019E68B0F3391D68196E6A",
+    "size": [
+      1086,
+      362
+    ],
+    "crop": [
+      0,
+      0,
+      2172,
+      724
+    ]
+  }
+]

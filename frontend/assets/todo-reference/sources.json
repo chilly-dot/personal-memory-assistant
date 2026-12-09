@@ -1,0 +1,47 @@
+[
+  {
+    "output": "header-cat.png",
+    "size": [
+      396,
+      255
+    ],
+    "source": "ChatGPT 图像 2026年12月6日 14_35_43-3.png",
+    "crop": [
+      65,
+      90,
+      1320,
+      850
+    ],
+    "sha256": "95F8D005EE73891583814B38B8691314BE902B6ACDC959B5C78B6A37725A639A"
+  },
+  {
+    "output": "checklist-cat.png",
+    "size": [
+      504,
+      320
+    ],
+    "source": "ChatGPT 图像 2026年12月6日 14_35_44-4.png",
+    "crop": [
+      85,
+      140,
+      1260,
+      800
+    ],
+    "sha256": "46457F21EDD9248561005E63F0912E9E74FD3145B688DBB781BE206B9F08AC04"
+  },
+  {
+    "output": "resting-cat.png",
+    "size": [
+      348,
+      270
+    ],
+    "source": "ChatGPT 图像 2026年12月6日 14_35_42-2.png",
+    "crop": [
+      170,
+      70,
+      1160,
+      900
+    ],
+    "sha256": "BE88943D73CF03D9470D405159BF91C907E99F2AF8F3469CC591F3BA822D533D"
+  }
+]

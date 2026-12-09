@@ -1,0 +1,53 @@
+/* 引入字体文件 */
+@font-face {
+  font-family: 'zql';
+  src: url('@/assets/fonts/zql.woff2') format('woff2')
+}
+
+/* 暖黄奶油主题（与主应用 frontend/styles.css v6「暖黄奶油」同一色系） */
+:root {
+  /* 基础颜色 */
+  --bg-color: #FFF9EC;
+  --bg-card-color: #ffffff;
+  --text-color: #463A2C;
+  --text-color2: #ffffff;
+  --primary-color: #C47B25;
+  --primary-color-hover: #A9681D;
+  --primary-color-active: #8F5716;
+  --card-color: white;
+
+  /* 色阶（蜂蜜金） */
+  --color-1: #5C3A0E;
+  /* 最深，用于标题、文本强调 */
+  --color-2: #7A4E14;
+  /* 深色背景、边框 */
+  --color-3: #C47B25;
+  /* 主要按钮、链接 */
+  --color-4: #D98A26;
+  /* 较亮的按钮、悬浮效果 */
+  --color-5: #EFA63B;
+  /* 次级按钮、图标 */
+  --color-6: #FFC45A;
+  /* 较亮文本、次级背景 */
+  --color-7: #FFE3A6;
+  /* 最亮，用于背景高亮、阴影 */
+
+  /* 聊天界面变量 */
+  --chat-bg: #FFFDF7;
+  --chat-user-bubble: var(--color-4);
+  --chat-ai-bubble: var(--bg-card-color);
+  --chat-bubble-shadow: rgba(166, 124, 40, 0.08);
+  --chat-input-bg: var(--bg-card-color);
+  --chat-border: #F0E4CB;
+  --chat-input-text: var(--text-color);
+  --chat-placeholder: #B8A88C;
+}
+
+body {
+  transition: background-color 0.3s, color 0.3s;
+  background-color: var(--bg-color);
+  color: var(--text-color);
+  font-family: 'zql';
+  transition: all 0.3s;
+  box-sizing: border-box;
+}

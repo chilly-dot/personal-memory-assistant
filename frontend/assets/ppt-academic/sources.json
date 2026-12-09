@@ -1,0 +1,62 @@
+[
+  {
+    "size": [
+      112,
+      113
+    ],
+    "output": "cap.png",
+    "sha256": "0C389F099ECB292F2D416C1DABB2325BABEE8B13B3E9B74593F9B0D1E5856CBA",
+    "crop": [
+      110,
+      115,
+      1030,
+      1035
+    ],
+    "source": "ChatGPT 图像 2026年12月7日 12_25_54-1.png"
+  },
+  {
+    "size": [
+      78,
+      78
+    ],
+    "output": "document.png",
+    "sha256": "CD0A996A1CCA47CA0C37EC17EC7AE3F83DA48EDDC78101C713077B41C8405166",
+    "crop": [
+      115,
+      115,
+      1010,
+      1015
+    ],
+    "source": "ChatGPT 图像 2026年12月7日 12_26_00-2.png"
+  },
+  {
+    "size": [
+      580,
+      338
+    ],
+    "output": "scholar-cat.png",
+    "sha256": "DC5D3C38827D166D0691B601D104D1AC68928C96B224EA1CB11A41B99D8D845A",
+    "crop": [
+      0,
+      155,
+      1448,
+      845
+    ],
+    "source": "ChatGPT 图像 2026年12月7日 12_26_04-3.png"
+  },
+  {
+    "size": [
+      360,
+      255
+    ],
+    "output": "history-empty.png",
+    "sha256": "22EB4E7E597A96F97ECF1168B1D7D1686649C62E587D07E1735756BA28690A08",
+    "crop": [
+      120,
+      150,
+      1200,
+      850
+    ],
+    "source": "ChatGPT 图像 2026年12月7日 12_26_09-4.png"
+  }
+]

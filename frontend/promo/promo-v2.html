@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>个人记忆助手 · 宣传片</title>
+<style>
+  :root { color-scheme:dark; --ink:#f6f8ff; --muted:#a3adbf; --cyan:#5de4f5; --violet:#aa91ff; --gold:#ffc77a; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html,body { width:100%; height:100%; overflow:hidden; background:#02040a; }
+  body { font-family:"Microsoft YaHei UI","Microsoft YaHei","PingFang SC","Segoe UI",sans-serif; }
+  .stage { width:100vw; height:100vh; position:relative; overflow:hidden;
+    background:radial-gradient(ellipse at 65% 35%,#12182d 0%,#070a14 45%,#03050b 82%); }
+  .stage::before { content:""; position:absolute; inset:0; z-index:1; pointer-events:none;
+    background:linear-gradient(rgba(124,161,255,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(124,161,255,.045) 1px,transparent 1px);
+    background-size:64px 64px; mask-image:linear-gradient(90deg,transparent,#000 20%,#000 80%,transparent); }
+  #three-orbit { position:absolute; inset:0; width:100%; height:100%; z-index:1; pointer-events:none;
+    filter:drop-shadow(0 0 38px rgba(255,193,117,.22)); }
+  #tech-field { position:absolute; inset:0; z-index:1; width:100%; height:100%; pointer-events:none; }
+  #light-sweep { position:absolute; z-index:2; top:-60%; left:-30%; width:32%; height:230%; pointer-events:none;
+    transform:rotate(23deg); background:linear-gradient(90deg,transparent,rgba(88,220,255,.02),rgba(179,154,255,.12),rgba(88,220,255,.02),transparent);
+    filter:blur(14px); mix-blend-mode:screen; }
+  .noise { position:absolute; inset:0; z-index:7; opacity:.028; pointer-events:none;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+  .vignette { position:absolute; inset:0; z-index:6; pointer-events:none;
+    background:radial-gradient(ellipse at 50% 42%,transparent 43%,rgba(0,0,0,.48) 100%); }
+  .hud { position:absolute; left:48px; right:48px; top:34px; z-index:8; display:flex; align-items:center; justify-content:space-between;
+    color:#aab9d3; font:700 11px/1.2 "Microsoft YaHei UI","Segoe UI",sans-serif; letter-spacing:.14em; }
+  .hud .mark { color:#72e3f3; }
+  .hud .right { display:flex; align-items:center; gap:16px; }
+  .hud .status-dot { width:6px; height:6px; border-radius:50%; background:#8cf4df; box-shadow:0 0 13px #67f2d8; }
+  .foot { position:absolute; z-index:8; bottom:29px; left:48px; right:48px; color:#75839f;
+    display:flex; align-items:center; gap:15px; font:700 10px/1 "Microsoft YaHei UI","Segoe UI",sans-serif; letter-spacing:.13em; }
+  .foot .track { height:1px; position:relative; flex:1; background:rgba(151,172,225,.23); }
+  #progress { position:absolute; left:0; top:-1px; height:3px; width:0; background:linear-gradient(90deg,var(--violet),var(--cyan));
+    box-shadow:0 0 16px rgba(92,224,245,.9); }
+  .scene { position:absolute; inset:0; z-index:3; display:grid; place-items:center; }
+  .el { will-change:transform,opacity; transform-origin:center; }
+  .eyebrow { color:var(--cyan); font:800 12px/1.2 "Microsoft YaHei UI","Segoe UI",sans-serif; letter-spacing:.20em; }
+  .big { color:var(--ink); font-size:75px; line-height:1.18; letter-spacing:-.045em; font-weight:760; }
+  .big em { font-style:normal; color:#a994ff; }
+  .big strong { font-weight:760; color:#68e7f4; }
+  .sub { color:#b9c4dc; font-size:20px; font-weight:500; }
+  .brand-glyph { width:112px; height:112px; border-radius:29px; display:grid; place-items:center;
+    background:linear-gradient(140deg,#ede5ff 0%,#b49bff 45%,#6ce9f1 100%);
+    box-shadow:0 0 0 1px rgba(255,255,255,.55) inset,0 25px 80px rgba(93,171,255,.35),0 0 90px rgba(180,115,255,.24); }
+  .brand-glyph svg { width:61px; height:61px; color:#19213e; }
+
+  .intro-stack { text-align:center; display:grid; justify-items:center; gap:23px; }
+  .intro-stack .big { font-size:81px; }
+  .intro-stack .sub { max-width:650px; }
+  .manifest { width:1020px; display:grid; gap:27px; }
+  .manifest .big { max-width:1020px; font-size:72px; }
+  .manifest-foot { display:flex; gap:18px; align-items:center; color:#b0bdd3; font:700 13px/1.5 Consolas,"Segoe UI",sans-serif; letter-spacing:.13em; }
+  .manifest-foot .line { width:78px; height:2px; background:linear-gradient(90deg,var(--cyan),var(--violet)); box-shadow:0 0 18px var(--cyan); }
+  .orbit-words { position:absolute; inset:0; pointer-events:none; }
+  .orbit-word { position:absolute; border:1px solid rgba(130,181,242,.31); background:rgba(9,15,30,.63);
+    backdrop-filter:blur(12px); border-radius:13px; padding:13px 18px; color:#c9d7ed;
+    font:700 12px/1 Consolas,"Segoe UI",sans-serif; letter-spacing:.16em; box-shadow:0 16px 48px rgba(0,0,0,.28); }
+  #word-a { top:132px; right:170px; } #word-b { bottom:142px; right:250px; } #word-c { top:215px; right:70px; }
+
+  /* Product window follows the actual app's top bar, view tabs, panels and draft workflow. */
+  .app-window { position:relative; width:1050px; height:535px; border-radius:22px; overflow:hidden;
+    background:#faf8f3; border:1px solid rgba(212,226,255,.88);
+    box-shadow:0 40px 120px rgba(0,0,0,.62),0 0 0 1px rgba(116,204,255,.16),0 0 68px rgba(74,138,255,.24);
+    color:#222942; transform-style:preserve-3d; }
+  .app-window::after { content:""; position:absolute; inset:0; pointer-events:none; border-radius:22px;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.9),inset 0 0 35px rgba(81,117,225,.045); }
+  .scan-beam { position:absolute; z-index:8; left:2%; right:2%; height:2px; pointer-events:none;
+    background:linear-gradient(90deg,transparent,rgba(96,220,247,.6) 22%,rgba(194,160,255,.52) 63%,transparent);
+    box-shadow:0 0 18px rgba(91,209,248,.62),0 0 35px rgba(113,128,255,.3); mix-blend-mode:screen; }
+  .app-bar { height:66px; display:flex; align-items:center; padding:0 24px; gap:18px; border-bottom:1px solid #e9e5de;
+    background:linear-gradient(120deg,#fffefb,#f6f2e9); }
+  .app-logo { display:flex; align-items:center; gap:9px; font-weight:820; font-size:17px; color:#343350; white-space:nowrap; }
+  .app-logo .icon { width:30px; height:30px; border-radius:9px; display:grid; place-items:center;
+    background:linear-gradient(135deg,#ffd990,#e4a941); color:#35260d; font-size:17px; }
+  .app-tabs { margin-left:25px; display:flex; align-items:center; padding:4px; gap:3px; border-radius:12px; background:#eeebe4; }
+  .app-tab { padding:8px 18px; border-radius:9px; color:#888b94; font-size:13px; font-weight:760; }
+  .app-tab.active { color:#9e6c23; background:white; box-shadow:0 2px 10px rgba(63,56,45,.1); }
+  .app-status { margin-left:auto; display:flex; align-items:center; gap:7px; color:#66836f; font-size:11px; font-weight:750; }
+  .app-status i { display:block; width:7px; height:7px; border-radius:50%; background:#69c48b; box-shadow:0 0 8px rgba(105,196,139,.5); }
+  .app-body { height:469px; padding:22px; }
+  .panel { background:#fff; border:1px solid #e8e4dd; border-radius:17px;
+    box-shadow:0 8px 24px rgba(44,36,29,.065); }
+  .panel-head { display:flex; align-items:center; justify-content:space-between; padding:17px 19px; border-bottom:1px solid #eee9e2; }
+  .panel-head h3 { font-size:17px; color:#31384b; font-weight:780; }
+  .panel-head span { color:#ad9b80; font-size:11px; font-weight:700; }
+  .chat-grid { display:grid; grid-template-columns:1.75fr 1fr; gap:17px; height:100%; }
+  .chat-main,.chat-side { height:100%; overflow:hidden; }
+  .chat-messages { height:278px; padding:22px; display:flex; flex-direction:column; gap:12px; }
+  .chat-bubble { max-width:75%; padding:14px 17px; border-radius:14px; font-size:14px; line-height:1.45; }
+  .chat-bubble.user { margin-left:auto; color:#6b4b1e; background:#fff0cd; border:1px solid #f1dba4; }
+  .chat-bubble.assistant { max-width:88%; color:#3b4352; background:#f7f6f3; border:1px solid #ebe8e1; }
+  .answer-list { display:grid; gap:8px; margin-top:11px; }
+  .answer-list div { border-left:2px solid #e0a844; padding-left:10px; }
+  .chat-input { margin:0 18px; border-radius:11px; border:1px solid #e8e4dd; height:44px; color:#a2a4ac;
+    display:flex; align-items:center; padding:0 13px; font-size:13px; }
+  .chat-send { margin-left:auto; width:28px; height:28px; border-radius:8px; display:grid; place-items:center;
+    background:#f4b944; color:#44300d; font-size:17px; }
+  .event-list { padding:17px; display:grid; gap:12px; }
+  .event-row { display:flex; gap:10px; align-items:flex-start; font-size:12px; line-height:1.3; color:#697080; }
+  .event-row i { display:block; width:8px; height:8px; flex:none; margin-top:3px; border-radius:50%; background:#b7a0ef; }
+  .event-row strong { color:#30394e; font-weight:750; }
+  .event-row small { display:block; color:#a4a9b5; margin-top:3px; }
+
+  .library-shell { height:100%; padding:18px 20px; }
+  .library-toolbar { display:flex; gap:9px; align-items:center; margin-bottom:17px; }
+  .filter { padding:9px 14px; border-radius:999px; border:1px solid #eae5dc; background:white;
+    font-size:12px; font-weight:740; color:#8b8d99; }
+  .filter.active { color:#a46d20; background:#fff2d3; border-color:#eed6a5; }
+  .search { margin-left:auto; color:#9ba0aa; background:white; border:1px solid #eae5dc; border-radius:9px;
+    font-size:12px; padding:10px 14px; min-width:170px; }
+  .library-cards { display:grid; grid-template-columns:repeat(3,1fr); gap:13px; }
+  .memory-card { min-height:140px; padding:17px; border-radius:14px; background:#fff;
+    border:1px solid #e9e3d9; box-shadow:0 7px 20px rgba(49,38,26,.055); }
+  .memory-card .type { font-size:10px; font-weight:850; color:#bb8237; letter-spacing:.18em; }
+  .memory-card h4 { margin-top:11px; font-size:15px; color:#343849; line-height:1.3; }
+  .memory-card p { margin-top:10px; font-size:12px; color:#858a98; line-height:1.4; }
+  .memory-card .meta { margin-top:15px; font-size:11px; color:#aaa294; }
+  .memory-card.highlight { border-color:#d5ae6d; background:#fff9ed; box-shadow:0 12px 32px rgba(210,144,52,.16); }
+  .modal-shade { position:absolute; inset:66px 0 0; background:rgba(30,32,42,.22); display:grid; place-items:center; }
+  .entry-modal { width:455px; padding:22px; background:#fffefa; border:1px solid #eddcbf; border-radius:18px;
+    box-shadow:0 24px 70px rgba(31,30,35,.28); }
+  .entry-modal h3 { color:#383949; font-size:20px; margin-bottom:19px; }
+  .entry-modal label { display:block; color:#8d8a86; font-size:11px; font-weight:750; margin-bottom:12px; }
+  .entry-modal .field { display:block; padding:11px 12px; color:#4f5360; font-size:13px; font-weight:650;
+    border-radius:9px; background:#faf8f3; border:1px solid #e9e3da; margin-top:5px; }
+  .entry-modal .save { width:100%; margin-top:6px; padding:12px; border-radius:10px;
+    background:linear-gradient(90deg,#f8c866,#e8a847); color:#47300f; font-size:13px; font-weight:800; text-align:center; }
+  .auto-toast { position:absolute; bottom:26px; right:28px; width:275px; border:1px solid #d8e5d8; border-radius:12px;
+    background:#f2fbf2; padding:14px; box-shadow:0 13px 35px rgba(32,72,44,.15); color:#44755a;
+    font-size:12px; line-height:1.35; font-weight:650; }
+  .auto-toast b { display:block; margin-bottom:4px; color:#305d40; font-size:13px; }
+  .import-grid { height:100%; display:grid; grid-template-columns:1fr 1fr; gap:17px; }
+  .dropzone { margin:17px; height:236px; border:2px dashed #e9d7ae; border-radius:13px;
+    background:#fffaf0; display:grid; place-items:center; align-content:center; gap:13px; text-align:center; }
+  .dropzone .symbol { font-size:35px; color:#dda647; }
+  .dropzone b { font-size:15px; color:#4b4d56; }
+  .dropzone span { font-size:11px; color:#a5a2a0; }
+  .file-token { margin:0 17px; display:flex; align-items:center; gap:10px; padding:12px; border-radius:10px;
+    background:#f6f3ee; border:1px solid #e9e3d9; color:#666b78; font-size:12px; }
+  .file-token b { color:#bf8531; }
+  .draft-stack { padding:15px; display:grid; gap:10px; }
+  .draft { padding:13px 14px; border-radius:10px; border:1px solid #eadfd0; background:#fffaf3;
+    display:flex; align-items:center; gap:11px; color:#555968; font-size:12px; font-weight:650; }
+  .draft .check { width:18px; height:18px; border-radius:6px; display:grid; place-items:center;
+    background:#f4be5d; color:#4b330d; font-size:12px; }
+  .draft-commit { margin-top:8px; background:#efb64f; color:#49320d; border-radius:10px; padding:13px;
+    font-size:12px; font-weight:800; text-align:center; }
+  .attachment { margin-top:15px; padding:13px; border-radius:11px; border:1px solid #eddbb3;
+    background:#fff7e6; display:flex; align-items:center; gap:11px; color:#5d5e66; font-size:13px; }
+  .attachment .file-icon { width:36px; height:42px; border-radius:8px; background:#f6c265; display:grid; place-items:center;
+    color:#573c14; font-size:20px; }
+  .attachment b { color:#454b5c; }
+  .attachment .view-file { margin-left:auto; padding:8px 10px; color:#8b5e20; border-radius:8px;
+    background:#ffe4ac; font-weight:800; font-size:11px; }
+  .drawer { position:absolute; right:0; top:66px; bottom:0; width:350px; padding:24px; background:#fffefa;
+    border-left:1px solid #eadfcf; box-shadow:-16px 0 50px rgba(45,39,32,.13); }
+  .drawer h3 { color:#343a4c; font-size:19px; margin-top:20px; }
+  .drawer .type { color:#b47a2c; font-size:11px; font-weight:800; letter-spacing:.2em; }
+  .drawer p { color:#777e8b; font-size:13px; line-height:1.6; margin-top:15px; }
+  .drawer .preview { margin-top:23px; padding:19px; border:1px solid #e8dcc9; border-radius:12px;
+    background:#fff8e8; color:#8a632d; font-size:13px; font-weight:700; }
+  .drawer .action { margin-top:15px; padding:12px; border-radius:9px; background:#f1bd60;
+    color:#49310f; text-align:center; font-size:12px; font-weight:820; }
+
+  .scene-copy { position:absolute; left:83px; bottom:45px; z-index:4; display:grid; gap:12px; }
+  .scene-copy .eyebrow { font-size:11px; }
+  .scene-copy h2 { font-size:42px; letter-spacing:-.04em; color:#f5f8ff; line-height:1.18; }
+  .scene-copy h2 em { font-style:normal; color:#68e5f4; }
+  .scene-copy p { color:#b7c5dc; font-size:14px; }
+  .ui-scene .app-window { margin-top:-18px; }
+  .feature-lines { width:1040px; display:grid; gap:20px; text-align:center; justify-items:center; }
+  .feature-lines .big { font-size:64px; }
+  .feature-pills { display:flex; gap:11px; justify-content:center; margin-top:8px; }
+  .feature-pills span { padding:12px 18px; border:1px solid rgba(131,193,255,.32); border-radius:999px;
+    color:#d2dcf2; background:rgba(18,31,57,.6); font:700 12px Consolas,"Segoe UI",sans-serif; letter-spacing:.1em; }
+  .outro-stack { display:grid; justify-items:center; gap:22px; text-align:center; }
+  .outro-stack .brand-glyph { width:86px; height:86px; border-radius:23px; }
+  .outro-stack .brand-glyph svg { width:48px; height:48px; }
+  .outro-stack .big { font-size:70px; }
+  #end-curtain { position:absolute; inset:0; z-index:95; background:#02040a; opacity:0; pointer-events:none; }
+  #play-overlay { position:absolute; inset:0; z-index:100; display:grid; place-items:center; background:rgba(3,5,12,.88); cursor:pointer; }
+  #play-overlay button { pointer-events:none; border:1px solid rgba(105,222,255,.5); border-radius:999px;
+    padding:17px 42px; background:linear-gradient(120deg,#b5a1ff,#6cdeec); color:#152039; font:800 16px "Segoe UI",sans-serif; letter-spacing:.1em; }
+  body.render * { animation:none!important; transition:none!important; }
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+  <canvas id="three-orbit" aria-hidden="true"></canvas>
+  <svg id="tech-field" viewBox="0 0 1280 720" preserveAspectRatio="none" aria-hidden="true">
+    <defs>
+      <linearGradient id="trace-gradient"><stop stop-color="#6675ff" stop-opacity="0"/><stop offset="50%" stop-color="#74e6f7" stop-opacity=".7"/><stop offset="100%" stop-color="#6675ff" stop-opacity="0"/></linearGradient>
+      <radialGradient id="node-glow"><stop stop-color="#9eefff" stop-opacity=".9"/><stop offset="100%" stop-color="#5aaafa" stop-opacity="0"/></radialGradient>
+    </defs>
+    <g id="field-lines"></g><g id="field-pulses"></g>
+  </svg>
+  <div id="light-sweep"></div>
+  <div class="hud"><span><span class="mark">◈</span> &nbsp; 个人记忆助手</span><span class="right"><i class="status-dot"></i> 记忆引擎 / 运行中</span></div>
+
+  <div class="scene" data-scene="intro">
+    <div class="intro-stack">
+      <div class="brand-glyph el" id="intro-glyph"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="6" cy="6" r="2.4"/><circle cx="18" cy="8" r="2.4"/><circle cx="9" cy="18" r="2.4"/><path d="M8.2 7.1 15.7 8M7 8.2l1.2 7.6M16.6 10.1 10.9 16.5"/></svg></div>
+      <div class="eyebrow el" id="intro-kicker">让记忆有新的打开方式</div>
+      <div class="big el" id="intro-title">个人记忆助手</div>
+      <div class="sub el" id="intro-sub">重要的每件事，都有迹可循。</div>
+    </div>
+  </div>
+
+  <div class="scene" data-scene="manifest">
+    <div class="manifest">
+      <div class="eyebrow el" id="manifest-kicker">一段人生 / 无数细节</div>
+      <div class="big el" id="manifest-line">经历，值得留存。<br>记忆，随时可查。<br><strong>重要的，触手可及。</strong></div>
+      <div class="manifest-foot el" id="manifest-foot"><span class="line"></span> 零散片段，连成完整记忆</div>
+    </div>
+    <div class="orbit-words"><div class="orbit-word el" id="word-a">笔记 / 已保存</div><div class="orbit-word el" id="word-b">项目 / 已关联</div><div class="orbit-word el" id="word-c">文件 / 原件留存</div></div>
+  </div>
+
+  <div class="scene ui-scene" data-scene="chat">
+    <div class="app-window el" id="chat-window">
+      <div class="app-bar"><div class="app-logo"><span class="icon">◈</span>个人记忆助手</div><div class="app-tabs"><span class="app-tab active">对话</span><span class="app-tab">记忆库</span><span class="app-tab">导入</span></div><div class="app-status"><i></i>演示数据</div></div>
+      <div class="app-body chat-grid"><div class="panel chat-main"><div class="panel-head"><h3>◈ &nbsp; 向记忆提问</h3><span>理解上下文</span></div><div class="chat-messages"><div class="chat-bubble user el" id="chat-question">我的项目方案在哪里？</div><div class="chat-bubble assistant el" id="chat-answer">找到 3 条相关记忆。<div class="answer-list"><div class="el" data-answer>项目方案 · 草稿笔记</div><div class="el" data-answer>会议记录 · 后续安排</div><div class="el" data-answer>参考文件 · 原件已保存</div></div></div></div><div class="chat-input">问问关于自己的事… <span class="chat-send">↗</span></div></div><div class="panel chat-side"><div class="panel-head"><h3>记忆动态</h3><span>实时</span></div><div class="event-list"><div class="event-row"><i></i><span><strong>语义召回</strong><small>找到 3 条档案</small></span></div><div class="event-row"><i></i><span><strong>上下文已整理</strong><small>项目 · 本地档案</small></span></div><div class="event-row"><i></i><span><strong>回答已生成</strong><small>基于已保存的记忆</small></span></div></div></div></div>
+    </div>
+    <div class="scene-copy el" id="chat-copy"><div class="eyebrow">01 / 自然语言检索</div><h2>问一句，<br><em>想起全部。</em></h2></div>
+  </div>
+
+  <div class="scene ui-scene" data-scene="capture">
+    <div class="app-window el" id="capture-window">
+      <div class="app-bar"><div class="app-logo"><span class="icon">◈</span>个人记忆助手</div><div class="app-tabs"><span class="app-tab">对话</span><span class="app-tab active">记忆库</span><span class="app-tab">导入</span></div><div class="app-status"><i></i>演示数据</div></div>
+      <div class="app-body"><div class="panel library-shell"><div class="panel-head" style="padding:0 0 14px;"><h3>记忆库</h3><span>＋ 添加记忆</span></div><div class="library-toolbar" style="margin-top:17px;"><span class="filter active">全部</span><span class="filter">笔记</span><span class="filter">项目</span><span class="filter">文件</span><span class="search">⌕ &nbsp; 搜索记忆</span></div><div class="library-cards"><div class="memory-card"><span class="type">笔记</span><h4>项目方案</h4><p>关键想法与下一步</p><div class="meta">已存 · 笔记</div></div><div class="memory-card"><span class="type">项目</span><h4>项目路线图</h4><p>想法、进展与计划</p><div class="meta">已存 · 项目</div></div><div class="memory-card"><span class="type">文件</span><h4>项目方案 PDF</h4><p>已附原始 PDF</p><div class="meta">已存 · 附件</div></div></div></div></div>
+      <div class="modal-shade el" id="capture-shade"><div class="entry-modal"><h3>✦ &nbsp; 添加记忆</h3><label>分类<span class="field">笔记</span></label><label>标题<span class="field">项目方案</span></label><label>内容<span class="field">关键想法与下一步</span></label><div class="save" id="capture-save">保存到记忆库 ↗</div></div></div>
+      <div class="auto-toast el" id="capture-toast"><b>✦ &nbsp; 已从对话记住</b>新项目已加入记忆库。</div>
+    </div>
+    <div class="scene-copy el" id="capture-copy"><div class="eyebrow">02 / 轻松记录</div><h2>记下此刻，<br><em>留下意义。</em></h2></div>
+  </div>
+
+  <div class="scene ui-scene" data-scene="import">
+    <div class="app-window el" id="import-window">
+      <div class="app-bar"><div class="app-logo"><span class="icon">◈</span>个人记忆助手</div><div class="app-tabs"><span class="app-tab">对话</span><span class="app-tab">记忆库</span><span class="app-tab active">导入</span></div><div class="app-status"><i></i>演示数据</div></div>
+      <div class="app-body import-grid"><div class="panel"><div class="panel-head"><h3>文档导入</h3><span>AI 提取</span></div><div class="dropzone"><div class="symbol">▣</div><b>把文件拖到这里</b><span>PDF · DOCX · TXT · MD</span></div><div class="file-token el" id="import-token"><b>▣</b>项目笔记.docx <span style="margin-left:auto;color:#5caa7a;font-weight:750;">✓ 已解析</span></div></div><div class="panel"><div class="panel-head"><h3>草稿预览</h3><span>确认后保存</span></div><div class="draft-stack"><div class="draft el" data-v2-draft><span class="check">✓</span>项目路线图 · 想法与步骤</div><div class="draft el" data-v2-draft><span class="check">✓</span>会议要点 · 后续安排</div><div class="draft el" data-v2-draft><span class="check">✓</span>阅读清单 · 收藏内容</div><div class="draft-commit el" id="import-commit">确认并保存 3 条记忆 ↗</div></div></div></div>
+    </div>
+    <div class="scene-copy el" id="import-copy"><div class="eyebrow">03 / 文档智能整理</div><h2>文件变成<br><em>可检索的记忆。</em></h2></div>
+  </div>
+
+  <div class="scene ui-scene" data-scene="library">
+    <div class="app-window el" id="library-window">
+      <div class="app-bar"><div class="app-logo"><span class="icon">◈</span>个人记忆助手</div><div class="app-tabs"><span class="app-tab">对话</span><span class="app-tab active">记忆库</span><span class="app-tab">导入</span></div><div class="app-status"><i></i>演示数据</div></div>
+      <div class="app-body"><div class="panel library-shell"><div class="panel-head" style="padding:0 0 14px;"><h3>记忆库</h3><span>个人档案</span></div><div class="library-toolbar" style="margin-top:17px;"><span class="filter active">全部</span><span class="filter">笔记</span><span class="filter">项目</span><span class="filter">文件</span><span class="search">⌕ &nbsp; 搜索记忆</span></div><div class="library-cards"><div class="memory-card el" data-lib-card><span class="type">笔记</span><h4>项目方案</h4><p>关键想法与下一步</p><div class="meta">已存 · 笔记</div></div><div class="memory-card el" data-lib-card><span class="type">笔记</span><h4>会议记录</h4><p>后续安排</p><div class="meta">已存 · 笔记</div></div><div class="memory-card el" data-lib-card><span class="type">项目</span><h4>项目路线图</h4><p>想法、进展与计划</p><div class="meta">已存 · 项目</div></div><div class="memory-card el" data-lib-card><span class="type">文件</span><h4>项目方案 PDF</h4><p>已附原始 PDF</p><div class="meta">已存 · 附件</div></div><div class="memory-card el" data-lib-card><span class="type">技能</span><h4>技能笔记</h4><p>心得与参考资料</p><div class="meta">已存 · 技能</div></div><div class="memory-card el" data-lib-card><span class="type">里程碑</span><h4>下个里程碑</h4><p>从构思到落实</p><div class="meta">已存 · 里程碑</div></div></div></div></div>
+    </div>
+    <div class="scene-copy el" id="library-copy"><div class="eyebrow">04 / 所有记忆</div><h2>每个细节，<br><em>都有归处。</em></h2></div>
+  </div>
+
+  <div class="scene ui-scene" data-scene="files">
+    <div class="app-window el" id="files-window">
+      <div class="app-bar"><div class="app-logo"><span class="icon">◈</span>个人记忆助手</div><div class="app-tabs"><span class="app-tab active">对话</span><span class="app-tab">记忆库</span><span class="app-tab">导入</span></div><div class="app-status"><i></i>演示数据</div></div>
+      <div class="app-body chat-grid"><div class="panel chat-main"><div class="panel-head"><h3>◈ &nbsp; 向记忆提问</h3><span>附件找回</span></div><div class="chat-messages"><div class="chat-bubble user el" id="file-question">打开项目方案原件。</div><div class="chat-bubble assistant el" id="file-answer">已在记忆库中找到原始文件。<div class="attachment el" id="file-attachment"><span class="file-icon">▣</span><span><b>项目方案.pdf</b><br><small>原始附件 · PDF</small></span><span class="view-file" id="file-view">查看 ↗</span></div></div></div><div class="chat-input">继续提问… <span class="chat-send">↗</span></div></div><div class="panel chat-side"><div class="panel-head"><h3>关联记忆</h3><span>已核验文件</span></div><div class="event-list"><div class="event-row"><i></i><span><strong>项目方案</strong><small>已保存的项目笔记</small></span></div><div class="event-row"><i></i><span><strong>原始附件</strong><small>项目方案.pdf</small></span></div></div></div></div>
+      <div class="drawer el" id="file-drawer"><span class="type">原始文件 / PDF</span><h3>项目方案 PDF</h3><p>原件已关联到记忆，随时可以打开。</p><div class="preview">▣ &nbsp; 项目方案.pdf<br><small>原始文档</small></div><div class="action">打开原件 ↗</div></div>
+    </div>
+    <div class="scene-copy el" id="file-copy"><div class="eyebrow">05 / 一键找回原件</div><h2>找到答案，<br><em>也找到原件。</em></h2></div>
+  </div>
+
+  <div class="scene" data-scene="network">
+    <div class="feature-lines"><div class="eyebrow el" id="network-kicker">从此，记忆相连</div><div class="big el" id="network-title">围绕你建立的<br><strong>个人记忆系统。</strong></div><div class="feature-pills"><span class="el" data-feature>自然语言</span><span class="el" data-feature>自动记住</span><span class="el" data-feature>原件存档</span><span class="el" data-feature>本地保存</span></div></div>
+  </div>
+
+  <div class="scene" data-scene="outro"><div class="outro-stack"><div class="brand-glyph el" id="outro-glyph"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="6" cy="6" r="2.4"/><circle cx="18" cy="8" r="2.4"/><circle cx="9" cy="18" r="2.4"/><path d="M8.2 7.1 15.7 8M7 8.2l1.2 7.6M16.6 10.1 10.9 16.5"/></svg></div><div class="big el" id="outro-title">个人记忆助手</div><div class="sub el" id="outro-sub">你的故事，随时可找回。</div></div></div>
+
+  <div class="noise"></div><div class="vignette"></div>
+  <div class="foot"><span>每段经历 / 都有回响</span><div class="track"><div id="progress"></div></div><span id="timecode">00:00</span></div>
+  <div id="end-curtain"></div>
+  <div id="play-overlay"><button>▶ &nbsp; 播放影片</button></div>
+</div>
+<audio id="promo-audio" src="3-strikes.mp3" preload="auto"></audio>
+<script src="./mp4-muxer.min.js"></script>
+<script type="module" src="./promo-v2.js"></script>
+</body>
+</html>

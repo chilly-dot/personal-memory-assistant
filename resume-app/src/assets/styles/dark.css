@@ -1,0 +1,48 @@
+:root.dark {
+  /* 基础颜色（暖棕暗色，与奶油主题同系） */
+  --bg-color: #201B14;
+  --bg-card-color: #332C21;
+  --text-color: #F5F0E6;
+  --text-color2: #1A1610;
+  --primary-color: #C47B25;
+  --primary-color-hover: #F99A28;
+  --primary-color-active: #FFC45A;
+  --card-color: #3A3226;
+
+  /* 色阶 */
+  --color-1: #171310;
+  /* 最深，用于主背景 */
+  --color-2: #221D16;
+  /* 次背景，如卡片、弹窗 */
+  --color-3: #2E2820;
+  /* 边框、分割线 */
+  --color-4: #3A3226;
+  /* 按钮背景、悬浮效果 */
+  --color-5: #4A4133;
+  /* 图标、次要文本 */
+  --color-6: #6B5F4C;
+  /* 普通文本、图标 */
+  --color-7: #A79779;
+  /* 最亮，用于标题、强调文字 */
+}
+
+:root[theme='dark'] {
+  /* 聊天界面暗色变量 */
+  --chat-bg: var(--bg-color);
+  --chat-user-bubble: var(--color-4);
+  --chat-ai-bubble: var(--color-2);
+  --chat-bubble-shadow: rgba(0, 0, 0, 0.2);
+  --chat-input-bg: var(--color-2);
+  --chat-border: var(--color-3);
+  --chat-input-text: var(--text-color);
+  --chat-placeholder: var(--color-6);
+}
+
+body {
+  transition: background-color 0.3s, color 0.3s;
+  background-color: var(--bg-color);
+  color: var(--text-color);
+  font-family: 'zql';
+  transition: all 0.3s;
+  box-sizing: border-box;
+}

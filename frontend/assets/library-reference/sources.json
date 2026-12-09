@@ -1,0 +1,47 @@
+[
+  {
+    "output": "reading-cat.png",
+    "crop": [
+      165,
+      160,
+      1120,
+      800
+    ],
+    "source": "ChatGPT 图像 2026年12月6日 14_23_19-1.png",
+    "size": [
+      336,
+      240
+    ],
+    "sha256": "9CAC87B916E585DEA9B2E68C9FD499831CA30CA9F0A59594896C32A902371B3A"
+  },
+  {
+    "output": "memory-box.png",
+    "crop": [
+      120,
+      190,
+      1200,
+      730
+    ],
+    "source": "ChatGPT 图像 2026年12月6日 14_23_20-2.png",
+    "size": [
+      480,
+      292
+    ],
+    "sha256": "2BC3EF94F3293095B2CCE0F6A501666ABFA713A3FCAC0408FAD1453EFCDA18BA"
+  },
+  {
+    "output": "sleeping-books.png",
+    "crop": [
+      170,
+      120,
+      1140,
+      800
+    ],
+    "source": "ChatGPT 图像 2026年12月6日 14_23_21-3.png",
+    "size": [
+      342,
+      240
+    ],
+    "sha256": "1184CA7D401B2521C723F3CCBE711D12F44DABABE66A353051A8BE6E68FCC5D8"
+  }
+]

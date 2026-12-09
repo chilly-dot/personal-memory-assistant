@@ -1,0 +1,76 @@
+/* Foods and trends follow the supplied references within the shared app shell. */
+.diet-workspace{position:relative}
+.diet-secondary-art{object-fit:contain;pointer-events:none;user-select:none}
+.diet-library{padding:0;overflow:visible;border:2px solid #fff;border-radius:30px;margin:0 0 24px}
+.diet-library-banner{height:122px;position:relative;display:flex;align-items:center;gap:18px;padding:20px 22px;background:linear-gradient(110deg,#f6f9e4,#fbfce9 60%,#f2f8d9);border-radius:28px 28px 0 0;overflow:hidden;isolation:isolate}
+.diet-library-banner::after{content:'';position:absolute;z-index:-1;bottom:-55px;left:-2%;width:110%;height:85px;border-radius:50%;background:#e5efb5a6}
+.diet-library-flower{width:56px;height:64px;flex:none}
+.diet-library-banner h2{font-size:34px;line-height:44px;color:#15530b;letter-spacing:-.7px}
+.diet-library-banner p{font-size:17px;line-height:27px;margin:0;color:#575344;position:relative;z-index:1}
+.diet-library-banner .diet-btn{margin-left:auto;z-index:1;min-width:182px;height:52px;font-size:22px;flex:none;border-radius:20px}
+.diet-library .primary{background:linear-gradient(#7abf40,#4da627 50%,#1d821c);border-color:#66aa36;box-shadow:inset 0 1px 1px #e6fbc4,0 4px 9px #81a82d20}
+.diet-library-scene{position:absolute;width:410px;height:126px;right:21%;bottom:0;z-index:0}
+.diet-library-body{padding:16px 20px 21px;background:linear-gradient(#fffdfaee,#fffaf5b8);border-radius:28px;position:relative;margin-top:-1px}
+.diet-library .diet-search{display:flex;flex-wrap:nowrap;align-items:center;gap:14px;margin:0 0 28px}
+.diet-search-field{position:relative;flex:1;min-width:0;display:flex;align-items:center}
+.diet-search-field>.diet-ui-icon{position:absolute;left:19px;color:#797671;width:25px;height:25px}
+.diet-search-field input{box-sizing:border-box;width:100%;height:48px;border:1px solid #ebd7c5;border-radius:20px;background:linear-gradient(#fffefa,#fdf9f5);padding:10px 18px 10px 60px;font:400 19px/26px var(--font-body);color:#282820;box-shadow:0 3px 6px #d6b38b12}
+.diet-search-field input::placeholder{color:#77736e}
+.diet-library .diet-search>.diet-btn,.diet-food-filters>summary{height:48px;min-width:90px;font-size:19px;padding:9px 18px;white-space:nowrap}
+.diet-food-filters{position:relative;flex:none}.diet-food-filters>summary{list-style:none;cursor:pointer}.diet-food-filters>summary::-webkit-details-marker{display:none}
+.diet-filter-popover{position:absolute;z-index:5;top:56px;right:0;min-width:210px;border:1px solid #e5d9c5;border-radius:18px;padding:16px;background:#fffdf6;box-shadow:0 8px 25px #9d774c25;display:grid;gap:12px;font-size:14px}
+.diet-filter-popover select{font:inherit;border:1px solid #d8d9bd;border-radius:8px;padding:8px;background:#fff}
+.diet-archive-check{white-space:nowrap;display:flex;align-items:center;gap:8px;font-size:18px}.diet-archive-check input{width:20px;height:20px;accent-color:#3a8a24}
+.diet-library-empty{min-height:236px;border:1px dashed #e9cdb4;border-radius:28px;display:grid;grid-template-columns:40% 60%;align-items:center;padding:14px 5%;background:linear-gradient(120deg,#fffdf4,#fff8f280)}
+.diet-library-empty>.diet-secondary-art{width:100%;height:205px;padding-right:35px}
+.diet-library-empty-copy{border-left:1px solid #ead4bc;padding-left:48px}
+.diet-library-empty-copy h3{font-size:28px;line-height:38px;color:#542807;margin:0 0 3px;font-weight:800;letter-spacing:-.4px}
+.diet-library-empty-copy p{font-size:17px;line-height:28px;color:#5b554f;margin:0 0 28px;max-width:610px}
+.diet-library-empty-copy .diet-btn{min-width:275px;height:54px;border-radius:24px;font-size:24px}
+.diet-reference-foods{min-height:70px;margin-right:170px;padding:18px 28px;border-radius:28px}
+.diet-reference-foods>summary{display:flex;align-items:center;gap:18px;font-size:20px;font-weight:650;color:#171710;line-height:32px;margin:0;list-style:none}
+.diet-reference-foods>summary::-webkit-details-marker{display:none}
+.diet-reference-foods>summary::before{content:'';width:0;height:0;border-top:9px solid transparent;border-bottom:9px solid transparent;border-left:14px solid #2e8a20}
+.diet-reference-foods>summary::after{content:'';margin-left:auto;width:12px;height:12px;border-right:2px solid #666;border-bottom:2px solid #666;transform:rotate(45deg);align-self:center}
+.diet-reference-foods[open]>summary::before{transform:rotate(90deg)}
+.diet-page-robot{position:absolute;right:8px;bottom:18px;width:132px;height:112px;object-fit:contain}
+.diet-library .diet-food-grid{gap:18px}.diet-food h3{font-size:19px!important;line-height:28px}.diet-food .diet-food-kcal{font-size:26px}.diet-food .diet-food-kcal small{display:block;font-size:13px}.diet-food .diet-muted{font-size:14px;line-height:23px}.diet-food .diet-btn{min-height:36px;font-size:14px;padding:5px 10px;border-radius:12px}
+.diet-workspace[data-diet-tab=trends] .diet-header{height:76px;min-height:76px;position:relative;isolation:isolate}
+.diet-workspace[data-diet-tab=trends] .diet-header::after{content:'';position:absolute;z-index:-1;left:29%;bottom:-44px;width:520px;height:132px;background:url('/static/assets/diet-secondary/trends-banner.png') center / contain no-repeat;pointer-events:none;opacity:.95}
+.diet-workspace[data-diet-tab=trends] .diet-tabs{margin-top:6px}
+.diet-workspace[data-diet-tab=trends] .diet-date-row{height:72px}
+.diet-trends-panel{padding:16px 10px;border-radius:28px;position:relative}
+.diet-trends-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:14px}
+.diet-trends-heading h2{display:flex;align-items:center;gap:12px;font-size:29px;line-height:38px;color:#0d0e0b;white-space:nowrap}
+.diet-trends-heading h2 .diet-art{width:37px;height:36px}
+.diet-trends-heading p{font-size:14px;line-height:23px;margin:2px 0 0;color:#6c6863}
+.diet-trends-heading>.diet-actions{flex-wrap:nowrap;white-space:nowrap;align-items:center;padding-top:0;gap:14px;font-size:16px}
+#diet-range{font:500 16px/24px var(--font-body);background:#fffdf8;border:1px solid #decebb;border-radius:10px;padding:4px 9px;color:#111}
+.diet-export{color:#1c6410;border-color:#b5d398;border-radius:18px;font-size:17px;height:48px;padding:10px 18px;font-weight:750}
+.diet-trend-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:0 0 22px}
+.diet-trend-stat{height:92px;border-radius:22px;background:linear-gradient(120deg,#f2f6dd,#f9faed 65%,#eaf3cb);display:flex;align-items:center;gap:18px;padding:10px 32px;position:relative;overflow:hidden;color:#13160d}
+.diet-stat-icon{display:grid;place-items:center;flex:none;width:70px;height:70px;border-radius:25px;background:#fffef4;box-shadow:0 3px 5px #b7cf7330}.diet-stat-icon>.diet-ui-icon,.diet-stat-icon>.diet-art{width:38px;height:38px;color:#ffad00}
+.diet-trend-stat:last-child .diet-stat-icon>.diet-ui-icon{color:#5cac0a}
+.diet-trend-stat>div>span{font-size:18px;font-weight:600;line-height:27px;white-space:nowrap}
+.diet-trend-stat strong{display:flex;align-items:baseline;gap:10px;font-size:38px;line-height:40px;color:#145d0d;font-weight:750;letter-spacing:-.7px}
+.diet-trend-stat small{font-size:17px;line-height:22px;letter-spacing:0;color:#29451d;font-weight:400}
+.diet-trend-stat i{position:absolute;right:-10px;bottom:-12px;width:110px;height:36px;border-radius:80% 80% 0 0;background:#d9eca575;transform:rotate(-12deg)}
+.diet-trend-stat i::after{content:'';position:absolute;width:12px;height:22px;right:35px;top:-10px;border-radius:100% 0;background:#c4df80;transform:rotate(18deg)}
+.diet-trend-charts{display:grid;grid-template-columns:1fr 1.05fr;gap:14px 18px}
+.diet-trend-chart-card{border:1px solid #eadbc9;border-radius:22px;padding:10px 18px 15px;background:linear-gradient(130deg,#fffefa,#fffbf8);box-shadow:0 3px 5px #ac7b4020;min-width:0}
+.diet-trend-chart-card h3{display:flex;align-items:center;gap:12px;margin:0 0 12px;font-size:22px;line-height:31px;font-weight:750;color:#111}
+.diet-trend-chart-card h3>.diet-ui-icon{width:28px;height:28px;color:#5cae0b}.diet-trend-chart-card h3>.diet-art{width:27px;height:29px}.diet-chart-title-art{width:40px;height:26px}
+.diet-trend-empty{height:148px;border:1px dashed #d7d3cc;border-radius:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;background:#fffefe70}
+.diet-trend-empty>.diet-secondary-art{width:180px;height:68px}
+.diet-trend-empty strong{font-size:21px;line-height:28px;color:#171714;font-weight:700}
+.diet-trend-empty p{font-size:16px;line-height:26px;margin:0;color:#77716b}
+.diet-energy-chart{grid-column:1/-1}.diet-energy-chart .diet-trend-empty{height:98px;flex-direction:row;gap:24px}.diet-energy-chart .diet-trend-empty>.diet-secondary-art{width:148px;height:82px}.diet-energy-chart .diet-trend-empty>div{text-align:left}
+.diet-trends-robot{bottom:4px;width:110px;height:100px;right:0}
+.diet-trend-details{margin-top:20px}.diet-trend-details .diet-table-wrap{overflow:auto}.diet-trend-chart-card .diet-chart{height:148px}.diet-energy-chart .diet-chart{height:98px}
+@media(max-width:1450px) and (min-width:761px){
+.diet-library-banner h2{font-size:29px}.diet-library-banner p{font-size:14px}.diet-library-scene{width:340px;right:18%}.diet-library-empty-copy{padding-left:28px}.diet-library-empty-copy h3{font-size:23px}.diet-library-empty-copy p{font-size:15px}.diet-library-empty-copy .diet-btn{font-size:20px;min-width:230px}.diet-library .diet-search{gap:10px}.diet-archive-check{font-size:15px}.diet-search-field input{font-size:16px}.diet-trend-stat{padding-inline:18px;gap:12px}.diet-stat-icon{width:54px;height:60px}.diet-trend-stat>div>span{font-size:15px}.diet-trend-stat strong{font-size:31px}.diet-trends-heading{flex-wrap:wrap}.diet-trends-heading p{font-size:12px}.diet-trends-heading>.diet-actions{margin-left:auto}.diet-trend-empty p{font-size:13px}
+}
+@media(max-width:1100px) and (min-width:761px){.diet-library-banner{gap:10px;padding-inline:16px}.diet-library-banner h2{font-size:25px}.diet-library-banner p{max-width:310px;font-size:12px}.diet-library-banner .diet-btn{min-width:130px;font-size:17px}.diet-library-scene{opacity:.65;right:15%;width:280px}.diet-library-empty{padding-inline:15px;grid-template-columns:36% 64%}.diet-library-empty>.diet-secondary-art{padding-right:15px}.diet-library-empty-copy{padding-left:18px}.diet-library-empty-copy h3{font-size:20px}.diet-library-empty-copy p{font-size:13px}.diet-library .diet-search>.diet-btn,.diet-food-filters>summary{min-width:65px;padding-inline:10px;font-size:16px}.diet-trend-stat{padding-inline:10px;gap:8px}.diet-stat-icon{width:42px;height:50px}.diet-trend-stat>div>span{font-size:12px}.diet-trend-stat small{font-size:12px}.diet-trend-chart-card{padding-inline:10px}.diet-trend-chart-card h3{font-size:18px}.diet-trend-empty p{font-size:12px}.diet-workspace[data-diet-tab=trends] .diet-header::after{width:300px;left:34%}}
+@media(max-width:760px){
+.diet-library-banner{height:auto;min-height:136px;padding:18px 15px;gap:10px;flex-wrap:wrap}.diet-library-flower{width:37px;height:47px}.diet-library-banner h2{font-size:25px;line-height:34px}.diet-library-banner p{font-size:12px;line-height:20px;max-width:245px}.diet-library-banner .diet-btn{height:40px;min-width:130px;font-size:16px;margin-left:46px}.diet-library-scene{right:-36px;width:215px;height:130px;opacity:.55}.diet-library-body{padding:14px 12px 18px}.diet-library .diet-search{flex-wrap:wrap;gap:8px;margin-bottom:18px}.diet-search-field{flex-basis:100%}.diet-search-field input{font-size:15px;padding-left:45px}.diet-search-field>.diet-ui-icon{left:14px;width:22px}.diet-library .diet-search>.diet-btn,.diet-food-filters>summary{height:40px;font-size:15px;min-width:75px;padding:5px 12px}.diet-archive-check{font-size:14px;margin-left:auto;gap:5px}.diet-library-empty{display:flex;flex-direction:column;padding:18px 15px;gap:18px;min-height:0}.diet-library-empty>.diet-secondary-art{height:155px;width:240px;max-width:100%;padding:0}.diet-library-empty-copy{padding:0;border:0;text-align:center}.diet-library-empty-copy h3{font-size:22px;line-height:32px}.diet-library-empty-copy p{font-size:14px;line-height:24px;margin-bottom:18px}.diet-library-empty-copy .diet-btn{min-width:0;width:100%;font-size:20px}.diet-reference-foods{margin-right:70px;padding:14px 16px;min-height:60px}.diet-reference-foods>summary{font-size:14px;gap:8px}.diet-reference-foods>summary::before{border-width:6px 0 6px 9px}.diet-page-robot{right:0;width:80px;height:80px;bottom:24px}.diet-workspace[data-diet-tab=trends] .diet-header{height:auto;min-height:0}.diet-workspace[data-diet-tab=trends] .diet-header::after{display:none}.diet-workspace[data-diet-tab=trends] .diet-tabs{margin-top:18px}.diet-workspace[data-diet-tab=trends] .diet-date-row{height:auto}.diet-trends-panel{padding:15px 12px}.diet-trends-heading{flex-direction:column;gap:12px}.diet-trends-heading h2{font-size:24px;gap:8px}.diet-trends-heading p{font-size:12px;line-height:21px}.diet-trends-heading>.diet-actions{gap:8px;flex-wrap:wrap;font-size:14px}.diet-export{font-size:13px;padding-inline:10px;height:40px;min-height:40px}.diet-trend-stats{grid-template-columns:1fr;gap:10px;margin-bottom:15px}.diet-trend-stat{height:78px;padding-inline:20px}.diet-stat-icon{height:56px;width:56px;border-radius:20px}.diet-trend-stat>div>span{font-size:16px}.diet-trend-stat strong{font-size:29px;line-height:33px}.diet-trend-stat small{font-size:14px}.diet-trend-charts{grid-template-columns:1fr;gap:14px}.diet-trend-chart-card{padding-inline:12px}.diet-trend-chart-card h3{font-size:19px;gap:9px}.diet-trend-empty p{font-size:12px}.diet-energy-chart .diet-trend-empty{height:148px;flex-direction:column;gap:4px}.diet-energy-chart .diet-trend-empty>div{text-align:center}.diet-trends-robot{bottom:75px}.diet-trend-details{margin-right:55px}.diet-food .diet-actions{gap:6px;flex-wrap:wrap}
+}

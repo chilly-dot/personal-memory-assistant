@@ -1,0 +1,9 @@
+{
+  "positive_questions": 16,
+  "minimum_hit_at_1": 0.8125,
+  "minimum_recall_at_8": 1.0,
+  "minimum_evidence_recall_at_8": 1.0,
+  "scope": "Development relevance regression with restored Hit@1 floor; exact ordering checked separately by team-rank-stability",
+  "calibration": {"previous_unstable_local_hit_at_1": 0.875, "previous_unstable_github_cpu_hit_at_1": [0.8125, 0.6875], "independent_encoding_local_hit_at_1": 0.8125, "recall_at_8_all": 1.0},
+  "limits": "Stable does not mean correct: three known first-rank errors remain; preserve raw results and strict Recall@8 and evidence gates"
+}

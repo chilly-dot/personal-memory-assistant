@@ -1,0 +1,11 @@
+import {esc} from './ui.js';
+export function sessionRows(rows){return rows.length?rows.map(s=>`<article class="agent-point"><strong>${s.current?'当前浏览器':'其他浏览器会话'}</strong><p>登录：${esc(new Date(s.created_at*1000).toLocaleString())}<br>到期：${esc(new Date(s.expires_at*1000).toLocaleString())}</p><button type="button" class="sb-btn" data-session-revoke="${esc(s.id)}">${s.current?'退出当前会话':'撤销该会话'}</button></article>`).join(''):'<p>没有可用会话，请重新登录。</p>';}
+export function initSessions(opener){
+ const dialog=document.createElement('dialog');dialog.className='agent-tool-dialog';dialog.setAttribute('aria-labelledby','session-title');
+ dialog.innerHTML='<header class="agent-section-heading"><h2 id="session-title">登录会话</h2><button type="button" class="sb-btn" data-close>关闭</button></header><p>这里只列出当前账号的浏览器会话，按登录时间区分；不会显示密码或登录令牌。撤销后，该会话后续请求需要重新登录。</p><div data-session-list></div><p data-session-status role="status"></p>';
+ document.body.append(dialog);let generation=0;
+ const load=async()=>{const ticket=++generation;const r=await fetch('/api/auth/sessions');const data=await r.json();if(!r.ok)throw new Error(data.detail||'无法读取会话');if(ticket===generation)dialog.querySelector('[data-session-list]').innerHTML=sessionRows(data.sessions);};
+ opener.onclick=async()=>{dialog.showModal();dialog.querySelector('[data-session-list]').textContent='正在读取…';dialog.querySelector('[data-session-status]').textContent='';try{await load();}catch(e){dialog.querySelector('[data-session-status]').textContent=e.message;}};
+ dialog.querySelector('[data-close]').onclick=()=>dialog.close();dialog.addEventListener('close',()=>{generation++;opener.focus();});
+ dialog.addEventListener('click',async event=>{const b=event.target.closest('[data-session-revoke]');if(!b)return;b.disabled=true;try{const r=await fetch('/api/auth/sessions/'+encodeURIComponent(b.dataset.sessionRevoke),{method:'DELETE'});const data=await r.json();if(!r.ok)throw new Error(data.detail||'撤销失败');if(data.current_revoked){location.reload();return;}dialog.querySelector('[data-session-status]').textContent='已撤销，其他会话不受影响。';await load();}catch(e){dialog.querySelector('[data-session-status]').textContent=e.message;}finally{b.disabled=false;}});
+}

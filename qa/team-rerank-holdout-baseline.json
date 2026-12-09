@@ -1,0 +1,7 @@
+{
+  "dataset_sha256": "d807e005c09776b5548188a43054c362aac9ceb574d1596c9d3b59c824985e5b",
+  "positive_questions": 32,
+  "documents": 532,
+  "status": "Frozen before examining reranker outputs; compare to the original production strategy without altering gold.",
+  "annotation_review": "Before examining reranker outputs, corrected parental-leave Chinese wording from paternity leave to parental leave; labels and source facts unchanged."
+}

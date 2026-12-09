@@ -1,0 +1,190 @@
+/* Shared shell: navigation never changes the workspace geometry or sidebar skin. */
+body[data-view] {
+  --pm-workspace-width: 1604px;
+  --pm-workspace-height: 1080px;
+  --pm-gap: 16px;
+  --chat-orange: #ff8a00;
+  --chat-shadow: 0 5px 15px #cd843b20, inset 0 1px 0 #fff;
+  background: radial-gradient(ellipse at 36% 5%, #ffe7dd70, transparent 46%), #fff9ee;
+  color: #191919;
+}
+
+body[data-view] .dotgrid { opacity: .08; }
+
+body[data-view] .grain { opacity: .02; }
+
+body[data-view] .app-shell {
+  width: min(100%,1604px); height: 100dvh; max-height: 1080px;
+  padding: 20px 18px 26px; gap: 16px;
+}
+
+body[data-view] .sidebar {
+  flex: 0 0 258px; padding: 10px 12px 16px; border-radius: 28px;
+  border: 1px solid #ffdfcb; background: linear-gradient(155deg,#fff4f0,#fffdfa 50%,#fff8f0);
+  box-shadow: 0 3px 0 #ffd8b7, 0 8px 26px #eab59126, inset 0 1px 2px #fff;
+}
+
+body[data-view] .sidebar .brand {
+  height: 77px; padding: 6px 8px; gap: 8px; margin-bottom: 10px; border-radius: 23px;
+  background: linear-gradient(#fff,#fff4ef); border: 1px solid #ffe7de;
+  box-shadow: 0 3px 10px #f3b8bd45, inset 0 1px 0 #fff;
+}
+
+body[data-view] .sidebar .brand-mark {
+  width: 70px; height: 65px; flex-basis: 70px; border-radius: 18px;
+  background: linear-gradient(135deg,#dfd9ff,#ffbcfb); box-shadow: 0 3px 8px #df98e45c;
+}
+
+body[data-view] .sidebar .brand-mark img {
+  content: url('/static/assets/chat-reference/01_logo_cat.png'); width: 68px; height: 65px; object-fit: contain;
+}
+
+body[data-view] .sidebar .brand-text { font-size: 22px; color: #111; letter-spacing: -.8px; font-weight: 800; }
+
+body[data-view] .sidebar .brand-ver { font-size: 14px; color: #5b2b0e; letter-spacing: 0; margin: 0; }
+
+body[data-view] .side-nav { gap: 4px; padding: 0; }
+
+body[data-view] .side-item,
+body[data-view] .side-item:is([data-view="settings"],[data-view="help"]) {
+  height: 44px; padding: 5px 16px; gap: 18px; border-radius: 25px;
+  background: linear-gradient(130deg,#fffefd,#fff4ed); color: #111; font-size: 19px; font-weight: 750;
+  border: 1px solid #ffe5dc; box-shadow: inset 0 1px 1px #fff;
+}
+
+body[data-view] .side-item::after {
+  content: ''; margin-left: auto; width: 9px; height: 9px; border-top: 2px solid #794516;
+  border-right: 2px solid #794516; transform: rotate(45deg);
+}
+
+body[data-view] .side-item>span { white-space: nowrap; }
+
+body[data-view] .side-item:is([data-view="settings"],[data-view="help"])::after { display: none; }
+
+body[data-view] .side-item.active {
+  height: 44px; margin-bottom: 0; color: #fff;
+  background: linear-gradient(#ffb92d 0%,#ff9c00 44%,#ff8200 100%);
+  border: 1px solid #ffd968; box-shadow: 0 5px 10px #ffa6274d, inset 0 2px 2px #fff5a6;
+}
+
+body[data-view] .side-item.active::after { border-color: #fff; }
+
+body[data-view] .side-item .nav-ico,
+body[data-view] .side-item:is([data-view="settings"],[data-view="help"]) .nav-ico {
+  width: 34px; height: 34px; object-fit: contain; filter: none;
+}
+
+body[data-view] .side-item[data-view="chat"] .nav-ico { content: url('/static/assets/chat-reference/02_sidebar_chat.png'); }
+
+body[data-view] .side-item[data-view="library"] .nav-ico { content: url('/static/assets/chat-reference/03_memory_folder.png'); }
+
+body[data-view] .side-item[data-view="todos"] .nav-ico { content: url('/static/assets/chat-reference/04_todo.png'); }
+
+body[data-view] .side-item[data-view="stats"] .nav-ico { content: url('/static/assets/chat-reference/05_statistics.png'); }
+
+body[data-view] .side-item[data-view="aihot"] .nav-ico { content: url('/static/assets/chat-reference/06_ai_hot.png'); }
+
+body[data-view] .side-item[data-view="career"] .nav-ico { content: url('/static/assets/chat-reference/07_career.png'); }
+
+body[data-view] .side-item[data-view="skills"] .nav-ico { content: url('/static/assets/chat-reference/08_skill.png'); }
+
+body[data-view] .side-item[data-view="ppt"] .nav-ico { content: url('/static/assets/chat-reference/09_academic_ppt.png'); }
+
+body[data-view] .side-item[data-view="settings"] .nav-ico { content: url('/static/assets/chat-reference/settings.png'); }
+
+body[data-view] .side-item[data-view="help"] .nav-ico { content: url('/static/assets/chat-reference/help.png'); }
+
+body[data-view] .side-sep { display: none; }
+
+body[data-view] .sidebar-footer { padding: 0; }
+
+body[data-view] .sidebar-footer .sidebar-cat {
+  content: url('/static/assets/chat-reference/sidebar-reading-cat.png'); width: 216px; max-width: 100%;
+  height: 131px; object-fit: contain; margin: 0 auto 5px; mix-blend-mode: multiply;
+}
+
+body[data-view] .sidebar-motto { font-size: 18px; font-weight: 700; color: #54280f; letter-spacing: -.4px; line-height: 1.6; }
+
+body[data-view] .sidebar-motto-en { font-size: 16px; color: #54280f; letter-spacing: 0; line-height: 1.15; }
+
+body[data-view] .status-float { height: 48px; min-height: 48px; gap: 10px; padding: 0 5px 10px 0; }
+
+body[data-view] .status-pill { font-family: var(--font-body); font-size: 12px; padding: 8px 10px; max-width: 235px; color: #171717; box-shadow: 0 3px 6px #7f594c15; }
+
+body[data-view] .analog-clock { width: 44px; height: 44px; }
+
+body[data-view] .clock-time { font-size: 23px; color: #111; }
+
+body[data-view] .account-tools { background: #fff9f3; border-color: #ffe7d7; border-radius: 22px; }
+
+@media (max-width: 1450px) and (min-width: 761px) {
+body[data-view] .app-shell { padding: 16px; }
+
+body[data-view] .sidebar { flex-basis: 228px; }
+
+body[data-view] .sidebar .brand-text { font-size: 18px; }
+
+body[data-view] .sidebar .brand-mark { width: 54px; height: 58px; flex-basis: 54px; }
+
+body[data-view] .sidebar .brand-mark img { width: 54px; height: 58px; }
+
+body[data-view] .side-item,body[data-view] .side-item:is([data-view="settings"],[data-view="help"]) { gap: 12px; padding-inline: 12px; }
+
+body[data-view] .status-pill { max-width: 185px; font-size: 10px; padding: 7px; }
+
+body[data-view] .status-float { gap: 6px; }
+
+body[data-view] .account-tools { font-size: 11px; }
+
+body[data-view] .clock { min-width: 103px; }
+}
+
+@media (max-width: 1100px) and (min-width: 761px) {
+body[data-view] .sidebar { flex-basis: 190px; }
+
+body[data-view] .sidebar .brand-text { font-size: 15px; }
+
+body[data-view] .sidebar .brand-ver { font-size: 11px; }
+
+body[data-view] .side-item,body[data-view] .side-item:is([data-view="settings"],[data-view="help"]) { gap: 10px; padding: 5px 10px; font-size: 16px; }
+
+body[data-view] .status-float .analog-clock { display: none; }
+
+body[data-view] .sidebar-motto { font-size: 14px; }
+}
+
+@media (max-height: 800px) and (min-width: 761px) {
+body[data-view] .sidebar-footer .sidebar-cat { height: 74px; }
+
+body[data-view] .sidebar-motto { font-size: 14px; }
+
+body[data-view] .sidebar-motto-en { font-size: 12px; }
+}
+
+@media (max-width: 760px) {
+body[data-view] .app-shell { padding: 8px; gap: 8px; height: 100dvh; }
+
+body[data-view] .sidebar { flex: none; width: 100%; padding: 6px; border-radius: 18px; }
+
+body[data-view] .side-nav { flex-direction: row; gap: 5px; }
+
+body[data-view] .side-item,body[data-view] .side-item:is([data-view="settings"],[data-view="help"]),body[data-view] .side-item.active { height: 37px; width: auto; margin: 0; padding: 5px 10px; font-size: 13px; gap: 7px; }
+
+body[data-view] .side-item .nav-ico,body[data-view] .side-item:is([data-view="settings"],[data-view="help"]) .nav-ico { width: 23px; height: 23px; }
+
+body[data-view] .side-item::after { display: none; }
+
+body[data-view] .status-float { height: auto; min-height: 0; gap: 5px; padding: 0 0 6px; flex-wrap: wrap; }
+
+body[data-view] .status-pill { font-size: 9px; padding: 6px; max-width: 160px; }
+
+body[data-view] .clock { min-width: 94px; }
+
+body[data-view] .clock-time { font-size: 17px; }
+
+body[data-view] .analog-clock { display: none; }
+}
+
+body[data-view] .sidebar-cat { mask-image: linear-gradient(to right,transparent,#000 5%,#000 95%,transparent),linear-gradient(to bottom,transparent,#000 5%,#000 95%,transparent); mask-composite: intersect; }
+
+@media (prefers-reduced-motion: reduce) { body[data-view] :is(.sidebar,.side-item) { animation: none; transition: none; } }

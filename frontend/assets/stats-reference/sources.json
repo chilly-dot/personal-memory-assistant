@@ -1,0 +1,197 @@
+[
+  {
+    "size": [
+      84,
+      84
+    ],
+    "source": "可爱渐变风格办公图标合集.png",
+    "output": "heading-bars.png",
+    "crop": [
+      390,
+      65,
+      210,
+      210
+    ],
+    "sha256": "C2FB501AF8B59F0BA1E99480C8C69D249A219F960E22D6191D2D61EBA76A5AAB"
+  },
+  {
+    "size": [
+      471,
+      195
+    ],
+    "source": "可爱渐变风格办公图标合集.png",
+    "output": "header-cat.png",
+    "crop": [
+      695,
+      0,
+      785,
+      325
+    ],
+    "sha256": "C2FB501AF8B59F0BA1E99480C8C69D249A219F960E22D6191D2D61EBA76A5AAB"
+  },
+  {
+    "size": [
+      78,
+      72
+    ],
+    "source": "可爱渐变风格办公图标合集.png",
+    "output": "folder-icon.png",
+    "crop": [
+      90,
+      335,
+      195,
+      180
+    ],
+    "sha256": "C2FB501AF8B59F0BA1E99480C8C69D249A219F960E22D6191D2D61EBA76A5AAB"
+  },
+  {
+    "size": [
+      150,
+      127
+    ],
+    "source": "可爱渐变风格办公图标合集.png",
+    "output": "folder-art.png",
+    "crop": [
+      320,
+      327,
+      250,
+      212
+    ],
+    "sha256": "C2FB501AF8B59F0BA1E99480C8C69D249A219F960E22D6191D2D61EBA76A5AAB"
+  },
+  {
+    "size": [
+      76,
+      76
+    ],
+    "source": "可爱渐变风格办公图标合集.png",
+    "output": "clock-icon.png",
+    "crop": [
+      610,
+      335,
+      190,
+      190
+    ],
+    "sha256": "C2FB501AF8B59F0BA1E99480C8C69D249A219F960E22D6191D2D61EBA76A5AAB"
+  },
+  {
+    "size": [
+      138,
+      123
+    ],
+    "source": "可爱渐变风格办公图标合集.png",
+    "output": "bubble-art.png",
+    "crop": [
+      835,
+      338,
+      230,
+      205
+    ],
+    "sha256": "C2FB501AF8B59F0BA1E99480C8C69D249A219F960E22D6191D2D61EBA76A5AAB"
+  },
+  {
+    "size": [
+      77,
+      76
+    ],
+    "source": "可爱渐变风格办公图标合集.png",
+    "output": "paperclip-icon.png",
+    "crop": [
+      1105,
+      335,
+      192,
+      190
+    ],
+    "sha256": "C2FB501AF8B59F0BA1E99480C8C69D249A219F960E22D6191D2D61EBA76A5AAB"
+  },
+  {
+    "size": [
+      144,
+      129
+    ],
+    "source": "可爱渐变风格办公图标合集.png",
+    "output": "documents-art.png",
+    "crop": [
+      1340,
+      330,
+      240,
+      215
+    ],
+    "sha256": "C2FB501AF8B59F0BA1E99480C8C69D249A219F960E22D6191D2D61EBA76A5AAB"
+  },
+  {
+    "size": [
+      72,
+      70
+    ],
+    "source": "可爱渐变风格办公图标合集.png",
+    "output": "check-icon.png",
+    "crop": [
+      1620,
+      340,
+      180,
+      175
+    ],
+    "sha256": "C2FB501AF8B59F0BA1E99480C8C69D249A219F960E22D6191D2D61EBA76A5AAB"
+  },
+  {
+    "size": [
+      156,
+      147
+    ],
+    "source": "可爱渐变风格办公图标合集.png",
+    "output": "clipboard-art.png",
+    "crop": [
+      1835,
+      310,
+      260,
+      245
+    ],
+    "sha256": "C2FB501AF8B59F0BA1E99480C8C69D249A219F960E22D6191D2D61EBA76A5AAB"
+  },
+  {
+    "size": [
+      72,
+      60
+    ],
+    "source": "可爱渐变风格办公图标合集.png",
+    "output": "trend-icon.png",
+    "crop": [
+      100,
+      555,
+      180,
+      150
+    ],
+    "sha256": "C2FB501AF8B59F0BA1E99480C8C69D249A219F960E22D6191D2D61EBA76A5AAB"
+  },
+  {
+    "size": [
+      62,
+      56
+    ],
+    "source": "可爱渐变风格办公图标合集.png",
+    "output": "category-icon.png",
+    "crop": [
+      370,
+      560,
+      155,
+      140
+    ],
+    "sha256": "C2FB501AF8B59F0BA1E99480C8C69D249A219F960E22D6191D2D61EBA76A5AAB"
+  },
+  {
+    "size": [
+      64,
+      62
+    ],
+    "source": "可爱渐变风格办公图标合集.png",
+    "output": "fire-icon.png",
+    "crop": [
+      610,
+      550,
+      160,
+      155
+    ],
+    "sha256": "C2FB501AF8B59F0BA1E99480C8C69D249A219F960E22D6191D2D61EBA76A5AAB"
+  }
+]

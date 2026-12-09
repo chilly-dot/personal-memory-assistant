@@ -1,0 +1,75 @@
+.chat-container { height:100%; min-height:0; display:flex; flex-direction:column; color:var(--text-color); }
+.chat-history { flex:1; min-height:0; overflow-y:auto; display:flex; flex-direction:column; gap:18px; padding:4px 2px 14px; }
+.intro-notice { position:relative; flex-shrink:0; display:flex; align-items:center; gap:10px; padding:14px 118px 14px 16px; border:1px solid #b9dafc; border-radius:10px; background:linear-gradient(100deg,#eef7ff,#f4faff); color:#414959; font-size:13px; line-height:1.65; }
+.intro-notice p { margin:0; }
+.notice-icon { font-size:19px; color:#1682ff; }
+.notice-cat { position:absolute; right:0; bottom:-6px; width:120px; pointer-events:none; mix-blend-mode:multiply; }
+.button-group { display:flex; justify-content:center; gap:14px; flex-shrink:0; margin-top:4px; }
+:deep(.mode-button.ant-btn) { height:46px; padding:0 22px; border-radius:11px; font-size:15px; font-weight:600; display:inline-flex; align-items:center; justify-content:center; gap:9px; }
+:deep(.mode-button .anticon) { font-size:19px; }
+:deep(.mode-primary.ant-btn), :deep(.send-action.ant-btn) { background:linear-gradient(110deg,#ff982d,#ffb743); color:#fff; border:1px solid #ffa83b; box-shadow:0 4px 12px rgba(255,154,42,.18); }
+:deep(.mode-primary.ant-btn:hover), :deep(.send-action.ant-btn:hover:not(:disabled)) { background:linear-gradient(110deg,#f68a1e,#ffac32); color:#fff; border-color:#ff9829; }
+:deep(.mode-secondary.ant-btn) { background:var(--bg-card-color); color:#f38b1b; border:1px solid #ffc16d; box-shadow:0 3px 10px rgba(255,175,58,.07); }
+:deep(.mode-secondary.ant-btn:hover) { color:#e47d11; border-color:#ff9c30; background:var(--chat-bg); }
+.chat-welcome { flex:1; min-height:0; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:8px 16px 4px; }
+.welcome-cat { width:clamp(240px,24vw,340px); max-width:80%; max-height:clamp(100px,calc(100vh - 570px),220px); object-fit:contain; flex-shrink:0; }
+.chat-welcome h1 { margin:2px 0 12px; font-size:clamp(19px,1.55vw,25px); font-weight:700; letter-spacing:.4px; line-height:1.5; }
+.chat-welcome h1 span { color:#ffc661; margin-left:4px; }
+.chat-welcome > p { margin:0; font-size:13px; line-height:1.8; color:var(--deep-muted); }
+.welcome-features { list-style:none; padding:0; margin:18px 0 4px; display:flex; flex-wrap:wrap; justify-content:center; gap:18px; }
+.welcome-features li { display:flex; align-items:center; gap:9px; padding:9px 23px; border:1px solid var(--chat-border); border-radius:24px; background:var(--chat-bg); font-size:13px; color:var(--text-color); }
+.welcome-features .anticon { font-size:20px; }
+.feature-question { color:#ffbe24; }.feature-writing { color:#17c49b; }.feature-interview { color:#6b9cff; }
+.active-mode { display:flex; align-items:center; justify-content:center; gap:8px; font-size:13px; font-weight:600; color:var(--text-color); }
+.active-mode > span:last-of-type { color:var(--deep-muted); font-size:13px; font-weight:400; margin-left:5px; }
+.mode-dot { width:7px; height:7px; background:#fba73c; border-radius:50%; }
+.composer-guide { flex-shrink:0; display:flex; align-items:center; justify-content:center; gap:10px; color:var(--deep-muted); font-size:13px; margin:6px 0 12px; flex-wrap:wrap; }
+.tour-button { appearance:none; display:inline-flex; gap:5px; align-items:center; border:0; border-radius:6px; background:transparent; color:#2485dd; font:inherit; cursor:pointer; padding:3px 4px; }
+.tour-button:hover { background:#eef7ff; }
+.tour-button:focus-visible { outline:2px solid #2485dd; outline-offset:2px; }
+.chat-input { flex-shrink:0; padding:9px 12px 10px; border:1px solid #f5d6aa; border-radius:14px; background:var(--bg-card-color); box-shadow:0 3px 12px rgba(176,129,63,.04); }
+.chat-input:focus-within { border-color:#ffb854; box-shadow:0 0 0 3px rgba(255,173,51,.09); }
+.chat-input :deep(textarea.ant-input) { min-height:40px; max-height:100px; padding:4px 4px 2px; border:0; border-radius:0; background:transparent; color:var(--text-color); resize:none; line-height:1.7; font-size:13px; box-shadow:none; }
+.chat-input :deep(textarea.ant-input:disabled) { background:transparent; color:var(--deep-muted); }
+.chat-input :deep(textarea.ant-input::placeholder) { color:#b2afb1; }
+.composer-bottom { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:4px; }
+.composer-caption { font-size:13px; color:var(--deep-muted); }
+:deep(.send-action.ant-btn) { display:inline-flex; align-items:center; justify-content:center; gap:7px; height:38px; min-width:94px; border-radius:11px; font-size:14px; font-weight:600; }
+:deep(.send-action.ant-btn:disabled) { background:#fff1da; border-color:#ffe3b7; box-shadow:none; color:#b99c6f; }
+.message-item { display:flex; gap:10px; max-width:90%; margin:3px 0; }
+.message-item.assistant { align-self:flex-start; }.message-item.user { align-self:flex-end; }.message-item.system { display:none; }
+.message-avatar { flex-shrink:0; width:30px; height:30px; border:1px solid #ffe4bd; border-radius:10px; display:grid; place-items:center; background:#fff7e9; color:#ff9c29; margin-top:2px; }
+.message-content { padding:13px 16px; border-radius:14px; min-width:60px; max-width:100%; overflow-wrap:anywhere; font-size:14px; line-height:1.85; }
+.assistant .message-content { background:var(--chat-bg); border:1px solid var(--chat-border); border-top-left-radius:4px; }
+.user .message-content { background:#fff0d6; color:#695036; border:1px solid #ffe2b2; border-top-right-radius:4px; }
+.message-text { word-break:break-word; max-width:100%; }
+.message-text :deep(p) { margin:0; }.message-text :deep(p+p) { margin-top:8px; }
+.message-text :deep(pre) { padding:12px; border:1px solid var(--chat-border); border-radius:8px; background:var(--bg-color); white-space:pre-wrap; overflow-wrap:anywhere; margin:8px 0; }
+.message-text :deep(code) { background:var(--bg-color); padding:2px 4px; border-radius:4px; }
+.message-text :deep(ul), .message-text :deep(ol) { padding-left:20px; margin:6px 0; }
+.loading-status { display:flex; align-items:center; color:var(--deep-muted); font-size:13px; gap:8px; }
+.typing-indicator { display:flex; align-items:center; gap:4px; padding:6px; }
+.typing-indicator span { width:5px; height:5px; background:#ffa83c; border-radius:50%; animation:typing 1s infinite ease-in-out; }
+.typing-indicator span:nth-child(2) { animation-delay:.15s; }.typing-indicator span:nth-child(3) { animation-delay:.3s; }
+@keyframes typing { 0%,100% {transform:translateY(0)} 50% {transform:translateY(-4px)} }
+.chat-history::-webkit-scrollbar { width:5px; }.chat-history::-webkit-scrollbar-thumb { background:var(--chat-border); border-radius:3px; }
+.interview-result { width:100%; padding:16px 0; }.result-card { background:var(--chat-bg); border:1px solid var(--chat-border); border-radius:12px; }
+.result-content { line-height:1.8; color:var(--text-color); }
+:deep(.ant-card-head-title) { color:var(--text-color); }
+:global(.dark) .intro-notice { background:#283a46; border-color:#435c70; color:#dfe9f6; }
+:global(.dark) .notice-cat, :global(.dark) .welcome-cat { border-radius:12px; mix-blend-mode:normal; }
+:global(.dark) .welcome-cat { opacity:.92; }
+:global(.dark) .user .message-content { background:#544027; color:#fff0d7; border-color:#6b5130; }
+@media (max-width:1100px) {
+  .intro-notice { padding-right:76px; font-size:13px; }.notice-cat { width:84px; }
+  .chat-welcome { padding-left:0; padding-right:0; }.welcome-cat { width:260px; }
+  .welcome-features { gap:7px; }.welcome-features li { padding:8px 12px; font-size:13px; }
+  :deep(.mode-button.ant-btn) { padding:0 16px; font-size:14px; }
+  .composer-caption { display:none; }.composer-bottom { justify-content:flex-end; }
+}
+@media (max-height:720px) {
+  .chat-history { gap:12px; }.welcome-cat { width:230px; }.welcome-features { margin-top:12px; }
+  .chat-welcome h1 { font-size:20px; margin-bottom:7px; }.chat-welcome > p { font-size:13px; }
+  :deep(.mode-button.ant-btn) { height:40px; }.composer-guide { margin-bottom:8px; }
+}
+@media (prefers-reduced-motion:reduce) { .typing-indicator span { animation:none; } }

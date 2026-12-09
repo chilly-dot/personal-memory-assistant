@@ -1,0 +1,15 @@
+.todo-alarm-dialog { width:min(700px,calc(100vw - 24px)); max-height:calc(100dvh - 40px); padding:0; border:1px solid #f0d8b4; border-radius:24px; color:#48362b; background:#fffdf8; box-shadow:0 24px 90px #4d2d2940; font-family:var(--font-body); }
+.todo-alarm-dialog::backdrop { background:#372a2466; backdrop-filter:blur(4px); }
+.todo-alarm-dialog>header { display:flex; gap:16px; padding:22px 24px 14px; border-bottom:1px solid #f2e1cb; }
+.todo-alarm-dialog h2 { font-size:23px; margin:0 0 5px; }.todo-alarm-dialog header p { font-size:13px; margin:0; color:#8c7762; }
+.alarm-bell { font-size:36px; color:#ef921b; }.todo-alarm-scroll { max-height:55dvh; overflow:auto; overscroll-behavior:contain; padding:16px 24px; }
+.alarm-row { padding:15px; border:1px solid #eee1ce; background:#fff; border-radius:16px; margin-bottom:12px; overflow-wrap:anywhere; }
+.alarm-row.critical { border-color:#ffbd97; background:linear-gradient(120deg,#fff4e6,#fff); }.alarm-row h3 { font-size:17px; margin:8px 0; }.alarm-row p { font-size:14px; line-height:1.65; margin:5px 0; }.alarm-row small { font-size:12px; color:#876e58; }
+.alarm-level { font-size:12px; border-radius:9px; padding:3px 8px; background:#ffebca; color:#9f5c0e; }.critical .alarm-level { background:#ffe2cd; color:#b44115; }
+.todo-alarm-dialog>footer { padding:15px 24px; border-top:1px solid #efdfca; display:flex; flex-direction:column; gap:10px; }.todo-alarm-dialog footer>div { display:flex; flex-wrap:wrap; gap:8px; justify-content:flex-end; }.todo-alarm-dialog footer>span { font-size:12px; color:#8c7762; }
+.todo-alarm-tools { display:flex; flex-wrap:wrap; gap:7px; }.todo-alarm-tools>small { flex-basis:100%; font-size:12px; color:#89745c; }
+.todo-form .todo-alarm-toggle { display:flex; align-items:center; flex-direction:row; gap:8px; }.todo-form .todo-alarm-toggle input { width:18px; height:18px; }
+.todo-meta .priority.critical { background:#ffe2cd; color:#b44115; }.todo-priority-reason,.todo-alarm-note { display:block; margin-top:8px; color:#92775d; font-size:12px; line-height:1.6; }
+.todo-key-times { padding-left:18px; color:#66523d; font-size:13px; line-height:1.7; margin:8px 0; }
+.todo-time-warnings { padding:10px 10px 10px 26px; border:1px solid #f0cf93; border-radius:10px; background:#fff6df; color:#915c19; font-size:13px; line-height:1.7; }
+@media(max-width:600px) { .todo-alarm-dialog>header,.todo-alarm-dialog>footer { padding:16px; }.todo-alarm-scroll { padding:12px; }.todo-alarm-dialog footer>div { justify-content:stretch; }.todo-alarm-dialog footer button { flex:1; } }

@@ -1,0 +1,306 @@
+/* One layout contract for every module. Sizes are CSS pixels, independent of screen inches/DPR. */
+body[data-view] :is(#view-ppt,#view-skills) { position:relative; }
+.view-load-status { position:absolute; right:16px; top:12px; z-index:5; display:flex; align-items:center; gap:10px; padding:8px 12px; border:1px solid var(--line-soft); border-radius:12px; background:var(--gold-50,#fffaf0); color:var(--ink-2); font-size:12px; max-width:calc(100% - 32px); }
+.view-load-status[hidden],.view-load-status [hidden] { display:none!important; }
+:root {
+  --pm-workspace-width: 1680px;
+  --pm-workspace-height: 1080px;
+  --pm-outer-space: clamp(12px, 1.2vw, 20px);
+  --pm-gap: clamp(12px, 1vw, 18px);
+  --pm-panel-padding: 16px;
+  --pm-panel-radius: 24px;
+}
+body[data-view] { height:100dvh; min-height:0; overflow:hidden; font-family:var(--font-body); }
+body[data-view] .app-shell {
+  width:min(100%,var(--pm-workspace-width)); height:min(100dvh,var(--pm-workspace-height));
+  flex:none; align-self:center; margin-block:auto; padding:var(--pm-outer-space);
+  display:flex; flex-direction:row; gap:var(--pm-gap); min-width:0; min-height:0;
+}
+body[data-view] .sidebar {
+  flex:0 0 clamp(190px,16%,264px); min-width:0; min-height:0;
+  border-radius:26px; padding:14px 12px; display:flex; flex-direction:column;
+}
+body[data-view] .sidebar .brand { flex:none; width:100%; height:80px; min-height:0; padding:10px; margin:0 0 12px; gap:10px; border-radius:22px; }
+body[data-view] .sidebar .brand-copy { min-width:0; }
+body[data-view] .sidebar .brand-mark { width:48px; height:48px; flex:0 0 48px; }
+body[data-view] .sidebar .brand-mark img { width:48px; height:48px; }
+body[data-view] .sidebar .brand-text { font-size:18px; letter-spacing:0; line-height:1.5; white-space:nowrap; }
+body[data-view] .sidebar .brand-ver { display:block; font-size:11px; margin-top:2px; letter-spacing:.3px; }
+body[data-view] .side-nav { flex:1; min-height:0; overflow-y:auto; padding:2px; gap:5px; scrollbar-width:thin; }
+body[data-view] .side-item { flex:none; width:100%; height:44px; padding:10px 12px; gap:12px; font-size:14px; border-radius:13px; }
+body[data-view] .side-item .nav-ico { width:21px; height:21px; }
+body[data-view] .side-item[data-view="settings"],body[data-view] .side-item[data-view="help"] { height:34px; padding:6px 12px; font-size:13px; opacity:1; }
+body[data-view] .side-item[data-view="settings"] .nav-ico,body[data-view] .side-item[data-view="help"] .nav-ico { width:19px; height:19px; }
+body[data-view] .side-sep { flex:none; margin:4px 8px; }
+body[data-view] .sidebar-footer { flex:none; padding:6px 0 4px; }
+body[data-view] .sidebar-footer .sidebar-cat { width:72%; max-width:164px; margin:0 auto 6px; }
+body[data-view] .sidebar-motto { font-size:13px; }
+body[data-view] .sidebar-motto-en { font-size:11px; margin-top:4px; }
+body[data-view] .main-col { flex:1; min-width:0; min-height:0; display:flex; flex-direction:column; }
+body[data-view] .status-float { height:56px; min-height:56px; padding:0 0 8px; gap:10px; flex-wrap:nowrap; }
+body[data-view] .status-bar { width:auto; order:0; min-width:0; flex:1; margin:0; justify-content:flex-start; gap:6px; }
+body[data-view] .status-pill { min-width:0; max-width:220px; padding:8px 10px; font-size:11px; white-space:nowrap; }
+body[data-view] .status-pill .status-full { overflow:hidden; text-overflow:ellipsis; }
+body[data-view] .analog-clock { display:block; width:46px; height:46px; margin:0; }
+body[data-view] .clock { flex:none; min-width:120px; padding:4px 10px; border-radius:17px; }
+body[data-view] .clock-time { font:800 23px/1.2 var(--font-body); }
+body[data-view] .clock-date { display:block; font-size:9px; }
+body[data-view] .account-tools { position:relative; margin:0; padding:6px 9px; gap:6px; border-radius:13px; font-size:12px; }
+body[data-view] .account-tools>span { max-width:100px; }
+body[data-view] .app-main { flex:1; min-width:0; min-height:0; padding:0; overflow:hidden; }
+body[data-view] .view { height:100%; min-height:0; min-width:0; overflow:hidden; }
+body[data-view] .panel { min-width:0; min-height:0; border:1px solid #f0e3ce; border-radius:var(--pm-panel-radius); }
+body[data-view] .panel-head { flex:none; min-height:60px; padding:12px 16px; gap:10px; flex-wrap:wrap; }
+body[data-view] .panel-title { min-width:0; font-size:18px; gap:9px; }
+body[data-view] .panel-sub { font-size:12px; }
+body[data-view] .sb-btn { font-size:13px; }
+body[data-view] .chat-actions { min-width:0; flex-wrap:wrap; gap:8px; }
+body[data-view] :is(input,select,textarea) { max-width:100%; min-width:0; }
+body[data-view] :is(.modal,.memory-drawer,.resume-role-dialog) { max-width:calc(100vw - 24px); max-height:calc(100dvh - 24px); }
+body[data-view] .view-chat-grid { height:100%; grid-template-columns:minmax(0,2.05fr) minmax(0,1fr); grid-auto-rows:minmax(0,1fr); gap:var(--pm-gap); }
+body[data-view] :is(.chat-panel,.events-panel) { height:100%; min-height:0; }
+body[data-view] .chat-main { flex:1; min-height:0; margin:0 12px; }
+body[data-view] .chat-agent-toolbar~.chat-main { overflow-y:auto; }
+body[data-view] .chat-main .chat-log { min-height:0; flex:1 0 auto; overflow:visible; padding:12px 16px; }
+body[data-view] .chat-empty { transform:none; gap:8px; padding:12px; }
+body[data-view] .chat-empty-art { width:210px; height:clamp(96px,15vh,150px); flex:none; }
+body[data-view] .chat-empty b { font-size:24px; }
+body[data-view] .chat-empty span { font-size:14px; }
+body[data-view] .chat-suggest { padding:8px 12px 12px; gap:6px; justify-content:flex-start; flex-wrap:wrap; }
+body[data-view] .suggest-chip { font-size:12px; padding:8px 10px; }
+body[data-view] .chat-agent-toolbar { gap:8px; padding:8px 12px; font-size:12px; }
+body[data-view] .chat-agent-toolbar select { max-width:180px; }
+body[data-view] .chat-agent-task { flex:none; min-height:0; max-height:none; overflow:visible; padding:14px; }
+body[data-view] .chat-agent-task pre { max-height:none; overflow:visible; }
+body[data-view] .chat-form { flex:none; padding:10px 14px 14px; }
+body[data-view] .chat-compose-row { gap:8px; }
+body[data-view] .chat-compose-row>#chat-input { height:52px; padding:0 14px; font-size:14px; }
+body[data-view] .chat-form .chat-attach-btn { width:48px; height:52px; flex-basis:48px; border-radius:15px; }
+body[data-view] .chat-form #chat-send { width:56px; height:52px; border-radius:15px; }
+body[data-view] .events-panel .panel-head { padding-right:14px; }
+body[data-view] .events-cat { width:120px; top:32px; right:5px; }
+body[data-view] .events-illustration { max-width:90%; width:260px; }
+body[data-view] .event-list { min-height:0; overflow-y:auto; padding:12px 12px 12px 32px; }
+body[data-view] .event-filters { gap:2px; }
+body[data-view] .event-filters button { min-width:24px; padding:5px; }
+body[data-view] .library-panel { height:100%; }
+body[data-view] .lib-body { flex:1; min-height:0; overflow-y:auto; padding:16px; }
+body[data-view] .library-toolbar { padding:12px 16px; }
+body[data-view] .lib-tools { min-width:0; flex-wrap:wrap; }
+body[data-view] .mem-grid { grid-template-columns:repeat(auto-fill,minmax(min(270px,100%),1fr)); gap:12px; }
+body[data-view] .view-import-grid { height:100%; grid-template-columns:minmax(0,.95fr) minmax(0,1.35fr); grid-auto-rows:minmax(0,1fr); gap:var(--pm-gap); }
+body[data-view] .view-import-grid>.panel { height:100%; }
+body[data-view] .import-body { min-height:0; overflow-y:auto; padding:16px; }
+body[data-view] .dropzone { min-height:160px; padding:20px; }
+body[data-view] .todo-layout { height:100%; min-height:0; grid-template-columns:minmax(0,.95fr) minmax(0,2fr); gap:var(--pm-gap); overflow:hidden; }
+body[data-view] .todo-editor { height:100%; align-self:stretch; }
+body[data-view] .todo-form { flex:1; min-height:0; overflow-y:auto; padding:16px; gap:12px; }
+body[data-view] .todo-form label { font-size:13px; }
+body[data-view] .todo-form-actions { position:sticky; bottom:-16px; z-index:1; background:#fffdf8; padding:10px 0; }
+body[data-view] .todo-board { min-height:0; height:100%; }
+body[data-view] .todo-list { flex:1; max-height:none; min-height:0; overflow-y:auto; }
+body[data-view] .todo-toolbar { flex-wrap:wrap; padding:12px 16px; gap:10px; }
+body[data-view] .todo-stats { padding:14px 16px 0; gap:8px; }
+body[data-view] .todo-stats div { padding:10px; flex-wrap:wrap; }
+body[data-view] .settings-layout { height:100%; grid-template-columns:minmax(180px,.65fr) minmax(0,2.85fr); gap:var(--pm-gap); }
+body[data-view] .settings-side { height:100%; flex-direction:column; align-items:stretch; }
+body[data-view] .settings-tabs { flex-direction:column; overflow-y:auto; padding:12px; }
+body[data-view] .settings-side-foot { display:block; padding:12px; }
+body[data-view] .st-item { padding:12px; font-size:13px; }
+body[data-view] .settings-body { height:100%; gap:var(--pm-gap); }
+body[data-view] .settings-block { overflow:hidden; }
+body[data-view] .settings-body-pad { flex:1; min-height:0; overflow-y:auto; padding:16px 20px; }
+body[data-view] :is(.stats-body,.help-body) { padding:16px 20px; }
+body[data-view] .stats-cards { gap:12px; }
+body[data-view] .stats-charts { grid-template-columns:minmax(0,1.6fr) minmax(0,1fr); gap:12px; }
+body[data-view] .help-panel { width:100%; }
+body[data-view] .view-ppt-grid { height:100%; grid-template-columns:minmax(0,2.15fr) minmax(0,1fr); gap:var(--pm-gap); overflow-y:auto; padding-right:4px; }
+body[data-view] :is(.ppt-col-main,.ppt-col-side) { gap:var(--pm-gap); }
+body[data-view] .ppt-form { padding:16px; }
+body[data-view] .ppt-col-main>.ppt-panel:first-child>.panel-head { position:sticky; top:0; z-index:5; background:#fffdf6f5; }
+body[data-view] :is(.ppt-history,.ppt-outline-list) { max-height:none; overflow:visible; }
+body[data-view] #view-skills .agent-workspace { grid-template-columns:minmax(0,.95fr) minmax(0,2fr); gap:var(--pm-gap); overflow-y:auto; align-items:start; }
+body[data-view] #view-skills .agent-sidebar { height:auto; overflow:visible; padding:0; gap:var(--pm-gap); }
+body[data-view] #view-skills .agent-detail { max-height:none; overflow:visible; }
+body[data-view] #view-skills .agent-card { padding:18px; }
+body[data-view] #skill-form { margin:0; padding:14px; gap:10px; }
+body[data-view] #skill-form textarea { min-height:200px; height:clamp(200px,33vh,360px); resize:vertical; }
+body[data-view] #skill-form>.agent-actions { position:sticky; bottom:0; background:#fff0d4; padding:10px 0; z-index:1; }
+/* Keep the approved career arrangement at the same density on large and small desktops. */
+body[data-view] .career-shell { padding:18px 20px 0; border-radius:var(--pm-panel-radius); }
+body[data-view] .career-masthead { min-height:64px; margin-bottom:8px; }
+body[data-view] .career-masthead h1 { font-size:28px; }
+body[data-view] .career-tabs { height:44px; }
+body[data-view] .career-next { min-height:104px; }
+body[data-view] .career-metrics button { min-height:108px; }
+body[data-view] .career-progress-row { min-height:48px; }
+body[data-view] .career-record { padding:12px 0; }
+body[data-view] .career-job-switcher { margin-left:0; }
+body[data-view] .career-title p { font-size:12px; }
+@media(min-width:1001px) {
+  body[data-view] .career-overview-grid { grid-template-columns:minmax(0,1.2fr) minmax(0,1fr); }
+  body[data-view] .career-analysis-grid { grid-template-columns:minmax(0,40%) minmax(0,60%); }
+  body[data-view] .career-interview-layout { grid-template-columns:minmax(0,2.25fr) minmax(0,1fr); }
+}
+@media(max-width:1450px) {
+  body[data-view] .sidebar .brand { padding:8px 4px; gap:8px; }
+  body[data-view] .sidebar .brand-mark,body[data-view] .sidebar .brand-mark img { width:40px; height:40px; flex-basis:40px; }
+  body[data-view] .sidebar .brand-text { font-size:16px; }
+  body[data-view] .status-pill .status-full { display:none; }
+  body[data-view] .status-pill .status-short { display:inline; }
+  body[data-view] .status-pill { padding:8px; max-width:140px; }
+  body[data-view] .analog-clock { width:40px; height:40px; }
+  body[data-view] .clock { min-width:108px; }
+  body[data-view] .clock-time { font-size:21px; }
+  body[data-view] .account-tools { font-size:11px; gap:4px; padding:6px; }
+  body[data-view] .account-tools button { font-size:11px; padding:3px; }
+  body[data-view] .account-tools>span { max-width:80px; }
+  body[data-view] .panel-head { min-height:56px; padding:10px 14px; }
+  body[data-view] .panel-title { font-size:17px; }
+  body[data-view] .chat-actions .panel-sub { display:none; }
+  body[data-view] .chat-empty b { font-size:22px; }
+}
+@media(max-height:820px) and (min-width:761px) {
+  body[data-view] .sidebar .brand { height:64px; margin-bottom:8px; }
+  body[data-view] .side-item { height:38px; padding-block:8px; }
+  body[data-view] .sidebar-footer .sidebar-cat { width:58%; max-width:120px; }
+  body[data-view] .sidebar-motto { font-size:12px; }
+  body[data-view] .sidebar-motto-en { font-size:10px; }
+  body[data-view] .chat-suggest { padding-block:6px; }
+  body[data-view] .suggest-chip { padding:6px 8px; }
+}
+@media(max-width:1100px) and (min-width:761px) {
+  body[data-view] .sidebar { flex-basis:176px; padding:10px 8px; }
+  body[data-view] .sidebar .brand-text { font-size:14px; }
+  body[data-view] .sidebar .brand-ver { font-size:10px; }
+  body[data-view] .sidebar .brand-mark,body[data-view] .sidebar .brand-mark img { width:32px; height:32px; flex-basis:32px; }
+  body[data-view] .side-item { padding-inline:10px; gap:8px; font-size:13px; }
+  body[data-view] .analog-clock { display:none; }
+  body[data-view] .status-float { height:auto; min-height:48px; gap:6px; }
+  body[data-view] .clock { min-width:98px; padding:4px 8px; }
+  body[data-view] .clock-time { font-size:18px; }
+  body[data-view] .clock-date { font-size:8px; }
+  body[data-view] .account-tools { flex-wrap:wrap; max-width:240px; }
+  body[data-view] .status-bar { gap:3px; }
+  body[data-view] .status-pill { font-size:10px; padding:6px; }
+}
+/* Narrow windows use a deliberate stacked workspace, with one outer scroll region. */
+@media(max-width:1000px) {
+  body[data-view] :is(.view-chat-grid,.view-import-grid,.todo-layout,.settings-layout) { display:grid; grid-template-columns:minmax(0,1fr); grid-auto-rows:auto; overflow-y:auto; align-content:start; }
+  body[data-view] .chat-panel { height:max(540px,calc(100dvh - 120px)); }
+  body[data-view] .events-panel { height:400px; }
+  body[data-view] .view-import-grid>.panel { height:auto; overflow:visible; }
+  body[data-view] .draft-list { overflow:visible; }
+  body[data-view] :is(.import-body,.todo-form,.todo-list) { overflow:visible; }
+  body[data-view] .todo-editor,body[data-view] .todo-board { height:auto; }
+  /* The stacked editor must contribute its full content height to the outer
+     scroller; a shrinking flex form otherwise puts Save behind the next panel. */
+  body[data-view] .todo-layout { grid-auto-rows:max-content; }
+  body[data-view] .todo-form { flex:none; }
+  body[data-view] .todo-form-actions { position:static; }
+  body[data-view] .todo-board { min-height:360px; }
+  body[data-view] .todo-list { max-height:none; }
+  body[data-view] .settings-side { height:auto; }
+  body[data-view] .settings-tabs { flex-direction:row; flex-wrap:wrap; gap:6px; }
+  body[data-view] .settings-side-foot { display:none; }
+  body[data-view] .settings-body { height:auto; }
+  body[data-view] .settings-body-pad { overflow:visible; }
+  body[data-view] .stats-charts { grid-template-columns:minmax(0,1fr); }
+  body[data-view] .stats-cards { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  body[data-view] .view-ppt-grid { grid-template-columns:minmax(0,1fr); }
+  body[data-view] #view-skills .agent-workspace { grid-template-columns:minmax(0,1fr); }
+  body[data-view] .account-tools { max-width:200px; }
+  body[data-view] .career-masthead { min-height:0; }
+}
+@media(max-width:760px) {
+  :root { --pm-outer-space:8px; --pm-gap:10px; --pm-panel-radius:18px; }
+  body[data-view] .app-shell { flex-direction:column; padding:8px; gap:8px; margin:0; height:100dvh; }
+  body[data-view] .sidebar { flex:none; width:100%; padding:6px; border-radius:16px; }
+  body[data-view] .sidebar .brand,body[data-view] .sidebar-footer,body[data-view] .side-sep { display:none; }
+  body[data-view] .side-nav { display:flex; flex-direction:row; overflow-x:auto; overflow-y:hidden; padding:0; gap:4px; }
+  body[data-view] .side-item,body[data-view] .side-item[data-view="settings"],body[data-view] .side-item[data-view="help"] { flex:none; width:auto; height:36px; padding:8px 10px; font-size:13px; gap:7px; white-space:nowrap; }
+  body[data-view] .side-item .nav-ico { width:18px; height:18px; }
+  body[data-view] .status-float { height:auto; min-height:44px; flex-wrap:wrap; gap:6px; padding:0 0 6px; }
+  body[data-view] .status-bar { flex:1 1 auto; width:auto; overflow:visible; justify-content:flex-start; flex-wrap:wrap; gap:4px; }
+  body[data-view] .status-pill { padding:6px 8px; font-size:10px; }
+  body[data-view] .analog-clock { display:none; }
+  body[data-view] .clock { min-width:98px; padding:4px 8px; }
+  body[data-view] .clock-time { font-size:18px; }
+  body[data-view] .clock-date { font-size:8px; }
+  body[data-view] .account-tools { flex:1 1 auto; max-width:none; justify-content:flex-start; margin:0; padding:4px 8px; }
+  body[data-view] .account-tools>span { max-width:100px; }
+  body[data-view] .panel-head { min-height:54px; padding:10px 12px; }
+  body[data-view] .panel-title { font-size:17px; }
+  body[data-view] .panel-badge { padding:4px 7px; font-size:11px; }
+  body[data-view] :is(.stats-body,.help-body,.settings-body-pad,.lib-body) { padding:12px; }
+  body[data-view] .library-toolbar { padding:10px 12px; }
+  body[data-view] .lib-tools { width:100%; }
+  body[data-view] .lib-tools input { flex:1; width:auto; }
+  body[data-view] .lib-cats { gap:4px; }
+  body[data-view] .lib-cat { padding:5px 8px; }
+  body[data-view] .mem-grid { grid-template-columns:minmax(0,1fr); }
+  body[data-view] .help-grid { grid-template-columns:minmax(0,1fr); }
+  body[data-view] .todo-stats div { padding:8px; }
+  body[data-view] .todo-toolbar { padding:12px; }
+  body[data-view] .todo-filters { flex-wrap:wrap; border-radius:14px; }
+  body[data-view] .todo-form-actions { position:static; }
+  body[data-view] .chat-panel { height:max(580px,calc(100dvh - 170px)); }
+  body[data-view] .chat-empty b { font-size:21px; }
+  body[data-view] .chat-suggest { padding:6px; }
+  body[data-view] .chat-form { padding:10px; }
+  body[data-view] .chat-main { margin:0 8px; }
+  body[data-view] .chat-log { padding:10px; }
+  body[data-view] .chat-agent-toolbar { gap:6px; }
+  body[data-view] .career-shell { padding:12px 12px 0; }
+  body[data-view] .career-masthead h1 { font-size:23px; }
+  body[data-view] .career-tabs { height:40px; }
+}
+@media(prefers-reduced-motion:reduce) { body[data-view] .app-shell,body[data-view] .sidebar { animation:none; } }
+
+/* Academic PPT: one bounded workspace, four explicit workflow steps. */
+body[data-view] #view-ppt .view-ppt-grid { overflow: hidden; padding-right: 0; align-items: stretch; }
+body[data-view] #view-ppt .ppt-wizard { height: 100%; min-height: 0; }
+body[data-view] #view-ppt .ppt-wizard > .ppt-panel:first-child {
+  display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden;
+}
+body[data-view] #view-ppt .ppt-wizard > .ppt-panel > .panel-head { position: static; flex: none; }
+.ppt-step-caption { font-size: 11px; color: var(--ink-3); white-space: nowrap; }
+.ppt-stepper { position: relative; flex: none; padding: 16px 20px 12px; border-bottom: 1px solid var(--line-soft); }
+.ppt-stepper ol { position: relative; display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); padding: 0; margin: 0; list-style: none; }
+.ppt-stepper button { display: flex; flex-direction: column; align-items: center; gap: 7px; width: 100%; padding: 0; border: 0; background: none; color: var(--ink-3); font: 600 12px var(--font-body); cursor: pointer; }
+.ppt-stepper button:disabled { cursor: default; color: var(--ink-4); opacity: .8; }
+.ppt-stepper button:focus-visible { outline: 2px solid var(--gold-500); outline-offset: 4px; border-radius: 6px; }
+.ppt-step-dot { display: grid; place-items: center; width: 32px; height: 32px; border: 2px solid var(--line); border-radius: 50%; background: #fffcf6; font-size: 13px; }
+.ppt-stepper .current { color: var(--ink); font-weight: 800; }
+.ppt-stepper .complete .ppt-step-dot { border-color: var(--gold-400); color: var(--gold-700); background: #fff2cf; }
+.ppt-stepper .current .ppt-step-dot { border-color: var(--gold-500); background: var(--gold-500); color: #fff; box-shadow: 0 0 0 4px #fff1ce; }
+.ppt-step-track { position: absolute; left: calc(12.5% + 15px); right: calc(12.5% + 15px); top: 31px; height: 3px; background: var(--line); }
+.ppt-step-track span { display: block; height: 100%; width: 0; background: var(--gold-400); transition: width .25s ease; }
+body[data-view] #view-ppt .ppt-step-content { flex: 1; min-height: 0; overflow-y: auto; padding: 16px 20px; overscroll-behavior-y: contain; }
+body[data-view] #view-ppt .ppt-step-content > fieldset { margin: 0; padding: 0; border: 0; background: none; min-width: 0; }
+body[data-view] #view-ppt .ppt-step-content > fieldset > legend { padding: 0 0 8px; font: 800 16px var(--font-body); letter-spacing: 0; color: var(--ink); }
+.ppt-step-footer { flex: none; padding: 10px 20px 14px; border-top: 1px solid var(--line-soft); background: #fffdf7; }
+.ppt-step-footer > p { min-height: 17px; margin: 0 0 6px; color: var(--ink-3); font-size: 11px; line-height: 1.5; }
+.ppt-step-footer > div { display: flex; justify-content: flex-end; gap: 8px; }
+.ppt-step-empty { padding: 30px 16px; margin: 16px 0; text-align: center; border: 1px dashed var(--line); border-radius: 12px; color: var(--ink-3); font-size: 13px; line-height: 1.7; }
+.ppt-step-empty p { margin: 8px 0 0; }
+.ppt-outline-change-note { padding: 10px 12px; margin: 10px 0; border-left: 3px solid var(--gold-500); background: #fff3d4; color: var(--ink-2); font-size: 12px; line-height: 1.6; }
+.ppt-generation-summary { margin: 8px 0 16px; line-height: 1.7; font-size: 13px; color: var(--ink-2); overflow-wrap: anywhere; }
+body[data-view] #view-ppt .ppt-col-side { min-height: 0; overflow: auto; }
+body[data-view] #view-ppt .ppt-col-side > .ppt-panel { flex: 0 0 auto; }
+body[data-view] #view-ppt :is(.ppt-history,.ppt-outline-list) { max-height: none; overflow: visible; }
+@media (max-width: 1000px) {
+  body[data-view] #view-ppt .view-ppt-grid { display: flex; flex-direction: column; overflow-y: auto; }
+  body[data-view] #view-ppt .ppt-wizard { height: max(580px,calc(100dvh - 180px)); flex: none; }
+  body[data-view] #view-ppt .ppt-col-side { flex: none; overflow: visible; }
+}
+@media (max-width: 520px) {
+  .ppt-stepper { padding-left: 10px; padding-right: 10px; }
+  .ppt-stepper button { font-size: 11px; }
+  .ppt-step-track { left: calc(12.5% + 7.5px); right: calc(12.5% + 7.5px); }
+  body[data-view] #view-ppt .ppt-step-content { padding: 12px; }
+  .ppt-step-footer { padding: 8px 12px 12px; }
+  #view-ppt .ppt-row2 { grid-template-columns: minmax(0,1fr); gap: 0; }
+  #view-ppt .ppt-outline-top { flex-wrap: wrap; }
+}
+@media (prefers-reduced-motion: reduce) { .ppt-step-track span { transition: none; } }

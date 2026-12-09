@@ -1,0 +1,154 @@
+{
+  "source": "User-provided memory_icons PNGs and chat reference image",
+  "icons": {
+    "01_logo_cat.png": {
+      "source_sha256": "0884126d2914a7bd9879597c3d22528f91acde209a7925c48b6a1472aa9c1817",
+      "alpha_bounds": [
+        105,
+        119,
+        406,
+        393
+      ]
+    },
+    "02_sidebar_chat.png": {
+      "source_sha256": "f1611a288395da39c63e0a20a0f45f1452d9ce9eb1b2475ac53af234dfad0166",
+      "alpha_bounds": [
+        125,
+        117,
+        387,
+        395
+      ]
+    },
+    "03_memory_folder.png": {
+      "source_sha256": "4e2b890551b57ffbb4e8ed1b856714ff18397f13f4cf25a4ebd0e377b687e86f",
+      "alpha_bounds": [
+        137,
+        153,
+        374,
+        358
+      ]
+    },
+    "04_todo.png": {
+      "source_sha256": "5a2b70fc6765ac42e5121a7dbf584dbfec3d771ae4c5f072f3458db8647ea81a",
+      "alpha_bounds": [
+        147,
+        152,
+        365,
+        360
+      ]
+    },
+    "05_statistics.png": {
+      "source_sha256": "b5316d834f16b9f4ae78aaeda8d6f24965169b0fcbd87e1ce2a49ed5748b4d24",
+      "alpha_bounds": [
+        161,
+        160,
+        351,
+        351
+      ]
+    },
+    "06_ai_hot.png": {
+      "source_sha256": "de8f858e3302d5f8cf63ad7853f46db55313b1fbb6e5885952a557574c1094d3",
+      "alpha_bounds": [
+        154,
+        141,
+        358,
+        371
+      ]
+    },
+    "07_career.png": {
+      "source_sha256": "2693cd453e4b01434890df9c9fcd7eba027db16e89aa62f5538677271b8906ae",
+      "alpha_bounds": [
+        145,
+        150,
+        366,
+        362
+      ]
+    },
+    "08_skill.png": {
+      "source_sha256": "f79306b107fab052a7642a9a0cf83efc3cd820f8e82e5f27bd2382b85ae7ee1d",
+      "alpha_bounds": [
+        150,
+        150,
+        361,
+        362
+      ]
+    },
+    "09_academic_ppt.png": {
+      "source_sha256": "fc4a05485f55c9ea649c0030b60d5c43d0bc651f92fe313f36069c7814555fb4",
+      "alpha_bounds": [
+        132,
+        158,
+        380,
+        354
+      ]
+    },
+    "10_chat_header.png": {
+      "source_sha256": "765b697e46fd08a75ee207368efb9eee84f5c99e1db93f95c410a543debcc266",
+      "alpha_bounds": [
+        149,
+        132,
+        363,
+        380
+      ]
+    },
+    "11_cat_robot.png": {
+      "source_sha256": "c83b6767db936c39cf0e97ac41ea830ac5c444d3115d226015f312374ad52ed9",
+      "alpha_bounds": [
+        44,
+        86,
+        468,
+        426
+      ]
+    }
+  },
+  "illustrations": {
+    "sidebar-reading-cat.png": {
+      "reference_crop": [
+        111,
+        673,
+        315,
+        797
+      ]
+    },
+    "event-memory-book.png": {
+      "reference_crop": [
+        1305,
+        728,
+        1630,
+        870
+      ]
+    },
+    "event-peeking-cat.png": {
+      "reference_crop": [
+        1474,
+        79,
+        1637,
+        166
+      ]
+    },
+    "user-avatar.png": {
+      "reference_crop": [
+        1101,
+        414,
+        1169,
+        478
+      ]
+    },
+    "settings.png": {
+      "reference_crop": [
+        115,
+        514,
+        151,
+        549
+      ]
+    },
+    "help.png": {
+      "reference_crop": [
+        118,
+        559,
+        151,
+        591
+      ]
+    }
+  }
+}

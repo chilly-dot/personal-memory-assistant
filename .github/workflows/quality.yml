@@ -1,0 +1,86 @@
+name: Quality and Windows package
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      build_installer:
+        description: Build a Windows installer after all checks pass
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: quality-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  quality:
+    runs-on: windows-2025
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: |
+            qa/package-lock.json
+            resume-app/package-lock.json
+            backend/pptgen/assets/package-lock.json
+      - name: Install test dependencies
+        shell: pwsh
+        run: |
+          python -m pip install -r backend/requirements.txt -r backend/requirements-semantic.txt -r packaging/requirements-build.txt
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          npm ci --prefix qa
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          npm ci --prefix resume-app
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          npm ci --prefix backend/pptgen/assets
+          exit $LASTEXITCODE
+      - uses: actions/cache@v4
+        with:
+          path: models/team-e5
+          key: local-e5-portable-572f37235c3c4169-0b44a9d7b51c3c62
+          restore-keys: local-e5-dd476dd0c2514e9b-0b44a9d7b51c3c62
+      - name: Prepare verified public local embedding model
+        run: python scripts/prepare_team_semantic.py
+      - uses: actions/cache@v4
+        with:
+          path: models/team-reranker
+          key: team-reranker-fp32-3e9a03ed1e966f7c-62c24cdc13d4c995
+      - name: Prepare verified public local reranker
+        run: python scripts/prepare_team_reranker.py
+      - name: Backend, frontend and reviewed visual gate
+        run: python scripts/quality_gate.py
+      - name: Provision release tools
+        if: github.event_name == 'workflow_dispatch' && inputs.build_installer
+        shell: pwsh
+        run: |
+          choco install innosetup libreoffice-fresh poppler --yes --no-progress
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Build verified installer
+        if: github.event_name == 'workflow_dispatch' && inputs.build_installer
+        shell: pwsh
+        run: |
+          $inno = @("${env:ProgramFiles}\Inno Setup 6\ISCC.exe", "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe") | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+          $poppler = Get-ChildItem "$env:ChocolateyInstall/lib/poppler" -Filter pdftoppm.exe -Recurse | Select-Object -First 1
+          if (-not $inno -or -not $poppler) { throw 'Release tool paths could not be resolved' }
+          ./packaging/build.ps1 -Python (Get-Command python).Source -InnoCompiler $inno -LibreOffice "${env:ProgramFiles}\LibreOffice" -Poppler $poppler.Directory.Parent.Parent.FullName
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: quality-evidence-${{ github.run_number }}
+          path: build/quality/
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        if: success() && github.event_name == 'workflow_dispatch' && inputs.build_installer
+        with:
+          name: windows-installer
+          path: |
+            dist/installer/*.exe
+            dist/installer/*.sha256
+          retention-days: 30

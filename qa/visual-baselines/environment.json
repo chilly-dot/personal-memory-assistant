@@ -1,0 +1,24 @@
+{
+  "platform": "win32",
+  "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0",
+  "viewports": [
+    [
+      1440,
+      960
+    ],
+    [
+      390,
+      844
+    ]
+  ],
+  "states": [
+    "empty",
+    "long",
+    "loading",
+    "error"
+  ],
+  "max_pixel_difference_ratio": 0.025,
+  "pixel_threshold": 35,
+  "edge_tolerance_pixels": 2,
+  "review_required": true
+}

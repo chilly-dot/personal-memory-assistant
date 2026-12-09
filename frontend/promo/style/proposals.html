@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="zh"><head><meta charset="utf-8">
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body { width:1920px; background:#e9e4da; font-family:"Microsoft YaHei","PingFang SC",sans-serif; }
+.panel { width:1920px; height:600px; position:relative; overflow:hidden; padding:50px 70px; }
+.panel + .panel { border-top: 8px dashed rgba(0,0,0,.18); }
+.tag { position:absolute; right:60px; top:40px; font-size:26px; font-weight:800; letter-spacing:.2em; opacity:.5; }
+.head { display:flex; align-items:center; gap:40px; margin-bottom: 26px; }
+.head h2 { font-size:44px; font-weight:800; }
+.pal { display:flex; gap:14px; }
+.pal span { width:56px; height:56px; border-radius:50%; border:3px solid rgba(0,0,0,.08); box-shadow: 0 3px 8px rgba(0,0,0,.12); }
+.body { display:flex; gap:50px; align-items:center; }
+.char { width:340px; height:340px; flex:0 0 auto; }
+.desc { flex:1; }
+.desc .slogan { font-size:56px; font-weight:800; line-height:1.25; margin-bottom: 18px; }
+.desc .feel { font-size:22px; line-height:1.8; color:#666; }
+.desc .font { margin-top:14px; font-size:20px; color:#888; }
+.sample { display:inline-block; padding: 8px 22px; border-radius: 999px; font-size: 24px; margin-right: 12px; }
+/* 纸纹 */
+.paper { position:absolute; inset:0; opacity:.5; pointer-events:none;
+  background-image: radial-gradient(rgba(0,0,0,.045) 1px, transparent 1.4px); background-size: 22px 22px; }
+</style></head><body>
+
+<!-- 方案 A 奶油手账 -->
+<div class="panel" style="background:#FFF9EC;">
+  <div class="paper"></div>
+  <div class="tag">方案 A · 奶油手账</div>
+  <div class="head">
+    <div class="pal"><span style="background:#FFF9EC"></span><span style="background:#FFB547"></span><span style="background:#8a6f4d"></span><span style="background:#7FBF9E"></span><span style="background:#FF8FA5"></span></div>
+    <h2 style="color:#5a4632;">奶油手账 · 治愈系贴纸绘本</h2>
+  </div>
+  <div class="body">
+    <svg class="char" viewBox="0 0 200 200">
+      <!-- 小仓鼠阿记：圆身 + 手账 -->
+      <g stroke="#5a4632" stroke-width="4" stroke-linecap="round" fill="#FFE9C7">
+        <ellipse cx="100" cy="120" rx="58" ry="52" fill="#FFDFAD"/>
+        <circle cx="72" cy="66" r="16" fill="#FFDFAD"/><circle cx="128" cy="66" r="16" fill="#FFDFAD"/>
+        <circle cx="72" cy="66" r="8" fill="#FFC48A"/><circle cx="128" cy="66" r="8" fill="#FFC48A"/>
+        <ellipse cx="82" cy="118" rx="8" ry="12" fill="#FFC48A" stroke="none"/>
+        <ellipse cx="118" cy="118" rx="8" ry="12" fill="#FFC48A" stroke="none"/>
+        <circle cx="86" cy="104" r="5" fill="#5a4632" stroke="none"/><circle cx="114" cy="104" r="5" fill="#5a4632" stroke="none"/>
+        <path d="M94 114 q6 6 12 0" fill="none"/>
+        <ellipse cx="72" cy="118" rx="9" ry="6" fill="#FF9FB0" stroke="none" opacity=".7"/>
+        <ellipse cx="128" cy="118" rx="9" ry="6" fill="#FF9FB0" stroke="none" opacity=".7"/>
+        <rect x="62" y="140" width="76" height="54" rx="8" fill="#fff"/>
+        <line x1="62" y1="152" x2="138" y2="152"/>
+        <path d="M100 140 v54" stroke-dasharray="4 5"/>
+        <path d="M76 166 q8 -10 16 0 M96 168 l8 8 M112 164 q6 8 14 2" fill="none" stroke="#FFB547"/>
+        <path d="M100 172 q0 -14 0 -20" stroke="#FF8FA5"/>
+      </g>
+      <path d="M96 22 l4 10 10 4 -10 4 -4 10 -4 -10 -10 -4 10 -4 Z" fill="#FFB547"/>
+      <text x="150" y="34" font-size="15" fill="#8a6f4d" font-weight="700">角色：仓鼠「阿记」×记忆手账</text>
+    </svg>
+    <div class="desc">
+      <div class="slogan" style="color:#5a4632;">把每一天，贴进手账里。</div>
+      <div class="feel">延续记忆助手的暖黄油纸质感：蜡笔线条 + 纸纹 + 胶带贴纸，<br>信息像贴纸一样一张张贴上手账，翻页即转场。</div>
+      <div class="font">字体：<b>霞鹜文楷 / 楷体</b>（手写温度）&nbsp;&nbsp;<span class="sample" style="background:#FFB547;color:#fff;">标签样式</span><span class="sample" style="background:#fff;color:#8a6f4d;border:2px solid #FFB547;">贴纸样式</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- 方案 B 纸间涂鸦 -->
+<div class="panel" style="background:#FBFAF6;">
+  <div class="tag">方案 B · 纸间涂鸦</div>
+  <div class="head">
+    <div class="pal"><span style="background:#FBFAF6"></span><span style="background:#5B6B8C"></span><span style="background:#FF8A65"></span><span style="background:#3d4451"></span><span style="background:#FFD98A"></span></div>
+    <h2 style="color:#3d4451;">纸间涂鸦 · 白板简笔讲解</h2>
+  </div>
+  <div class="body">
+    <svg class="char" viewBox="0 0 200 200">
+      <!-- 一笔画成的小猫喵记 -->
+      <g stroke="#3d4451" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M40 150 C40 90 70 60 105 62 L118 40 128 62 C160 66 172 96 168 122 C165 145 140 156 108 154 C80 152 46 154 40 150 Z"/>
+        <circle cx="92" cy="102" r="4" fill="#3d4451"/><circle cx="126" cy="102" r="4" fill="#3d4451"/>
+        <path d="M104 114 q4 4 8 0"/>
+        <path d="M118 40 l-6 20 M128 62 l14 -18"/>
+      </g>
+      <path d="M60 40 q10 12 24 6" stroke="#FF8A65" stroke-width="5" fill="none" stroke-linecap="round"/>
+      <text x="60" y="30" font-size="15" fill="#FF8A65" font-weight="700">角色：一笔画小猫「喵记」</text>
+      <path d="M150 90 l10 4 -10 4" stroke="#FF8A65" stroke-width="4" fill="none"/>
+      <path d="M60 170 h80" stroke="#5B6B8C" stroke-width="3" stroke-dasharray="8 6"/>
+    </svg>
+    <div class="desc">
+      <div class="slogan" style="color:#3d4451;">有人在纸上，边画边讲你。</div>
+      <div class="feel">极简白板讲解风：线条逐笔绘制（stroke 动画），手绘箭头与圈注，<br>信息以涂鸦+短句出现，节奏轻快像一支有趣的科普视频。</div>
+      <div class="font">字体：<b>思源黑体 + 手绘注释线</b>&nbsp;&nbsp;<span class="sample" style="background:#3d4451;color:#fff;">重点词</span><span class="sample" style="background:none;color:#FF8A65;border:2px solid #FF8A65;">圈注样式</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- 方案 C 深夜收集星星 -->
+<div class="panel" style="background:#1B2440;">
+  <div class="tag" style="color:#8b93b8; opacity:.8;">方案 C · 深夜收集星星</div>
+  <div class="head">
+    <div class="pal"><span style="background:#1B2440"></span><span style="background:#2C3A63"></span><span style="background:#FFD98A"></span><span style="background:#FF9BB5"></span><span style="background:#9FD8CB"></span></div>
+    <h2 style="color:#f2ecdf;">深夜收集星星 · 治愈睡前故事</h2>
+  </div>
+  <div class="body">
+    <svg class="char" viewBox="0 0 200 200">
+      <g stroke="#FFD98A" stroke-width="4" stroke-linecap="round" fill="#2C3A63">
+        <circle cx="100" cy="96" r="46" fill="#31406e"/>
+        <circle cx="100" cy="96" r="34" fill="#0e1428" stroke="#8b93b8" stroke-width="3"/>
+        <circle cx="88" cy="94" r="5" fill="#FFD98A" stroke="none"/><circle cx="112" cy="94" r="5" fill="#FFD98A" stroke="none"/>
+        <path d="M96 106 q4 4 8 0" fill="none"/>
+        <path d="M78 62 a46 46 0 0 1 44 0" fill="none" stroke="#8b93b8"/>
+        <path d="M100 50 v-14 M100 36 l8 6" fill="none"/>
+      </g>
+      <path d="M158 60 l5 12 13 5 -13 5 -5 12 -5 -12 -13 -5 13 -5 Z" fill="#FFD98A"/>
+      <circle cx="52" cy="52" r="4" fill="#FF9BB5"/><circle cx="36" cy="140" r="3" fill="#9FD8CB"/>
+      <text x="46" y="186" font-size="15" fill="#9FD8CB" font-weight="700">角色：小宇航员「忆仔」收集记忆星</text>
+    </svg>
+    <div class="desc">
+      <div class="slogan" style="color:#f2ecdf;">每颗星星，都是一件值得记住的事。</div>
+      <div class="feel">深夜蓝 + 台灯暖黄：角色在夜空中把你的荣誉、项目一颗颗收进玻璃瓶，<br>星轨连线成简介图。安静、治愈、适合深夜观看。</div>
+      <div class="font">字体：<b>优设标题黑 / 幼圆</b>（圆润治愈）&nbsp;&nbsp;<span class="sample" style="background:#FFD98A;color:#1B2440;">发光词</span><span class="sample" style="background:none;color:#FF9BB5;border:2px solid #FF9BB5;">夜色标签</span></div>
+    </div>
+  </div>
+</div>
+
+</body></html>

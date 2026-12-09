@@ -1,0 +1,54 @@
+{
+  "version": "1.0.13",
+  "viewport": {
+    "width": 1600,
+    "height": 900
+  },
+  "synthetic": true,
+  "modelCalls": 0,
+  "rects": {
+    "chatSend": {
+      "x": 1043.65625,
+      "y": 783,
+      "width": 73,
+      "height": 64
+    },
+    "resumeTab": {
+      "x": 32,
+      "y": 391,
+      "width": 228,
+      "height": 42
+    },
+    "work": {
+      "x": 354,
+      "y": 827.65625,
+      "width": 514.3125,
+      "height": 54
+    },
+    "pptTab": {
+      "x": 32,
+      "y": 438,
+      "width": 228,
+      "height": 42
+    },
+    "importImage": {
+      "x": 332,
+      "y": 469.34375,
+      "width": 92,
+      "height": 29
+    },
+    "outline": {
+      "x": 317,
+      "y": 852.65625,
+      "width": 70,
+      "height": 29
+    },
+    "todo": {
+      "x": 690,
+      "y": 321,
+      "width": 28,
+      "height": 28
+    }
+  },
+  "errors": []
+}

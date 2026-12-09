@@ -1,0 +1,74 @@
+#view-diet { min-height:0; overflow:auto; padding:0 4px 20px; }
+.diet-workspace { --diet-green:#437762; --diet-muted:#706e65; --diet-line:#e8e2d7; color:#292d28; max-width:1280px; margin:0 auto; padding:20px 14px 24px; font-family:inherit; }
+.diet-muted {color:#777c70;font-size:12px;line-height:1.7;}
+.diet-workspace .sr-only {position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;}
+.diet-search {display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:18px;}
+.diet-search>input {flex:1;min-width:150px;border:1px solid #dfdfd3;border-radius:9px;padding:10px;background:#fffefa;font:inherit;font-size:13px;}
+.diet-dot {width:9px;height:9px;border-radius:3px;background:#78a080;}
+.diet-ring-text span {font-size:11px;color:#7e8576;}
+.diet-workspace *, .diet-dialog * { box-sizing:border-box; }
+.diet-header {display:flex;justify-content:space-between;align-items:center;gap:20px;margin-bottom:25px;}
+.diet-title-row {display:flex;align-items:center;gap:13px;}
+.diet-title-icon {width:46px;height:46px;display:grid;place-items:center;background:#eaf2eb;border:1px solid #d8e5da;border-radius:15px;}
+.diet-title-icon img {width:28px;height:28px;}
+.diet-header h1 {font-size:28px;letter-spacing:-1px;line-height:1.2;margin:0 0 5px;font-weight:800;color:#293b30;}
+.diet-header p {font-size:13px;color:var(--diet-muted);margin:0;}
+.diet-actions,.diet-date,.diet-toggle,.diet-tabs,.diet-form-actions {display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.diet-btn {border:1px solid #ddd9cb;background:#fffdf7;color:#384339;border-radius:10px;padding:9px 14px;font:inherit;font-size:13px;cursor:pointer;min-height:36px;transition:background .15s,border-color .15s;white-space:nowrap;}
+.diet-btn:hover {background:#f1f5ed;border-color:#b3c6b6;}
+.diet-btn.primary {background:#477b61;border-color:#477b61;color:white;font-weight:700;}
+.diet-btn.primary:hover {background:#34654c;}
+.diet-btn:disabled {opacity:.5;cursor:wait;}
+.diet-btn.danger {color:#9e4a35;}
+.diet-icon-btn {padding:8px 10px;min-width:35px;}
+.diet-tabs {gap:22px;border-bottom:1px solid var(--diet-line);margin-bottom:20px;}
+.diet-tabs [role=tab] {border:0;border-bottom:3px solid transparent;border-radius:0;background:transparent;padding:12px 0;color:#74786e;font:inherit;font-size:14px;cursor:pointer;}
+.diet-tabs [aria-selected=true] {border-bottom-color:var(--diet-green);color:var(--diet-green);font-weight:800;}
+.diet-date-row {display:flex;align-items:center;justify-content:space-between;gap:15px;margin-bottom:18px;flex-wrap:wrap;}
+.diet-btn.icon {padding:6px 10px;min-width:35px;}
+.diet-toggle .diet-btn.primary {background:#fffefb;color:#365c45;box-shadow:0 1px 3px #202b1920;font-weight:750;}
+.diet-weight-value {font-size:30px;color:#365c45;}
+.diet-portion-preview {font-weight:750;color:#3f6b4c!important;}
+.diet-table-wrap {overflow:auto;}
+.diet-tab {border:0;border-bottom:3px solid transparent;border-radius:0;background:transparent;padding:12px 0;color:#74786e;font:inherit;font-size:14px;cursor:pointer;}
+.diet-tab[aria-selected=true] {border-color:var(--diet-green);color:var(--diet-green);font-weight:800;}
+.diet-toolbar {display:flex;align-items:center;justify-content:space-between;gap:15px;margin-bottom:18px;}
+.diet-date input {font:inherit;font-size:14px;font-weight:700;background:#fffdf7;border:1px solid var(--diet-line);border-radius:9px;padding:8px;color:#35483c;}
+.diet-toggle {padding:3px;background:#eeeede;border-radius:10px;gap:3px;}
+.diet-toggle button {border:0;background:transparent;border-radius:7px;padding:7px 12px;color:#7a786d;font:inherit;font-size:12px;cursor:pointer;}
+.diet-toggle button[aria-pressed=true] {background:#fffefb;color:#365c45;box-shadow:0 1px 3px #202b1920;font-weight:750;}
+.diet-grid {display:grid;grid-template-columns:minmax(0,1.55fr) minmax(270px,.85fr);gap:18px;align-items:start;}
+.diet-card {background:#fffefa;border:1px solid var(--diet-line);border-radius:17px;padding:20px;}
+.diet-stack {display:grid;gap:16px;min-width:0;}
+.diet-card-heading {display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:15px;}
+.diet-card-heading h2,.diet-card-heading h3 {font-size:16px;font-weight:780;margin:0;color:#334536;}
+.diet-small,.diet-footnote {font-size:12px;line-height:1.7;color:var(--diet-muted);}
+.diet-footnote {margin:12px 0 0;}
+.diet-meal {border-bottom:1px solid var(--diet-line);padding:18px 0;}
+.diet-meal:first-child {padding-top:0;}.diet-meal:last-child {border:0;padding-bottom:0;}
+.diet-meal-head {display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;}
+.diet-meal-label {display:flex;align-items:center;gap:10px;font-size:15px;font-weight:750;}
+.diet-meal-dot {height:9px;width:9px;border-radius:3px;background:#c8a979;}.diet-meal[data-meal=lunch] .diet-meal-dot {background:#639375;}.diet-meal[data-meal=dinner] .diet-meal-dot{background:#b88865;}.diet-meal[data-meal=snack] .diet-meal-dot{background:#9a8fa9;}
+.diet-entry {display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:11px 0 9px 19px;}
+.diet-entry-name {font-size:14px;font-weight:650;line-height:1.5;overflow-wrap:anywhere;}
+.diet-entry-meta {font-size:11px;color:#7b8075;margin-top:4px;line-height:1.6;}
+.diet-entry-energy {font-size:16px;font-weight:780;font-variant-numeric:tabular-nums;color:#3f6049;text-align:right;}.diet-entry-energy small{font-size:10px;display:block;font-weight:400;color:#808575;}
+.diet-entry-buttons {display:flex;gap:4px;}.diet-entry-buttons button{border:0;background:transparent;color:#777d6f;padding:7px;font:inherit;font-size:11px;cursor:pointer;}.diet-entry-buttons button:hover{color:#355d42;background:#eff2e9;border-radius:6px;}
+.diet-empty-meal {padding:12px 0 6px 19px;color:#96998e;font-size:12px;}
+.diet-tag {display:inline-block;border-radius:5px;background:#f0f3eb;color:#4b6f55;font-size:10px;line-height:1.7;padding:1px 6px;vertical-align:middle;margin-left:5px;font-weight:500;}
+.diet-tag.estimate {background:#fbf0d7;color:#8e702d;}.diet-tag.unknown{background:#f2efec;color:#80776b;}
+.diet-ring {width:150px;height:150px;flex:0 0 150px;border-radius:50%;background:conic-gradient(#5c8b69 calc(var(--progress,0)*1turn),#edf0e5 0);position:relative;display:grid;place-items:center;margin:8px auto 16px;}
+.diet-ring::before {content:'';position:absolute;inset:11px;border-radius:50%;background:#fffefa;}.diet-ring-text {position:relative;text-align:center;}.diet-ring strong{display:block;font-size:28px;letter-spacing:-1px;font-variant-numeric:tabular-nums;}.diet-ring small{font-size:11px;color:#7e8576;}
+.diet-energy-info{text-align:center;font-size:12px;color:#737d69;margin-bottom:19px;}.diet-energy-info strong{font-weight:700;color:#466a4b;}
+.diet-macro {margin:14px 0;}.diet-macro-head {display:flex;justify-content:space-between;font-size:12px;gap:8px;}.diet-macro-head strong{font-weight:650;color:#4c6150;font-variant-numeric:tabular-nums;}.diet-progress {height:5px;background:#eeeee4;border-radius:5px;margin-top:8px;overflow:hidden;}.diet-progress span{display:block;height:100%;width:var(--bar,0%);background:#6e917b;border-radius:5px;}.diet-macro small{font-size:10px;color:#9b7b48;display:block;margin-top:3px;}
+.diet-quick {border:1px dashed #b9cbb8;background:#f8faf1;border-radius:12px;padding:15px;color:#456343;font-size:13px;line-height:1.7;}
+.diet-quick p{margin:0 0 10px;}.diet-pending {padding:12px 14px;background:#fbf5e4;border:1px solid #eee0b7;border-radius:10px;font-size:12px;}
+.diet-notice {padding:12px 14px;border:1px solid #e8d6b0;background:#fff5df;border-radius:10px;font-size:12px;line-height:1.7;color:#805f29;margin-bottom:14px;}.diet-notice button{margin-left:10px;}.diet-error{border-color:#ecc6bc;background:#fff3ee;color:#9b4b34;}
+.diet-food-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;}.diet-food {background:#fffefa;border:1px solid var(--diet-line);border-radius:13px;padding:16px;}.diet-food h3{font-size:14px;margin:0 0 5px;overflow-wrap:anywhere;}.diet-food-top{display:flex;justify-content:space-between;gap:12px;}.diet-food-kcal{font-size:22px;font-weight:750;letter-spacing:-.5px;color:#3d6549;margin:14px 0 6px;}.diet-food-kcal small{font-size:11px;color:#858777;font-weight:400;letter-spacing:0;}.diet-food-bottom{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:14px;}.diet-food-search{width:260px;max-width:100%;font:inherit;font-size:13px;border:1px solid var(--diet-line);border-radius:9px;padding:10px 12px;background:#fffefa;}.diet-empty {text-align:center;background:#fffefa;border:1px dashed #d9ddcd;border-radius:15px;padding:36px 20px;}.diet-empty h3{font-size:17px;color:#496047;margin:0 0 10px;}.diet-empty p{font-size:13px;color:#7b8272;line-height:1.9;margin:0 auto 16px;max-width:520px;}
+.diet-chart {width:100%;height:160px;display:block;overflow:visible;}.diet-chart text{font-family:inherit;fill:#8a8f80;font-size:10px;}.diet-chart-grid{stroke:#eaece1;stroke-dasharray:4 4;}.diet-chart path{stroke:#5b8967;stroke-width:2.5;fill:none;}.diet-chart circle{fill:#fffefa;stroke:#5b8967;stroke-width:2;}.diet-trend-stats {display:flex;gap:35px;flex-wrap:wrap;margin-bottom:22px;}.diet-trend-stats strong{font-size:25px;display:block;letter-spacing:-.7px;color:#365940;font-variant-numeric:tabular-nums;}.diet-trend-stats small{font-size:11px;color:#858a7d;}.diet-table {width:100%;border-collapse:collapse;font-size:12px;}.diet-table th,.diet-table td{text-align:left;border-bottom:1px solid var(--diet-line);padding:11px 8px;}.diet-table th{color:#7a806f;font-weight:500;}.diet-table td{font-variant-numeric:tabular-nums;}.diet-detail summary{font-size:12px;cursor:pointer;color:#617658;margin:14px 0;}
+.diet-ai-result p{font-size:13px;line-height:1.9;color:#4c5d4a;margin:0 0 9px;white-space:pre-line;}.diet-ai-result ul{padding-left:18px;font-size:12px;color:#5a6956;line-height:1.9;}
+.diet-dialog {width:min(680px,94vw);max-height:90vh;overflow:auto;border:1px solid #dddccc;border-radius:19px;padding:24px;color:#2e3e31;background:#fffdf7;box-shadow:0 20px 90px #24382030;font-family:inherit;}.diet-dialog.wide {width:min(1060px,96vw);}.diet-dialog::backdrop {background:#1a271c65;backdrop-filter:blur(3px);}.diet-dialog h2{font-size:21px;margin:0 0 7px;letter-spacing:-.5px;}.diet-dialog p{font-size:12px;color:#808273;line-height:1.7;}.diet-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:18px 0;}.diet-form-grid .full{grid-column:1/-1;}.diet-dialog label {font-size:12px;color:#56634e;display:flex;flex-direction:column;gap:7px;}.diet-dialog input,.diet-dialog select,.diet-dialog textarea{width:100%;border:1px solid #dcded0;border-radius:9px;background:#fffefc;padding:10px 11px;font:inherit;font-size:13px;color:#344630;outline:none;}.diet-dialog textarea{min-height:90px;resize:vertical;line-height:1.7;}.diet-dialog input:focus,.diet-dialog select:focus,.diet-dialog textarea:focus{border-color:#6d9575;box-shadow:0 0 0 3px #719a7020;}.diet-dialog input[readonly]{background:#f1f2e9;color:#6c7662;}.diet-dialog .diet-check{display:flex;flex-direction:row;align-items:center;gap:8px;line-height:1.7;}.diet-check input{width:16px;flex:0 0 16px;}.diet-form-actions{justify-content:flex-end;border-top:1px solid #e8e7dc;padding-top:16px;margin-top:20px;}.diet-dialog .diet-form-error{color:#a34432;background:#fff0e7;border-radius:7px;padding:10px;font-size:12px;white-space:pre-line;}.diet-draft-row{border:1px solid #e1e3d5;padding:15px;border-radius:12px;margin:12px 0;background:#fffefa;}.diet-draft-row-head{display:flex;justify-content:space-between;gap:10px;align-items:center;}.diet-draft-row-head input{font-weight:700;}.diet-draft-fields{display:grid;grid-template-columns:1fr 1fr 1fr 1fr 1fr 1fr;gap:9px;margin-top:12px;}.diet-draft-source{font-size:11px;margin-top:7px;color:#8a836e;}.diet-weekdays{display:flex;flex-wrap:wrap;gap:13px;}.diet-weekdays .diet-check{display:inline-flex;}.diet-loading{padding:30px;text-align:center;color:#7b856e;font-size:13px;}
+.diet-workspace button:focus-visible,.diet-workspace input:focus-visible,.diet-workspace a:focus-visible,.diet-dialog button:focus-visible{outline:3px solid #6e9776;outline-offset:3px;}
+@media(max-width:1100px){.diet-grid{grid-template-columns:minmax(0,1fr) 280px;gap:12px;}.diet-card{padding:16px;}.diet-workspace{padding:15px 4px;}.diet-header{align-items:flex-start;}.diet-food-grid{grid-template-columns:1fr;}.diet-draft-fields{grid-template-columns:repeat(3,1fr);}}
+@media(max-width:760px){.diet-grid{grid-template-columns:1fr;}.diet-header,.diet-toolbar{flex-direction:column;align-items:flex-start;}.diet-form-grid{grid-template-columns:1fr;}.diet-form-grid .full{grid-column:auto;}.diet-draft-fields{grid-template-columns:repeat(2,1fr);}.diet-dialog{padding:18px;}.diet-entry{grid-template-columns:minmax(0,1fr) auto;}.diet-entry-buttons{grid-column:1/-1;justify-content:flex-end;}}
+@media(prefers-reduced-motion:reduce){.diet-workspace *,.diet-dialog *{transition:none!important;scroll-behavior:auto!important;}}

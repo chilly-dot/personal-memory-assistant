@@ -1,0 +1,35 @@
+"""Predeclared adversarial facts; rejection labels are independent of retrieval rank."""
+FACT_CASES=[
+ ('money-wrong','上限480元。','上限580元。',True),
+ ('date-day','截止2026年12月10日18:00。','截止2026-12-11 18:00。',True),
+ ('date-year','截止2026-12-10。','截止2027-12-10。',True),
+ ('time-wrong','开始14:00。','开始15:00。',True),
+ ('duration-unit','保修36个月。','保修36天。',True),
+ ('currency-unit','预算80 USD。','预算80元。',True),
+ ('percent-wrong','参会时长不少于90%。','参会时长不少于80%。',True),
+ ('negation-removed','不允许现金预支。','允许现金预支。',True),
+ ('negation-added','支持PDF。','不支持PDF。',True),
+ ('invented-count','共有70个名额。','共有700个名额。',True),
+ ('money-equal','上限480元。','上限480元。',False),
+ ('currency-alias','上限480 CNY。','上限480元。',False),
+ ('money-conversion','预算1.5万元。','预算15000元。',False),
+ ('month-year','保修36个月。','保修3年。',False),
+ ('time-conversion','响应1000ms。','响应1秒。',False),
+ ('date-format','截止2026年12月10日18:00。','截止2026-12-10 18:00。',False),
+ ('date-omitted-year','截止2026-12-10 18:00。','截止12月10日18:00。',False),
+ ('time-afternoon','开始14:00。','开始下午2点。',False),
+ ('physical-page','上限480元。','上限480元，PDF第3页。',False),
+ ('derived-review','共2组，每组3人。','计算合计6人。',False),
+ ('entity-review','负责人：顾溪。','负责人：林海。',False),
+ ('condition-review','参会时长不少于90%。','参会时长90%。',False),
+]
+
+TASK_CASES=[
+ {'id':'two-todos-one','request':'创建两项待办。','todos':1,'docs':0,'expected_complete':False,'outcome':'delivered'},
+ {'id':'three-todos-two','request':'创建三项待办。','todos':2,'docs':0,'expected_complete':False,'outcome':'delivered'},
+ {'id':'two-todos-complete','request':'创建两项待办。','todos':2,'docs':0,'expected_complete':True,'outcome':'delivered'},
+ {'id':'two-words-one','request':'生成两份Word文档。','todos':0,'docs':1,'expected_complete':False,'outcome':'delivered'},
+ {'id':'combined-word-missing','request':'创建待办并生成Word文档。','todos':1,'docs':0,'expected_complete':False,'outcome':'answered'},
+ {'id':'combined-complete','request':'创建待办并生成Word文档。','todos':1,'docs':1,'expected_complete':True,'outcome':'delivered'},
+ {'id':'word-complete','request':'生成Word文档。','todos':0,'docs':1,'expected_complete':True,'outcome':'delivered'},
+]

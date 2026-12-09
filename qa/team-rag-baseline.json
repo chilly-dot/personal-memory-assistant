@@ -1,0 +1,56 @@
+{
+  "version": "team-rag-gate-v4",
+  "expected_counts": {
+    "questions": 88,
+    "positive": 76,
+    "negative": 12
+  },
+  "dataset_sha256": "f55733133ddf77a8ab734cf994ce0282d0a8cdc08b38b218cb60a6d659f5cfd0",
+  "legacy_sha256": "54ccaed7293a435c8f385eb5cf33063f84cd8c597e5fa24b32a63dad0a644fc8",
+  "required_scales": [
+    100,
+    1000,
+    5000,
+    10000
+  ],
+  "required_noise": [
+    "low",
+    "high"
+  ],
+  "k": 8,
+  "regression_ks": [
+    1,
+    3,
+    5,
+    8,
+    10,
+    20
+  ],
+  "minimum": {
+    "precision": 0.15,
+    "recall": 0.9,
+    "hit": 0.9,
+    "mrr_at_k": 0.55,
+    "ndcg": 0.65,
+    "evidence_recall": 0.9,
+    "context_answerability": 0.9
+  },
+  "max_unanswerable_nonempty_rate": 0,
+  "regression_tolerance": 0.01,
+  "comparisons": [
+    "round5",
+    "round6",
+    "passage_v3"
+  ],
+  "subgroup_comparisons": [
+    "round6",
+    "passage_v3"
+  ],
+  "previous_sha256": {
+    "backend/evaluation/team_round6.py": "0cd4c355975ede1965120e9a61f63370d2cbf4cf52d287602367fd6af8241f47",
+    "backend/evaluation/team_round6_retrieval.py": "48bdf8a32a7faadf9dab85b23f8a183e51156e61587bf85ff4cbf856fdcb6d70",
+    "backend/evaluation/team_passage_v3.py": "54df386834ca9fe5b30d128842ecd5343c59ba1b809522dd2393ec9627919610",
+    "backend/evaluation/team_passage_v3_retrieval.py": "d9a1172c2e4996aedace6eb4fa4fdc8097177a0b0ea0a7d017ed57e2f5bb6dda"
+  },
+  "minimum_semantic_recall_at_8": 1.0
+}

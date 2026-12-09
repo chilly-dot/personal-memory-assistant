@@ -1,0 +1,79 @@
+/* One viewport contract shared by every navigation item. */
+body[data-view]{--pm-workspace-width:1920px;--pm-workspace-height:100dvh;--pm-gap:26px;height:100dvh;min-height:0;overflow:hidden;color:#141414;background:radial-gradient(ellipse at 0 0,#ffe9dd80,transparent 38%),linear-gradient(115deg,#fff8ef,#fffcf9 57%,#fff8ee)}
+body[data-view] :is(.ambient,#threeui-bg){display:none}
+body[data-view] .app-shell{box-sizing:border-box;width:min(100%,var(--pm-workspace-width));height:100dvh;max-height:none;flex:0 0 auto;align-self:center;margin:0 auto;padding:14px 26px 16px 16px;display:flex;flex-direction:row;gap:34px;min-width:0;min-height:0;animation:none!important;transition:none!important}
+body[data-view] .sidebar{box-sizing:border-box;flex:0 0 272px;width:272px;min-width:0;min-height:0;padding:14px 16px 24px;border:1px solid #fff;border-radius:26px;display:flex;flex-direction:column;background:linear-gradient(150deg,#fffaf7ed,#fffdfa99 55%,#fff5e8a8);box-shadow:0 8px 25px #d49b6330,inset 0 -1px 0 #f1d6bd;animation:none!important;transition:none!important}
+body[data-view] .sidebar .brand{height:86px;min-height:86px;padding:0 2px;gap:8px;margin:0 0 12px;border-radius:22px;display:flex;align-items:center;background:linear-gradient(140deg,#fff,#fffaf5);border:0;box-shadow:0 4px 16px #edb8ac17}
+body[data-view] .sidebar .brand-mark{width:78px;height:78px;flex:0 0 78px;border-radius:0;background:none;box-shadow:none}
+body[data-view] .sidebar .brand-mark img{content:url('/static/assets/diet-reference/logo.png');width:78px;height:78px;object-fit:contain}
+body[data-view] .sidebar .brand-copy{min-width:0;display:block}
+body[data-view] .sidebar .brand-text{font-size:25px;font-weight:800;letter-spacing:-1px;line-height:1.4;color:#0c0c0c;white-space:nowrap}
+body[data-view] .sidebar .brand-ver{display:block;margin:2px 0 0;font-size:14px;font-weight:400;line-height:1.6;letter-spacing:-.35px;color:#55504a;white-space:nowrap}
+body[data-view] .side-nav{flex:1;min-height:0;gap:2px;padding:0;overflow-y:auto;scrollbar-width:none}
+body[data-view] .side-nav::-webkit-scrollbar{display:none}
+body[data-view] .side-item,body[data-view] .side-item:is([data-view=settings],[data-view=help]),body[data-view] .side-item.active{flex:none;box-sizing:border-box;width:100%;height:48px;margin:0;padding:6px 16px;gap:18px;border:1px solid transparent;border-radius:17px;background:transparent;box-shadow:none;color:#101010;font-size:20px;font-weight:700;opacity:1;transition:background-color .12s}
+body[data-view] .side-item:hover{background:#fff0d8}
+body[data-view] .side-item.active{color:#fff;border-color:#ffd95f;background:linear-gradient(#ffc343,#ffa20c 52%,#ff8d00);box-shadow:0 4px 8px #ff9c002c,inset 0 2px 1px #fff9c5b0}
+body[data-view] .side-item>span{white-space:nowrap}
+body[data-view] .side-item::after,body[data-view] .side-item:is([data-view=settings],[data-view=help])::after{content:'';display:block;margin-left:auto;width:8px;height:8px;flex:0 0 8px;border-top:2px solid #786f66;border-right:2px solid #786f66;transform:rotate(45deg)}
+body[data-view] .side-item.active::after{border-color:#fff}
+body[data-view] .side-item .nav-ico,body[data-view] .side-item:is([data-view=settings],[data-view=help]) .nav-ico{width:29px;height:29px;flex:0 0 29px;object-fit:contain;filter:none}
+body[data-view] .side-item[data-view=chat] .nav-ico{content:url('/static/assets/diet-reference/nav-chat.png')}
+body[data-view] .side-item[data-view=library] .nav-ico{content:url('/static/assets/diet-reference/nav-library.png')}
+body[data-view] .side-item[data-view=todos] .nav-ico{content:url('/static/assets/diet-reference/nav-todos.png')}
+body[data-view] .side-item[data-view=diet] .nav-ico{content:url('/static/assets/icons/diet.svg')}
+body[data-view] .side-item[data-view=diet].active .nav-ico{filter:brightness(0) invert(1)}
+body[data-view] .side-item[data-view=stats] .nav-ico{content:url('/static/assets/diet-reference/nav-stats.png')}
+body[data-view] .side-item[data-view=aihot] .nav-ico{content:url('/static/assets/diet-reference/nav-aihot.png')}
+body[data-view] .side-item[data-view=career] .nav-ico{content:url('/static/assets/diet-reference/nav-career.png')}
+body[data-view] .side-item[data-view=skills] .nav-ico{content:url('/static/assets/diet-reference/nav-skills.png')}
+body[data-view] .side-item[data-view=ppt] .nav-ico{content:url('/static/assets/diet-reference/nav-ppt.png')}
+body[data-view] .side-item[data-view=settings] .nav-ico{content:url('/static/assets/diet-reference/nav-settings.png')}
+body[data-view] .side-item[data-view=help] .nav-ico{content:url('/static/assets/diet-reference/nav-help.png')}
+body[data-view] .side-sep{display:none}
+body[data-view] .sidebar-footer{flex:none;padding:0;margin-top:12px;text-align:center}
+body[data-view] .sidebar-footer .sidebar-cat{content:url('/static/assets/diet-reference/sidebar-cat.png');width:236px;max-width:100%;height:142px;object-fit:contain;margin:0 auto 5px;mask-image:none;mix-blend-mode:normal}
+body[data-view] .sidebar-motto{font-size:18px;line-height:1.6;font-weight:700;letter-spacing:-.4px;color:#53260e}
+body[data-view] .sidebar-motto-en{font-size:16px;font-weight:400;line-height:1.2;letter-spacing:0;color:#53260e;margin-top:2px}
+body[data-view] .main-col{flex:1 1 0;min-width:0;min-height:0;display:flex;flex-direction:column}
+body[data-view] .status-float{box-sizing:border-box;flex:none;height:62px;min-height:62px;padding:0 0 8px;gap:34px;display:flex;align-items:flex-start;flex-wrap:nowrap}
+body[data-view] .status-bar{flex:1 1 0;min-width:0;width:auto;order:0;margin:6px 0 0;gap:10px;justify-content:flex-start}
+body[data-view] .status-pill{max-width:250px;min-height:40px;padding:8px 14px;border:1px solid #f1e7df;border-radius:24px;background:linear-gradient(#fff,#fffcf9);font:700 15px/22px var(--font-body);color:#171717;box-shadow:0 5px 13px #9f632214;white-space:nowrap}
+body[data-view] .status-pill .dot{width:9px;height:9px;flex:0 0 9px;box-shadow:inset 0 1px 1px #ffffffa0}
+body[data-view] .status-clock{flex:none;display:flex;align-items:center;gap:12px;height:56px;width:216px;padding:5px 14px;border:1px solid #ffeddd;border-radius:32px;background:linear-gradient(115deg,#fffdf9,#fff5e9);box-shadow:0 5px 16px #bd8c4b12}
+body[data-view] .status-clock .analog-clock{display:block;flex:0 0 38px;width:38px;height:38px;margin:0}
+body[data-view] .ac-face{fill:#fffcf4;stroke:#ff9b00;stroke-width:7}
+body[data-view] .status-clock .clock{min-width:0;display:flex;flex-direction:column;align-items:flex-start;padding:0;background:none;border:0;border-radius:0;box-shadow:none}
+body[data-view] .clock-time{font:800 28px/1.15 var(--font-body);letter-spacing:1px;color:#0b0b0b;font-variant-numeric:tabular-nums}
+body[data-view] .clock-date{display:block;font-size:12px;line-height:1.4;color:#6e6a63;white-space:nowrap}
+.shell-notifications{flex:0 0 60px;width:60px;height:48px;margin-top:4px;border:1px solid #f2e5d9;border-radius:50%;background:#fffdfb;box-shadow:0 5px 18px #b4844f14;cursor:pointer;color:#1c1c1c}
+.shell-notifications svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+body[data-view] .account-tools{position:relative;flex:0 0 auto;min-width:156px;height:56px;margin:0;padding:0;display:block;z-index:40;border:1px solid #ffebda;border-radius:30px;background:linear-gradient(#fffdfb,#fff8ef);box-shadow:0 6px 14px #bc8a4f13}
+.account-tools>summary{height:54px;display:flex;align-items:center;gap:11px;padding:5px 16px 5px 9px;list-style:none;cursor:pointer;white-space:nowrap}
+.account-tools>summary::-webkit-details-marker{display:none}
+.account-avatar{width:43px;height:43px;object-fit:contain;flex:none}
+.account-name{max-width:120px;overflow:hidden;text-overflow:ellipsis;font-size:20px;font-weight:750}
+.account-chevron{width:9px;height:9px;margin-left:3px;border-bottom:2px solid currentColor;border-right:2px solid currentColor;transform:rotate(45deg) translateY(-3px)}
+.account-menu{position:absolute;right:0;top:calc(100% + 10px);min-width:190px;padding:8px;background:#fffdf8;border:1px solid #f1ddc7;border-radius:16px;box-shadow:0 12px 36px #7c522d24}
+body[data-view] .account-menu button{display:block;width:100%;border-radius:9px;padding:11px 14px;text-align:left;color:#624225;font-size:14px}
+body[data-view] .account-menu button:hover{background:#fff0d8}
+.account-tools:not([open])>.account-menu{display:none}
+body[data-view] .app-main{flex:1 1 0;min-width:0;min-height:0;padding:0;overflow:hidden}
+body[data-view] .view{box-sizing:border-box;width:100%;height:100%;min-height:0;min-width:0;animation:none}
+body[data-view] .view[hidden]{display:none!important}
+body[data-view] :is(button,summary):focus-visible{outline:3px solid #d89136;outline-offset:3px}
+@media(max-width:1450px) and (min-width:761px){
+body[data-view] .app-shell{padding:14px 18px 16px 14px;gap:24px}body[data-view] .sidebar{flex-basis:228px;width:228px;padding-inline:10px}body[data-view] .sidebar .brand-mark,body[data-view] .sidebar .brand-mark img{width:62px;height:68px;flex-basis:62px}body[data-view] .sidebar .brand-text{font-size:21px}body[data-view] .sidebar .brand-ver{font-size:11px}body[data-view] .side-item,body[data-view] .side-item:is([data-view=settings],[data-view=help]){padding-inline:12px;gap:14px;font-size:18px}body[data-view] .status-float{gap:16px}body[data-view] .status-pill{font-size:12px;padding-inline:10px}body[data-view] .status-clock{width:185px;gap:8px;padding-inline:10px}body[data-view] .clock-time{font-size:24px}body[data-view] .account-tools{min-width:136px}.account-name{font-size:17px;max-width:85px}.shell-notifications{flex-basis:48px;width:48px}}
+@media(max-width:1100px) and (min-width:761px){
+body[data-view] .app-shell{gap:16px}body[data-view] .sidebar{flex-basis:190px;width:190px}body[data-view] .sidebar .brand-mark,body[data-view] .sidebar .brand-mark img{width:48px;flex-basis:48px}body[data-view] .sidebar .brand-text{font-size:17px}body[data-view] .sidebar .brand-ver{font-size:9px}body[data-view] .side-item,body[data-view] .side-item:is([data-view=settings],[data-view=help]){gap:10px;font-size:16px}body[data-view] .status-float{gap:10px}body[data-view] .status-pill{font-size:10px;padding-inline:7px}body[data-view] .status-clock{width:145px;padding-inline:8px}body[data-view] .status-clock .analog-clock{width:28px;height:28px;flex-basis:28px}body[data-view] .clock-time{font-size:19px}body[data-view] .clock-date{font-size:9px}.shell-notifications{display:none}}
+/* Reserve space for all navigation rows before growing the decorative artwork. */
+@media(min-width:761px){
+body[data-view] .side-nav{scrollbar-width:thin;scrollbar-color:#e4b77d transparent;overscroll-behavior-y:contain}
+body[data-view] .side-nav::-webkit-scrollbar{display:block;width:5px}
+body[data-view] .side-nav::-webkit-scrollbar-thumb{border-radius:5px;background:#e4b77d}
+body[data-view] .side-item,body[data-view] .side-item:is([data-view=settings],[data-view=help]),body[data-view] .side-item.active{height:clamp(36px,4.8dvh,48px)}
+body[data-view] .sidebar-footer .sidebar-cat{height:clamp(64px,calc(100dvh - 812px),142px)}
+}
+@media(max-height:800px) and (min-width:761px){body[data-view] .sidebar{padding-bottom:16px}body[data-view] .sidebar .brand{height:66px;min-height:66px;margin-bottom:8px}body[data-view] .side-item,body[data-view] .side-item:is([data-view=settings],[data-view=help]),body[data-view] .side-item.active{height:36px;padding-block:4px;font-size:17px}body[data-view] .side-item .nav-ico,body[data-view] .side-item:is([data-view=settings],[data-view=help]) .nav-ico{width:25px;height:25px;flex-basis:25px}body[data-view] .sidebar-footer{margin-top:8px}body[data-view] .sidebar-footer .sidebar-cat{height:64px}body[data-view] .sidebar-motto{font-size:14px}body[data-view] .sidebar-motto-en{font-size:11px}}
+@media(max-width:760px){body[data-view] .app-shell{padding:8px;gap:8px;flex-direction:column}body[data-view] .sidebar{flex:0 0 55px;width:100%;height:55px;padding:5px;border-radius:18px}body[data-view] .sidebar :is(.brand,.sidebar-footer){display:none}body[data-view] .side-nav{flex-direction:row;overflow-x:auto;overflow-y:hidden;gap:4px;align-items:center}body[data-view] .side-item,body[data-view] .side-item:is([data-view=settings],[data-view=help]),body[data-view] .side-item.active{width:auto;height:40px;padding:5px 10px;gap:7px;font-size:13px}body[data-view] .side-item .nav-ico,body[data-view] .side-item:is([data-view=settings],[data-view=help]) .nav-ico{width:23px;height:23px;flex-basis:23px}body[data-view] .side-item::after,body[data-view] .side-item:is([data-view=settings],[data-view=help])::after{display:none}body[data-view] .main-col{width:100%}body[data-view] .status-float{height:52px;min-height:52px;gap:8px;align-items:center;padding:0 0 6px}body[data-view] .status-bar{gap:4px;margin:0}body[data-view] .status-pill{font-size:9px;min-height:28px;line-height:16px;padding:5px 6px}body[data-view] .status-clock,.shell-notifications{display:none}body[data-view] .account-tools{min-width:80px;height:40px}.account-tools>summary{height:38px;padding:3px 8px;gap:5px}.account-avatar{width:29px;height:29px}.account-name{font-size:12px;max-width:60px}.account-chevron{width:7px;height:7px}}
+@media(prefers-reduced-motion:reduce){body[data-view] *,body[data-view] *::before,body[data-view] *::after{scroll-behavior:auto!important;transition:none!important}}

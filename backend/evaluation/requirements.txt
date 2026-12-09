@@ -1,0 +1,2 @@
+# Optional evaluation tooling; not a production runtime dependency.
+coverage>=7,<8

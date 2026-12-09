@@ -1,0 +1,8 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {newsUrl,normalizeNews,filterNews,newsTopic,newsTags,newsArt} from '../components/aihot-model.js';
+const rows=normalizeNews([{title:'Claude 模型发布',summary:'Anthropic Artifacts',url:'https://aihot.news/items/a',category:'industry'},{title:'安全研究论文',summary:'ECC',url:'https://aihot.news/items/b',category:'tip'},{title:'产品上线',url:'https://aihot.news/items/c',category:'industry'}]);
+test('news URLs reject scripts, deceptive hosts, credentials and insecure links',()=>{for(const url of ['javascript:alert(1)','https://aihot.news.evil.test/a','https://user:pass@aihot.news/a','http://aihot.news/a'])assert.equal(newsUrl(url,true),'');assert.equal(newsUrl('https://aihot.news/a?x=1&y=2',true),'https://aihot.news/a?x=1&y=2');});
+test('malformed or unsafe news never become invisible cards',()=>assert.deepEqual(normalizeNews([null,{title:'',url:'https://aihot.news/a'},{title:'bad',url:'data:text/html,test'},{}]),[]));
+test('search, category and topic filters intersect with multiple terms',()=>{assert.equal(filterNews(rows,{topic:'model',category:'industry',query:'claude anthropic'}).length,1);assert.equal(filterNews(rows,{topic:'research',category:'industry'}).length,0);assert.equal(filterNews(rows,{query:'  ECC  '})[0].category,'tip');});
+test('themes classify loaded text without inventing companies or tags',()=>{assert.equal(newsTopic(rows[1]),'research');assert.equal(newsTopic(rows[2]),'product');assert.deepEqual(newsTags(rows[0]),['Anthropic','Claude','Artifacts']);assert.equal(newsArt(rows[1]),'shield');assert.equal(newsArt({title:'OpenAI 发布产品'}),'chat');assert.deepEqual(newsTags({title:'普通行业资讯',summary:''}),[]);});

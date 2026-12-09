@@ -1,0 +1,10 @@
+{
+  "name": "agent-memory-lab-frontend",
+  "version": "0.1.0",
+  "description": "教学用 Agent 记忆系统前端（HTML+CSS+原生 ES Module，不引框架）",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "echo 'No build step: pure HTML + CSS + native ES modules.'"
+  }
+}

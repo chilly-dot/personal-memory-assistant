@@ -1,0 +1,101 @@
+[
+  {
+    "source_sha256": "b0e9f2c4f6d5a7c8aece11905219b23468c7eb16774809f67b77b8bef6e87932",
+    "source": "可爱猫咪厨师与机器人插画套装-1.png",
+    "crop": [
+      210,
+      65,
+      255,
+      285
+    ],
+    "asset": "flower.png"
+  },
+  {
+    "source_sha256": "b0e9f2c4f6d5a7c8aece11905219b23468c7eb16774809f67b77b8bef6e87932",
+    "source": "可爱猫咪厨师与机器人插画套装-1.png",
+    "crop": [
+      710,
+      10,
+      975,
+      390
+    ],
+    "asset": "foods-banner.png"
+  },
+  {
+    "source_sha256": "b0e9f2c4f6d5a7c8aece11905219b23468c7eb16774809f67b77b8bef6e87932",
+    "source": "可爱猫咪厨师与机器人插画套装-1.png",
+    "crop": [
+      140,
+      400,
+      745,
+      480
+    ],
+    "asset": "foods-empty.png"
+  },
+  {
+    "source_sha256": "b0e9f2c4f6d5a7c8aece11905219b23468c7eb16774809f67b77b8bef6e87932",
+    "source": "可爱猫咪厨师与机器人插画套装-1.png",
+    "crop": [
+      1090,
+      450,
+      440,
+      405
+    ],
+    "asset": "foods-robot.png"
+  },
+  {
+    "source_sha256": "47474f626a4cbc8de422efd71e32ca82c9591d4f4f46bdda9e8d4f9a32db66aa",
+    "source": "可爱健康生活图标贴纸套装.png",
+    "crop": [
+      505,
+      0,
+      755,
+      375
+    ],
+    "asset": "trends-banner.png"
+  },
+  {
+    "source_sha256": "47474f626a4cbc8de422efd71e32ca82c9591d4f4f46bdda9e8d4f9a32db66aa",
+    "source": "可爱健康生活图标贴纸套装.png",
+    "crop": [
+      295,
+      380,
+      515,
+      240
+    ],
+    "asset": "weight-empty.png"
+  },
+  {
+    "source_sha256": "47474f626a4cbc8de422efd71e32ca82c9591d4f4f46bdda9e8d4f9a32db66aa",
+    "source": "可爱健康生活图标贴纸套装.png",
+    "crop": [
+      950,
+      380,
+      515,
+      235
+    ],
+    "asset": "average-empty.png"
+  },
+  {
+    "source_sha256": "47474f626a4cbc8de422efd71e32ca82c9591d4f4f46bdda9e8d4f9a32db66aa",
+    "source": "可爱健康生活图标贴纸套装.png",
+    "crop": [
+      315,
+      625,
+      470,
+      255
+    ],
+    "asset": "energy-empty.png"
+  },
+  {
+    "source_sha256": "47474f626a4cbc8de422efd71e32ca82c9591d4f4f46bdda9e8d4f9a32db66aa",
+    "source": "可爱健康生活图标贴纸套装.png",
+    "crop": [
+      1030,
+      625,
+      355,
+      255
+    ],
+    "asset": "trends-robot.png"
+  }
+]

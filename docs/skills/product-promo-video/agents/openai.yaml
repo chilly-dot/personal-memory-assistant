@@ -1,0 +1,4 @@
+interface:
+  display_name: "动态产品宣传片"
+  short_description: "将真实软件界面制作成音乐卡点、连续操作、镜头移动与成果展示的动态宣传片"
+  default_prompt: "使用 $product-promo-video，把当前项目和我提供的音乐制作成有点击反馈、镜头运动与成果展示的宣传片。"

@@ -1,0 +1,17 @@
+{
+  "title": "检索增强生成：从资料到可靠回答",
+  "subtitle": "方法流程与应用设计 · 合成研究资料演示",
+  "paper_title": "Retrieval-Augmented Generation: Synthetic Research Notes",
+  "reference": "演示资料 · 自制方法示意图，无实验性能数据",
+  "author": "演示用户",
+  "theme": "ivory",
+  "design_style": "editorial",
+  "slides": [
+    {"layout":"cover","title":"检索增强生成","subtitle":"从资料到可靠回答","source":"合成研究资料演示"},
+    {"layout":"flow","title":"让来源贯穿生成流程","section":"方法设计","steps":[{"head":"导入资料","body":"整理文本与原图"},{"head":"检索相关段落","body":"定位可核对的依据"},{"head":"组织上下文","body":"保留来源与关键信息"},{"head":"生成并核对","body":"形成可继续编辑的成果"}],"emphasis":"回答与原始资料建立联系，便于人工核对。"},
+    {"layout":"figureTop","title":"原始图示与方法说明共存","section":"原图与资料","figure":"figure.png","caption":"示例图1 · 自制检索流程图，作为合成资料中的嵌入原图。","bullets":["原图用于说明方法，概念图用于辅助理解。"]},
+    {"layout":"cards3","title":"从阅读笔记到学术汇报","section":"工作流","cards":[{"head":"核对素材","body":"论文、图表与手动截图统一整理。"},{"head":"确认大纲","body":"调整章节与逐页表达，保持来源清晰。"},{"head":"编辑成果","body":"导出PPTX，并结合预览继续调整。"}]},
+    {"layout":"conclusion","title":"让资料成为可继续使用的成果","section":"总结","conclusions":["来源与表达同时保留，便于后续核对。","结构化内容支持继续编辑与复用。","重要结论由用户结合原始资料判定。"]},
+    {"layout":"closing","title":"讨论与交流","subtitle":"检索增强生成 · 合成研究资料演示"}
+  ]
+}

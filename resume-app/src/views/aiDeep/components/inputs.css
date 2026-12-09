@@ -1,0 +1,22 @@
+.data-input { height:100%; min-height:0; display:flex; flex-direction:column; gap:22px; }
+.input-section { flex:1; min-height:0; display:flex; flex-direction:column; gap:12px; }
+.input-section:last-child { flex:1.15; }
+.select-section { display:flex; flex-direction:column; gap:12px; }
+.input-header { display:flex; align-items:center; gap:8px; color:var(--text-color); min-height:24px; font-size:16px; font-weight:600; }
+.field-icon { color:var(--deep-accent); font-size:21px; }
+.field-note { color:var(--deep-muted); font-size:13px; font-weight:400; line-height:1.6; }
+.copy-button { appearance:none; flex-shrink:0; display:grid; place-items:center; width:26px; height:26px; padding:0; margin-left:auto; border:0; border-radius:6px; background:transparent; color:#8c8b99; cursor:pointer; font-size:17px; }
+.copy-button:hover:not(:disabled) { background:#fff3df; color:#ed981d; }.copy-button:disabled { opacity:.4; cursor:default; }.copy-button:focus-visible { outline:2px solid #ffb95a; }
+:deep(.custom-textarea.ant-input) { flex:1; min-height:0; padding:13px 14px; resize:none; line-height:1.85; border:1px solid var(--chat-border); border-radius:10px; background:var(--bg-card-color); color:var(--text-color); font-size:14px; }
+:deep(.custom-textarea.ant-input::placeholder) { color:#b4b3bd; }
+:deep(.custom-textarea.ant-input:hover), :deep(.ant-select:not(.ant-select-disabled):hover .ant-select-selector) { border-color:#ffbd64; }
+:deep(.custom-textarea.ant-input:focus), :deep(.ant-select-focused .ant-select-selector) { border-color:#ffaf45 !important; box-shadow:0 0 0 3px rgba(255,171,58,.1) !important; }
+:deep(.ant-select) { width:100%; font-size:14px; }
+:deep(.ant-select .ant-select-selector) { height:44px; padding:5px 12px; border:1px solid var(--chat-border); border-radius:10px; background:var(--bg-card-color); color:var(--text-color); }
+:deep(.ant-select .ant-select-selection-placeholder) { color:#b4b3bd; }
+:deep(.ant-select .ant-select-selection-item), :deep(.ant-select .ant-select-selection-placeholder) { line-height:32px; }
+:deep(.ant-select-arrow) { color:#898995; }
+@media (max-width:1100px) {
+  .data-input { gap:18px; }.input-header { font-size:16px; gap:5px; }.field-note { font-size:13px; }.field-icon { font-size:18px; }
+}
+@media (max-height:720px) { .data-input { gap:16px; }.input-section, .select-section { gap:9px; } }

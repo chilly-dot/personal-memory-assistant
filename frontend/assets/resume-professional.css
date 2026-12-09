@@ -1,0 +1,94 @@
+.pro-resume { --pro-body: 14px; --pro-section-gap: 15px; --pro-entry-gap: 10px; box-sizing: border-box; width: 794px; min-height: 1123px; padding: 46px 52px; background: #fff; color: #252525; font-family: 'Microsoft YaHei', 'PingFang SC', Arial, sans-serif; font-size: var(--pro-body); line-height: 1.55; text-align: left; overflow-wrap: anywhere; }
+.pro-resume *, .pro-resume *::before, .pro-resume *::after { box-sizing: border-box; }
+.pro-resume h1, .pro-resume h2, .pro-resume h3, .pro-resume h4, .pro-resume p, .pro-resume ul { margin: 0; padding: 0; }
+.pro-resume h1 { font-size: 32px; line-height: 1.2; font-weight: 700; letter-spacing: 2px; color: #111; }
+.pro-resume .pro-header { padding-bottom: 17px; border-bottom: 1.5px solid #222; margin-bottom: 20px; }
+.pro-resume .pro-identity { display: flex; justify-content: space-between; align-items: baseline; gap: 20px; }
+.pro-resume .pro-position { font-size: 15px; color: #333; font-weight: 500; }
+.pro-resume .pro-contact { display: flex; flex-wrap: wrap; gap: 3px 18px; margin-top: 11px; font-size: 12px; color: #555; }
+.pro-resume .pro-contact a { color:inherit; text-decoration:none; }
+.pro-resume .pro-contact a:hover { text-decoration:underline; }
+.pro-resume .pro-section { margin-top: var(--pro-section-gap); }
+.pro-resume h2 { font-size: 17px; font-weight: 700; letter-spacing: 1px; color: #111; border-bottom: 1px solid #d5d5d5; padding-bottom: 4px; margin-bottom: 8px; break-after: avoid; }
+.pro-resume .pro-entry { margin-top: var(--pro-entry-gap); }
+.pro-resume .pro-entry-head { display: flex; justify-content: space-between; gap: 16px; align-items: baseline; margin-bottom: 4px; break-after: avoid; }
+.pro-resume h3 { font-size: 14px; line-height: 1.45; font-weight: 700; color: #171717; flex: 1; }
+.pro-resume .pro-role { display: inline; font-weight: 400; font-size: 12px; color: #555; margin-left: 12px; letter-spacing: 0; }
+.pro-resume time { white-space: nowrap; font-size: 12px; color: #666; font-variant-numeric: tabular-nums; }
+.pro-resume .pro-block { margin-top: 4px; }
+.pro-resume .pro-block-intro { color: #555; margin-bottom: 6px; }
+.pro-resume .pro-label, .pro-resume h4 { font-size: 13px; font-weight: 600; color: #353535; }
+.pro-resume h4 { margin: 6px 0 2px; font-size:12px; font-weight:600; color:#555; break-after: avoid; }
+.pro-resume ul { padding-left: 17px; list-style: disc; }
+.pro-resume li { padding-left: 2px; margin-top: 2px; break-inside: avoid; }
+.pro-resume strong { font-weight: 650; color: #171717; }
+.pro-resume .pro-block-stack { color: #555; font-size: 12px; margin-top: 5px; }
+.pro-resume .pro-project { cursor: pointer; }
+.pro-resume.pro-project { --pro-section-gap: 14px; padding: 38px 48px; }
+.pro-resume.pro-project .pro-header { padding-bottom: 12px; margin-bottom: 14px; }
+.pro-resume.pro-project .pro-header { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+.pro-resume.pro-project .pro-identity { display:block; }
+.pro-resume.pro-project .pro-position { margin-top:6px; font-size:14px; }
+.pro-resume.pro-project .pro-contact { justify-content:flex-end; text-align:right; margin-top:0; align-content:start; gap:4px 12px; }
+.pro-resume.pro-project .pro-section[data-section="projects"] h2 { border-color: #333; }
+.pro-resume.pro-project .pro-section[data-section="projects"] h3 { font-size: 15px; }
+.pro-resume.pro-project .pro-section[data-section="projects"] .pro-entry { padding:0 0 7px 12px; border-left:2px solid #ddd; margin-top:12px; }
+.pro-resume.pro-compact { --pro-body: 14px; --pro-section-gap: 11px; --pro-entry-gap: 7px; padding: 34px 44px; line-height: 1.45; }
+.pro-resume.pro-compact .pro-header { padding-bottom: 11px; margin-bottom: 13px; }
+.pro-resume.pro-compact h1 { font-size: 29px; }
+.pro-resume.pro-compact h2 { font-size: 16px; padding-bottom: 3px; margin-bottom: 5px; }
+.pro-resume.pro-compact .pro-contact { margin-top: 7px; }
+.pro-resume.pro-compact .pro-block { margin-top: 3px; }
+.pro-resume.pro-compact li { margin-top: 1px; }
+/* Single-page colors share this stylesheet with the searchable PDF exporter. */
+.pro-resume.pro-single { --pro-accent:#1f4e79; position:relative; }
+.pro-resume.pro-single::before, .pro-resume.pro-single::after { content:''; position:absolute; left:0; right:0; height:8px; background:var(--pro-accent); }
+.pro-resume.pro-single::before { top:0; }
+.pro-resume.pro-single::after { bottom:0; }
+.pro-resume.pro-single .pro-header { display:grid; grid-template-columns:1fr auto; gap:0 20px; border-color:var(--pro-accent); }
+.pro-resume.pro-single .pro-identity { display:block; grid-column:1; grid-row:1; }
+.pro-resume.pro-single .pro-position { margin-top:6px; font-size:14px; }
+.pro-resume.pro-single .pro-contact { grid-column:1; grid-row:2; justify-content:flex-start; text-align:left; margin-top:7px; gap:3px 18px; }
+.pro-resume.pro-single .pro-avatar { grid-column:2; grid-row:1 / span 2; width:60px; height:80px; object-fit:cover; object-position:center; }
+.pro-resume.pro-single h2 { color:var(--pro-accent); border-bottom-color:var(--pro-accent); }
+.pro-resume.pro-single .pro-section[data-section="projects"] h3 { color:var(--pro-accent); }
+.pro-resume.pro-single .pro-section[data-section="projects"] h2 { border-color:var(--pro-accent); }
+.pro-resume.pro-single.pro-project .pro-section[data-section="projects"] .pro-entry { border-left-color:var(--pro-accent); }
+.pro-resume.pro-single .pro-block-stack { font-size:14px; }
+.pro-resume.pro-single.pro-compact h2 { border-bottom-width:1.5px; }
+/* Reference layout: centered name, two-column facts, right-hand 3:4 portrait. */
+.pro-resume.pro-reference { --pro-accent:#597da5; --pro-section-gap:9px; --pro-entry-gap:5px; padding:34px 26px; line-height:1.4; }
+.pro-resume.pro-reference::before,.pro-resume.pro-reference::after { display:none; }
+.pro-reference .ref-name { text-align:center; margin-bottom:5px; }
+.pro-reference .ref-name h1 { display:inline-block; min-width:190px; max-width:100%; padding:8px 24px; border-radius:8px; background:var(--pro-accent); color:white; font-size:29.33px; letter-spacing:0; line-height:1.4; }
+.pro-reference .ref-details { display:grid; grid-template-columns:1fr; gap:26px; align-items:start; }
+.pro-reference .ref-details.ref-has-avatar { grid-template-columns:minmax(0,1fr) 104px; }
+.pro-reference .ref-info { min-width:0; }
+.pro-resume.pro-reference h2 { color:white; border-color:var(--pro-accent); font-size:16px; letter-spacing:0; padding-bottom:6px; margin-bottom:5px; line-height:1.5; }
+.pro-reference h2 span { display:inline-block; border-radius:4px; padding:1px 12px; background:var(--pro-accent); }
+.pro-reference .ref-info h2 { margin-top:7px; }
+.pro-reference .ref-info-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:2px 14px; padding:0 10px; }
+.pro-reference .ref-info-grid p { min-width:0; line-height:26.67px; }
+.pro-resume.pro-reference .pro-avatar { grid-row:auto; grid-column:auto; width:104px; height:138.67px; margin-top:16px; object-fit:cover; object-position:center; }
+.pro-resume.pro-reference h3 { color:var(--pro-accent); }
+.pro-reference .pro-role,.pro-reference time { color:var(--pro-accent); font-size:14px; font-weight:700; }
+.pro-resume.pro-reference .pro-section[data-section="projects"] h3,.pro-reference .pro-section[data-section="projects"] time,.pro-reference .pro-section[data-section="projects"] .pro-role { color:#202020; }
+.pro-reference .pro-project h3::before { content:'•  '; }
+.pro-reference .pro-project { font-size:12.67px; }
+.pro-reference .pro-block { margin-top:2.67px; color:#202020; }
+.pro-reference .pro-block p { white-space:pre-line; }
+.pro-reference .pro-label,.pro-reference h4 { color:#202020; font-size:12.67px; font-weight:700; }
+.pro-reference .pro-block-intro { margin-bottom:0; }
+.pro-reference .pro-label::before,.pro-reference h4::before { content:'—'; }
+.pro-reference h4 { margin:0; }
+.pro-reference .pro-block-stack { font-size:12.67px; }
+.pro-reference .pro-project ul { list-style:none; padding-left:16px; }
+.pro-reference .pro-project li { position:relative; margin-top:1.33px; padding-left:0; }
+.pro-reference .pro-project li::before { content:'›'; position:absolute; left:-16px; }
+@media print {
+  @page { size: A4; margin: 0; }
+  html, body { margin: 0; padding: 0; }
+  .pro-resume { width: 210mm; min-height: 0; padding: 0 !important; margin: 0; print-color-adjust: exact; }
+  .pro-resume .pro-project { cursor: default; }
+  .pro-resume.pro-single::before, .pro-resume.pro-single::after { display:none; }
+}

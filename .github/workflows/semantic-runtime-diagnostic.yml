@@ -1,0 +1,58 @@
+name: Offline semantic CPU diagnostic
+on:
+  push:
+    paths:
+      - scripts/diagnose_team_semantic_runtime.py
+      - backend/team_semantic.py
+      - backend/team_semantic_model.py
+      - backend/team_reranker.py
+      - qa/team-reranker-baseline.json
+      - qa/team-rank-stability-baseline.json
+      - .github/workflows/semantic-runtime-diagnostic.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  vectors:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: windows-2022, replica: 1}
+          - {os: windows-2025, replica: 1}
+          - {os: windows-2025, replica: 2}
+          - {os: ubuntu-24.04, replica: 1}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Install local CPU dependencies
+        run: python -m pip install -r backend/requirements-semantic.txt numpy==2.1.3 httpx==0.27.2
+      - uses: actions/cache@v4
+        with:
+          path: models/team-e5
+          key: local-e5-portable-572f37235c3c4169-0b44a9d7b51c3c62
+          restore-keys: local-e5-dd476dd0c2514e9b-0b44a9d7b51c3c62
+      - name: Verify public model files
+        run: python scripts/prepare_team_semantic.py
+      - uses: actions/cache@v4
+        with:
+          path: models/team-reranker
+          key: team-reranker-fp32-3e9a03ed1e966f7c-62c24cdc13d4c995
+      - name: Verify public pair model files
+        run: python scripts/prepare_team_reranker.py
+      - name: Compare graph execution profiles offline
+        run: python scripts/diagnose_team_semantic_runtime.py
+      - name: Verify frozen complete rankings offline
+        run: python scripts/evaluate_team_rank_stability.py --check --output build/team-runtime-probe/rank-replay
+      - name: Verify selective reranking offline
+        run: python scripts/evaluate_team_reranker.py --check --output build/team-runtime-probe/rerank-replay
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: semantic-runtime-${{ matrix.os }}-${{ matrix.replica }}
+          path: build/team-runtime-probe/
+          retention-days: 7

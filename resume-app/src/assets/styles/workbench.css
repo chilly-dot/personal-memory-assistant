@@ -1,0 +1,30 @@
+/* Editor chrome only. Keep all document templates and export typography untouched. */
+html, body, #app { height: 100%; }
+#app { display: flex; flex-direction: column; min-height: 0; }
+#app .resume-workbench .left { background: #fffdf9; }
+#app .resume-workbench .resume-edit { padding: 10px 14px 20px 8px; }
+#app .resume-workbench .resume-edit > .ant-alert { margin-left: 20px; font-size: 13px; border-radius: 7px; padding: 8px 12px; }
+#app .resume-workbench .module-wrapper { --section-bg: #fff2d9; --section-border: #f6e2bd; --section-icon: '▣'; --section-ink: #d69318; }
+#app .resume-workbench [data-module="education"] { --section-bg: #ffebee; --section-border: #f8d9dd; --section-icon: '◆'; --section-ink: #e36375; }
+#app .resume-workbench [data-module="workExperience"] { --section-bg: #e5f5e9; --section-border: #cdebd5; --section-icon: '▣'; --section-ink: #348368; }
+#app .resume-workbench [data-module="skills"] { --section-bg: #f1eafa; --section-border: #e5d7f5; --section-icon: '⚙'; --section-ink: #8457c2; }
+#app .resume-workbench [data-module="honors"] { --section-bg: #fff0e2; --section-border: #f4dfc9; --section-icon: '★'; --section-ink: #e99a2a; }
+#app .resume-workbench [data-module="summary"] { --section-bg: #e8f4ff; --section-border: #d4e8fc; --section-icon: '▤'; --section-ink: #4093d9; }
+#app .resume-workbench .module-wrapper .ant-collapse { background: var(--section-bg); border: 1px solid var(--section-border); border-radius: 8px; margin: 0; max-width: none; }
+#app .resume-workbench .module-wrapper .ant-collapse-header { padding: 10px 14px; align-items: center; flex-direction: row-reverse; }
+#app .resume-workbench .module-wrapper .ant-collapse-header .ant-collapse-expand-icon { padding-inline-end: 0; padding-inline-start: 8px; }
+#app .resume-workbench .resume-edit .ant-collapse-header-text { display: flex; align-items: center; gap: 12px; font-size: 15px; font-weight: 600; color: #34363e; }
+#app .resume-workbench .ant-collapse-header-text::before { content: var(--section-icon); color: var(--section-ink); font-size: 17px; width: 18px; text-align: center; }
+#app .resume-workbench .module-wrapper .ant-collapse-content { background: #fff; border-top-color: var(--section-border); }
+#app .resume-workbench .module-wrapper .ant-collapse-content-box { padding: 14px; }
+#app .resume-workbench .project-metadata label { font-size: 13px; color: #575e69; font-weight: 600; }
+#app .resume-workbench .block-editor .block-label { color: #464e5c; background: transparent; font-size: 14px; font-weight: 600; }
+#app .resume-workbench .pending-projects p, #app .resume-workbench .pending-projects small { font-size: 12px; }
+#app .resume-workbench .pending-tags small { font-size: 11px; }
+#app .resume-workbench .structure-actions span { font-size: 12px; }
+#app .resume-workbench .project-card .ant-input, #app .resume-workbench .project-card .ant-input-affix-wrapper { border-color: #e1e5eb; border-radius: 6px; }
+#app .resume-workbench .project-card .ant-input:hover, #app .resume-workbench .project-card .ant-input:focus { border-color: #ffb667; }
+@media (max-width:540px) {
+  #app .resume-workbench .resume-edit { padding: 10px 8px; }
+  #app .resume-workbench .career-settings > summary { flex-wrap: wrap; }
+}

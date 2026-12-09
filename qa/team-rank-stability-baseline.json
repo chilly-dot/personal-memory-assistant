@@ -1,0 +1,20 @@
+{
+  "version": "portable-e5-rank-replay-v2",
+  "policy": "team-local-e5-portable-v3",
+  "rank_sha256": {
+    "original": "dd502fb93f775ce9f4bfe33751b1d37113d94b92e6d182f46862328eee373989",
+    "challenge": "3d3cb9523a0127d62add0c009adf4e098ec022445f094808b84d3995848b92e0"
+  },
+  "dataset_sha256": {
+    "original": "ba3fe339580d45119de7cf00f02fd19774301a278dbbd92ed34efb05c8829ca8",
+    "challenge": "2c2fdb0b3f307602e9b25032dffca5fc749c1f751f6da6f0b9af727d6bed4a95"
+  },
+  "calibration": {
+    "questions": {"original": 24, "challenge": 16},
+    "scenarios": ["cold-original", "cold-reverse", "cold-shuffle", "partial-cache", "evicted-cache", "restart-one-thread"],
+    "local_hit_at_1": {"original": 1.0, "challenge": 0.8125},
+    "known_challenge_top1_errors": ["challenge-q-10", "challenge-q-12", "challenge-q-13"]
+  },
+  "scope": "Exact logical top-eight order per question; ignores random database IDs, not document content or relevance errors",
+  "limits": "Development replay, not a blind quality benchmark or all-hardware guarantee; do not auto-regenerate expected fingerprints on CI failure"
+}

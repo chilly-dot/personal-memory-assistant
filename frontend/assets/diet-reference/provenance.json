@@ -1,0 +1,290 @@
+[
+  {
+    "asset": "salad.png",
+    "source": "可爱渐变卡通图标合集-4.png",
+    "source_sha256": "bab73fa99a315ce74aa38cd45d83e4ed1cb980dc3a1d21cd7ba10ad4c17e0318",
+    "crop": [
+      85,
+      75,
+      470,
+      490
+    ],
+    "alpha_noise_below": 20
+  },
+  {
+    "asset": "pencil.png",
+    "source": "可爱渐变卡通图标合集-4.png",
+    "source_sha256": "bab73fa99a315ce74aa38cd45d83e4ed1cb980dc3a1d21cd7ba10ad4c17e0318",
+    "crop": [
+      535,
+      140,
+      815,
+      440
+    ],
+    "alpha_noise_below": 20
+  },
+  {
+    "asset": "leaf.png",
+    "source": "可爱渐变卡通图标合集-4.png",
+    "source_sha256": "bab73fa99a315ce74aa38cd45d83e4ed1cb980dc3a1d21cd7ba10ad4c17e0318",
+    "crop": [
+      1370,
+      140,
+      1675,
+      440
+    ],
+    "alpha_noise_below": 20
+  },
+  {
+    "asset": "chef.png",
+    "source": "彩色立体风格中文界面图标集-1.png",
+    "source_sha256": "e6e43105978e190aac6ef4a0c5d86b9c3e9ab9a6638f0147bd785cb131d3fca5",
+    "crop": [
+      490,
+      675,
+      710,
+      820
+    ],
+    "alpha_noise_below": 20
+  },
+  {
+    "asset": "chef-large.png",
+    "source": "可爱渐变卡通图标合集-4.png",
+    "source_sha256": "bab73fa99a315ce74aa38cd45d83e4ed1cb980dc3a1d21cd7ba10ad4c17e0318",
+    "crop": [
+      890,
+      50,
+      1300,
+      490
+    ],
+    "alpha_noise_below": 20
+  },
+  {
+    "asset": "breakfast.png",
+    "source": "可爱沙拉主题图标合集-2.png",
+    "source_sha256": "49559c1e6dbc01662d141758cfb292045b3ca1f368d963fe291616c4ae436556",
+    "crop": [
+      42,
+      539,
+      349,
+      832
+    ],
+    "alpha_noise_below": 20
+  },
+  {
+    "asset": "lunch.png",
+    "source": "可爱沙拉主题图标合集-2.png",
+    "source_sha256": "49559c1e6dbc01662d141758cfb292045b3ca1f368d963fe291616c4ae436556",
+    "crop": [
+      365,
+      539,
+      652,
+      832
+    ],
+    "alpha_noise_below": 20
+  },
+  {
+    "asset": "dinner.png",
+    "source": "可爱沙拉主题图标合集-2.png",
+    "source_sha256": "49559c1e6dbc01662d141758cfb292045b3ca1f368d963fe291616c4ae436556",
+    "crop": [
+      666,
+      539,
+      958,
+      834
+    ],
+    "alpha_noise_below": 20
+  },
+  {
+    "asset": "protein.png",
+    "source": "可爱渐变卡通图标合集-4.png",
+    "source_sha256": "bab73fa99a315ce74aa38cd45d83e4ed1cb980dc3a1d21cd7ba10ad4c17e0318",
+    "crop": [
+      926,
+      551,
+      1175,
+      790
+    ],
+    "alpha_noise_below": 20
+  },
+  {
+    "asset": "fat.png",
+    "source": "可爱渐变卡通图标合集-4.png",
+    "source_sha256": "bab73fa99a315ce74aa38cd45d83e4ed1cb980dc3a1d21cd7ba10ad4c17e0318",
+    "crop": [
+      1490,
+      551,
+      1685,
+      806
+    ],
+    "alpha_noise_below": 20
+  },
+  {
+    "asset": "carb.png",
+    "source": "可爱营养饮食图标合集-6.png",
+    "source_sha256": "d3e85e92cc2fed08209a47ef2be0f7a796d6417a40ccdf6335be3e9b96989980",
+    "crop": [
+      1250,
+      536,
+      1450,
+      741
+    ],
+    "alpha_noise_below": 20
+  },
+  {
+    "asset": "logo.png",
+    "source": "个人记忆助手饮食图标库-3.png",
+    "source_sha256": "1d0883c002030c7af8acb1a1f687d55b5065ba6f852ffe820755b8e335d39782",
+    "crop": [
+      52,
+      80,
+      190,
+      203
+    ],
+    "alpha_noise_below": 20
+  },
+  {
+    "asset": "sidebar-cat.png",
+    "source": "彩色立体风格中文界面图标集-1.png",
+    "source_sha256": "e6e43105978e190aac6ef4a0c5d86b9c3e9ab9a6638f0147bd785cb131d3fca5",
+    "crop": [
+      195,
+      676,
+      452,
+      819
+    ],
+    "alpha_noise_below": 20
+  },
+  {
+    "asset": "nav-chat.png",
+    "source": "个人记忆助手饮食图标库-3.png",
+    "source_sha256": "1d0883c002030c7af8acb1a1f687d55b5065ba6f852ffe820755b8e335d39782",
+    "crop": [
+      62,
+      351,
+      159,
+      440
+    ],
+    "alpha_noise_below": 20
+  },
+  {
+    "asset": "nav-library.png",
+    "source": "个人记忆助手饮食图标库-3.png",
+    "source_sha256": "1d0883c002030c7af8acb1a1f687d55b5065ba6f852ffe820755b8e335d39782",
+    "crop": [
+      212,
+      351,
+      309,
+      440
+    ],
+    "alpha_noise_below": 20
+  },
+  {
+    "asset": "nav-todos.png",
+    "source": "个人记忆助手饮食图标库-3.png",
+    "source_sha256": "1d0883c002030c7af8acb1a1f687d55b5065ba6f852ffe820755b8e335d39782",
+    "crop": [
+      382,
+      351,
+      468,
+      440
+    ],
+    "alpha_noise_below": 20
+  },
+  {
+    "asset": "nav-diet.png",
+    "source": "个人记忆助手饮食图标库-3.png",
+    "source_sha256": "1d0883c002030c7af8acb1a1f687d55b5065ba6f852ffe820755b8e335d39782",
+    "crop": [
+      513,
+      348,
+      649,
+      444
+    ],
+    "alpha_noise_below": 20
+  },
+  {
+    "asset": "nav-stats.png",
+    "source": "个人记忆助手饮食图标库-3.png",
+    "source_sha256": "1d0883c002030c7af8acb1a1f687d55b5065ba6f852ffe820755b8e335d39782",
+    "crop": [
+      687,
+      350,
+      789,
+      441
+    ],
+    "alpha_noise_below": 20
+  },
+  {
+    "asset": "nav-aihot.png",
+    "source": "个人记忆助手饮食图标库-3.png",
+    "source_sha256": "1d0883c002030c7af8acb1a1f687d55b5065ba6f852ffe820755b8e335d39782",
+    "crop": [
+      837,
+      345,
+      924,
+      441
+    ],
+    "alpha_noise_below": 20
+  },
+  {
+    "asset": "nav-career.png",
+    "source": "个人记忆助手饮食图标库-3.png",
+    "source_sha256": "1d0883c002030c7af8acb1a1f687d55b5065ba6f852ffe820755b8e335d39782",
+    "crop": [
+      985,
+      345,
+      1092,
+      445
+    ],
+    "alpha_noise_below": 20
+  },
+  {
+    "asset": "nav-skills.png",
+    "source": "个人记忆助手饮食图标库-3.png",
+    "source_sha256": "1d0883c002030c7af8acb1a1f687d55b5065ba6f852ffe820755b8e335d39782",
+    "crop": [
+      1169,
+      344,
+      1277,
+      445
+    ],
+    "alpha_noise_below": 20
+  },
+  {
+    "asset": "nav-ppt.png",
+    "source": "个人记忆助手饮食图标库-3.png",
+    "source_sha256": "1d0883c002030c7af8acb1a1f687d55b5065ba6f852ffe820755b8e335d39782",
+    "crop": [
+      1325,
+      345,
+      1433,
+      445
+    ],
+    "alpha_noise_below": 20
+  },
+  {
+    "asset": "nav-settings.png",
+    "source": "彩色立体风格中文界面图标集-1.png",
+    "source_sha256": "e6e43105978e190aac6ef4a0c5d86b9c3e9ab9a6638f0147bd785cb131d3fca5",
+    "crop": [
+      1563,
+      26,
+      1648,
+      115
+    ],
+    "alpha_noise_below": 20
+  },
+  {
+    "asset": "nav-help.png",
+    "source": "个人记忆助手饮食图标库-3.png",
+    "source_sha256": "1d0883c002030c7af8acb1a1f687d55b5065ba6f852ffe820755b8e335d39782",
+    "crop": [
+      1632,
+      346,
+      1731,
+      445
+    ],
+    "alpha_noise_below": 20
+  }
+]

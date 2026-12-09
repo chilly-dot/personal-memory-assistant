@@ -1,0 +1,6 @@
+{
+  "name": "personal-memory-quality",
+  "private": true,
+  "version": "1.0.0",
+  "devDependencies": {"agent-browser": "0.39.1"}
+}

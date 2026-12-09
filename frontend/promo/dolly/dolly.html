@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<title>Dolly 的一年 · 贴纸大作战</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 1920px; height: 1080px; overflow: hidden; background: #FFF9EC; }
+  body { font-family: "KaiTi", "楷体", "STKaiti", "Microsoft YaHei", serif; }
+  .stage { position: relative; width: 1920px; height: 1080px; overflow: hidden;
+    background: linear-gradient(160deg, #FFF9EC 0%, #FDF3DC 60%, #FAEAC6 100%); }
+  /* 纸纹点阵 */
+  .paper { position: absolute; inset: 0; opacity: .6; pointer-events: none;
+    background-image: radial-gradient(rgba(140,110,60,.08) 1.5px, transparent 1.6px); background-size: 30px 30px; }
+
+  .scene { position: absolute; inset: 0; }
+  .el { position: relative; will-change: transform, opacity; transform-origin: center; }
+
+  /* 手账本（摊开） */
+  #journal { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+  #journal .page-line { position: absolute; left: 50%; top: 40px; bottom: 40px; width: 3px;
+    background: rgba(138,111,77,.35); box-shadow: 0 0 12px rgba(138,111,77,.25); }
+
+  /* 贴纸卡（奖状/项目/信/徽章）通用 */
+  .sticker { position: absolute; will-change: transform, opacity; }
+  .sticker .card { border-radius: 14px; padding: 18px 24px; background: #fff;
+    border: 3px solid rgba(90,70,50,.8); box-shadow: 0 10px 26px rgba(120,90,40,.25);
+    font-size: 26px; font-weight: 700; color: #5a4632; white-space: nowrap; }
+  .sticker .tape { position: absolute; top: -14px; left: 50%; transform: translateX(-50%) rotate(-4deg);
+    width: 96px; height: 26px; background: rgba(255,143,165,.55); border-radius: 3px; }
+
+  /* 栏目标题贴纸 */
+  .zone-label { position: absolute; padding: 12px 30px; border-radius: 999px;
+    background: #FFB547; color: #fff; font-size: 30px; font-weight: 800; letter-spacing: .18em;
+    box-shadow: 0 8px 20px rgba(255,169,54,.4); border: 3px solid rgba(90,70,50,.5); }
+  .counter { position: absolute; right: 70px; bottom: 60px; font-size: 88px; font-weight: 800; color: #5a4632; }
+  .counter small { font-size: 40px; }
+
+  /* 盖章 */
+  .stamp-ring { position: absolute; border: 6px solid #d95f4c; border-radius: 50%; color: #d95f4c;
+    font-size: 30px; font-weight: 800; display: grid; place-items: center; opacity: 0; }
+
+  /* 手账封面 */
+  #book-cover { position: absolute; left: calc(50% - 280px); top: calc(50% - 380px); width: 560px; height: 760px;
+    border-radius: 18px;
+    background: linear-gradient(150deg, #FFC65B, #FFA83E);
+    border: 6px solid rgba(90,70,50,.7); box-shadow: 0 40px 110px rgba(120,80,20,.45);
+    display: grid; place-items: center; align-content: center; gap: 26px; }
+  #book-cover .bc-title { font-size: 52px; font-weight: 800; letter-spacing: .1em; color: #241703; }
+  #book-cover .bc-band { padding: 10px 34px; border-radius: 999px; background: rgba(255,255,255,.9);
+    color: #5a4632; font-size: 30px; font-weight: 700; }
+
+  /* 大字标语 */
+  .big-copy { position: absolute; left: 0; right: 0; text-align: center; font-weight: 800;
+    color: #5a4632; font-size: 88px; letter-spacing: .04em; }
+
+  /* 手写字迹（slogan） */
+  .hand { color: #5a4632; }
+
+  /* 播放遮罩 */
+  #play-overlay { position: absolute; inset: 0; z-index: 100; display: grid; place-items: center;
+    background: rgba(255,249,236,.94); cursor: pointer; }
+  #play-overlay button { pointer-events: none; font: 800 24px/1 inherit; letter-spacing: .2em; color: #fff;
+    background: linear-gradient(145deg, #FFC65B, #FFA83E); border: 0; border-radius: 999px; padding: 24px 60px;
+    box-shadow: 0 16px 44px rgba(255,169,54,.4); }
+
+  body.render * { transition: none !important; animation: none !important; }
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+  <div class="paper"></div>
+
+  <!-- 阿记仓鼠（含姿态组） -->
+  <div id="hamster" style="position:absolute; left:0; top:0; width:1920px; height:1080px; pointer-events:none;"></div>
+
+  <!-- 手账（摊开页） -->
+  <div id="journal" data-scn="journal" style="width: 1240px; height: 760px;">
+    <svg width="1240" height="760" viewBox="0 0 1240 760">
+      <defs>
+        <linearGradient id="pageL" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#FDf6e6"/><stop offset="100%" stop-color="#FFFBF0"/>
+        </linearGradient>
+      </defs>
+      <rect x="6" y="6" width="1228" height="748" rx="16" fill="#EAD9B8"/>
+      <rect x="0" y="0" width="620" height="760" rx="14" fill="url(#pageL)" stroke="rgba(138,111,77,.5)" stroke-width="3"/>
+      <rect x="620" y="0" width="620" height="760" rx="14" fill="#FFFBF0" stroke="rgba(138,111,77,.5)" stroke-width="3"/>
+      <rect x="596" y="0" width="48" height="760" fill="rgba(138,111,77,.12)"/>
+      <!-- 栏目虚线框 -->
+      <rect x="60" y="70" width="500" height="600" rx="14" fill="none" stroke="rgba(138,111,77,.35)" stroke-width="3" stroke-dasharray="12 10"/>
+      <rect x="680" y="70" width="500" height="600" rx="14" fill="none" stroke="rgba(138,111,77,.35)" stroke-width="3" stroke-dasharray="12 10"/>
+    </svg>
+    <div class="page-line"></div>
+    <!-- 栏目标题贴纸（js 控制） -->
+    <div class="zone-label el" id="zl-honors" data-scn="honors" style="left:210px; top:24px;">HONORS · 荣誉</div>
+    <div class="zone-label el" id="zl-projects" data-scn="projects" style="left:830px; top:24px; background:#7FBF9E;">PROJECTS · 项目</div>
+    <!-- 计数器 -->
+    <div class="counter el" id="counter" data-scn="honors">×1</div>
+  </div>
+
+  <!-- 贴纸层（js 动态生成贴纸雨/项目/信/徽章） -->
+  <div id="stickers" style="position:absolute; inset:0; pointer-events:none;"></div>
+
+  <!-- 盖章层 -->
+  <div id="stamps" style="position:absolute; inset:0; pointer-events:none;"></div>
+
+  <!-- 大字标语 -->
+  <div class="big-copy el" id="copy1" data-scn="storm" style="top: 130px;">太多啦！！</div>
+
+  <!-- 书封（合上） -->
+  <div id="book-cover" class="el" data-scn="book">
+    <svg width="120" height="120" viewBox="0 0 24 24" fill="none" stroke="#241703" stroke-width="1.6" stroke-linecap="round">
+      <circle cx="6" cy="6" r="2.4"/><circle cx="18" cy="8" r="2.4"/><circle cx="9" cy="18" r="2.4"/>
+      <path d="M8.2 7.1 15.7 8M7 8.2l1.2 7.6M16.6 10.1 10.9 16.5"/>
+    </svg>
+    <div class="bc-title">PERSONAL<br>MEMORY</div>
+    <div class="bc-band">Dolly 的一年</div>
+  </div>
+
+  <!-- 收尾扉页大字 -->
+  <div id="outro" class="el" data-scn="outro" style="position:absolute; left:0; right:0; top:300px; text-align:center;">
+    <div style="font-size: 100px; font-weight: 800; color:#5a4632;" class="el" id="o-brand">Dolly</div>
+    <div style="font-size: 54px; font-weight: 700; color:#8a6f4d; margin-top: 26px;" class="el" id="o-slogan">把人生，一张张贴进记忆。</div>
+    <div style="font-size: 28px; color:#ab946a; margin-top: 60px; letter-spacing:.3em;" class="el" id="o-next">—— 下一页，待续 ——</div>
+  </div>
+
+  <div id="cursor" style="position:absolute; left:0; top:0; z-index:60; pointer-events:none; opacity:0;">
+    <svg width="34" height="40" viewBox="0 0 26 30">
+      <path d="M2 1 L2 24 L8.6 18.6 L13 28 L17.5 25.8 L13.2 16.8 L21.5 16.2 Z"
+            fill="#fff" stroke="#1a1a1a" stroke-width="1.4" stroke-linejoin="round"/>
+    </svg>
+  </div>
+
+  <div id="flash" style="position:absolute; inset:0; background:#fff; opacity:0; pointer-events:none; z-index:90;"></div>
+
+  <div id="play-overlay"><button>▶ &nbsp;开始播放</button></div>
+  <div id="kf" style="position:absolute;width:1px;height:1px;opacity:.01;"></div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.5/build/mp4-muxer.min.js"></script>
+<script src="./music.js"></script>
+<script type="module" src="./dolly.js"></script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+{
+  "duration": 8.0,
+  "fps": 30,
+  "music_start": 0.0,
+  "scenes": [
+    {"key": "input", "start": 0.0, "end": 2.5, "layout": "full-screen-to-detail", "action": "input-and-click", "result": "saved-item-revealed"},
+    {"key": "result", "start": 2.5, "end": 6.0, "layout": "centered-result", "action": "pull-back", "result": "readable-output"},
+    {"key": "outro", "start": 6.0, "end": 8.0, "layout": "brand-center", "action": "settle", "result": "stable-brand-title"}
+  ],
+  "cues": [
+    {"time": 1.25, "type": "click", "gain": 1.0},
+    {"time": 2.5, "type": "whoosh", "gain": 0.7},
+    {"time": 6.0, "type": "impact", "gain": 0.8}
+  ]
+}

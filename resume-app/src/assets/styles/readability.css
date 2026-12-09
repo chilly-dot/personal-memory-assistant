@@ -1,0 +1,43 @@
+/* Workbench typography only: resume templates and exported pages own their fonts. */
+#app .ant-form-item-label > label,
+#app .resume-edit .ant-input-group-addon,
+#app .project-metadata label,
+#app .material-group > label {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.6;
+}
+#app .career-heading > b,
+#app .resume-edit .ant-collapse-header-text,
+#app .page-mode > b, #app .single-appearance > b,
+#app .editor-heading h3,
+#app .template-title {
+  font-size: 16px;
+  font-weight: 600;
+}
+#app .career-help, #app .single-selection, #app .career-panel details,
+#app .single-appearance small, #app .recommendations small,
+#app .editor-heading p, #app .pending-projects p, #app .pending-projects small,
+#app .structure-actions span, #app .evidence-note, #app .source-details,
+#app .template-description, #app .import-tip, #app .module-drop-zone,
+#app .comparison-card header span, #app .page-check, #app .overflow-advice {
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.65;
+}
+#app .page-mode, #app .single-appearance, #app .recommendations,
+#app .block-toolbar .ant-checkbox-wrapper {
+  font-size: 14px;
+}
+
+
+:root {
+  --pm-font-ui:"Microsoft YaHei","Microsoft YaHei UI","PingFang SC","Noto Sans CJK SC","Segoe UI",sans-serif;
+  --pm-font-code:Consolas,"Cascadia Mono","Microsoft YaHei",monospace;
+}
+#app .resume-workbench .left, #app .resume-edit, #app .resume-edit *,
+#app .editor-module-nav, #app .resume-preview-workbench > .setting,
+#app .resume-preview-workbench > .setting *, #app .page-check, #app .overflow-advice,
+#app .template-container :is(.page-header,.template-info,.template-info *,
+  .import-tip,.selected-badge,.custom-tag,.placeholder) { font-family:var(--pm-font-ui); }
+#app .resume-edit :is(pre,code,kbd,samp) { font-family:var(--pm-font-code); }

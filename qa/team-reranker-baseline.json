@@ -1,0 +1,14 @@
+{
+  "version": "selective-pair-fp32-v1",
+  "semantic_gap": 0.005,
+  "pair_margin": 2.0,
+  "rank_sha256": {
+    "original": "dd502fb93f775ce9f4bfe33751b1d37113d94b92e6d182f46862328eee373989",
+    "challenge": "8887243ffafff2f0fb8b81ad467c8c8e1637ad02908069aea06a597e0ca9e54d",
+    "heldout": "399b94e2ef51d21cac4763be7f9c17775b81767f61e26ab99bf98ab01dbf9df9",
+    "directional": "c0b150215d4eaab3febc717b57d10b8d6faa9c3c1733d1e761a719d319432031"
+  },
+  "heldout_sha256": "d807e005c09776b5548188a43054c362aac9ceb574d1596c9d3b59c824985e5b",
+  "calibration": "Gap chosen using only the original24+challenge16 development topics: identical Hit@1 .95 for .005/.01/.02, smallest candidate cost at .005. Pair margin2 chosen on these development topics; new32 topics are synthetic confirmation, not a blind user study.",
+  "scope": "Frozen complete top-eight order; quality measured separately at K1,3,5,8,10,20."
+}

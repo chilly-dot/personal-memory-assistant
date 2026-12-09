@@ -1,0 +1,16 @@
+{
+  "name": "pm-ppt-renderer",
+  "version": "1.0.0",
+  "private": true,
+  "description": "个人记忆助手 学术PPT 渲染器（PptxGenJS），规格 JSON 进、可编辑 PPTX 出",
+  "main": "deck_renderer.js",
+  "dependencies": {
+    "pptxgenjs": "4.0.1",
+    "image-size": "2.1.0"
+  },
+  "overrides": {
+    "pptxgenjs": {
+      "image-size": "$image-size"
+    }
+  }
+}
