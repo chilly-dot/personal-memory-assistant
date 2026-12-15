@@ -5,6 +5,14 @@ from backend.llm.client import OpenAICompatClient, embedding_space
 
 
 class LocalEmbeddingTests(unittest.IsolatedAsyncioTestCase):
+    async def test_preparation_endpoint_checks_files_without_loading_or_network(self):
+        from backend.api.settings import local_embedding_preparation
+        with patch.object(local.model,'available',return_value=False),patch.object(local,'embed',AsyncMock(side_effect=AssertionError('inference'))),patch.object(local.model,'encoder',side_effect=AssertionError('loaded')):
+            result=await local_embedding_preparation()
+            self.assertFalse(result['ready']);self.assertEqual(result['paid_calls'],0)
+        with patch.object(local.model,'available',return_value=True):
+            self.assertTrue((await local_embedding_preparation())['ready'])
+
     async def test_local_provider_requires_no_credentials_and_never_calls_remote_transport(self):
         client = OpenAICompatClient()
         with patch.object(client, '_embed_cfg', return_value={'provider': local.PROVIDER}), \

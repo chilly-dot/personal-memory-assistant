@@ -8,6 +8,52 @@ from ..memory import drag_merge
 router=APIRouter(prefix='/memory')
 
 
+from ..memory.evolution import Correction, ApplyCorrection
+from ..preferences import Preference
+
+
+@router.get('/preferences')
+async def preferences_list():
+    from ..preferences import listing, SCOPES
+    return {'items': listing(), 'scopes': SCOPES}
+
+
+@router.post('/preferences')
+async def preference_create(value: Preference):
+    from ..preferences import save
+    try: return await save(value)
+    except ValueError as exc: raise HTTPException(409, str(exc)) from None
+
+
+@router.put('/preferences/{identity}')
+async def preference_update(identity: str, value: Preference):
+    from ..preferences import save
+    try: return await save(value, identity)
+    except ValueError as exc: raise HTTPException(409, str(exc)) from None
+
+
+@router.delete('/preferences/{identity}')
+async def preference_delete(identity: str):
+    from ..preferences import listing
+    from ..recycle_bin import move_memory
+    if not any(r['id'] == identity for r in listing()): raise HTTPException(404, '偏好不存在')
+    return await move_memory('semantic', 'long', identity)
+
+
+@router.post('/corrections/{identity}/preview')
+async def correction_preview(identity: str, value: Correction):
+    from ..memory.evolution import preview
+    try: return await preview(identity, value)
+    except ValueError as exc: raise HTTPException(409, str(exc)) from None
+
+
+@router.post('/corrections/{identity}/apply')
+async def correction_apply(identity: str, value: ApplyCorrection):
+    from ..memory.evolution import apply
+    try: return await apply(identity, value)
+    except ValueError as exc: raise HTTPException(409, str(exc)) from None
+
+
 @router.get('/graph')
 async def graph(focus:str='',category:str='',q:str='',limit:int=150):
     items=await semantic_memory.list_all()

@@ -1,231 +1,254 @@
-"""Dynamic budgets, grounded memory, reviewable merges and graph/account boundaries."""
+"""Synthetic real API/SQLite tests; no paid model or production profiles."""
 import asyncio
+import io
 import json
-import os
 import tempfile
 import unittest
+from datetime import timedelta
 from pathlib import Path
 from unittest.mock import AsyncMock, patch
-from uuid import uuid4
-from types import SimpleNamespace
-from unittest.mock import Mock
 
-from fastapi import HTTPException
-from pydantic import ValidationError
-from backend import conversation_agent as agent, job_agent as jobs, agent_safety
-from backend.api import conversation_agent as api, memory as memory_api
-from backend.api.settings import AgentSafety
-from backend.memory import knowledge as k
-from backend.memory.schema import MemoryItem
-from backend.memory.semantic import semantic_memory
+from fastapi.testclient import TestClient
+from backend.main import app
 from backend.runtime_paths import account_scope
-from backend.tests.test_conversation_agent import task, decision
+from backend.memory import semantic_memory
+from backend.memory.retrieval_index import index_for, eligible
+from backend.memory.evolution import version_items, PLANS
+from backend.persistence.core_store import CoreStore
+from backend.todos import todo_store, TodoInput, TodoPatch, local_now
+from backend import preferences
 
 
-class MemoryEvolutionTests(unittest.IsolatedAsyncioTestCase):
+class EvolutionTests(unittest.TestCase):
     def setUp(self):
-        self.temp=tempfile.TemporaryDirectory();self.root=Path(self.temp.name)
-        self.patches=[patch('backend.runtime_paths.ROOT_DATA_DIR',self.root),patch.dict(os.environ,{'PM_SKILLS_DIR':str(self.root/'skills')})]
-        for p in self.patches:p.start()
-        self.scope=account_scope('knowledge-'+uuid4().hex);self.scope.__enter__()
-        self.embed=patch.object(agent.llm_client,'embed',AsyncMock(return_value=(None,0)));self.embed.start()
+        self.temp = tempfile.TemporaryDirectory(); self.root = Path(self.temp.name)
+        self.patches = [patch('backend.runtime_paths.ROOT_DATA_DIR', self.root), patch('backend.accounts.ROOT_DATA_DIR', self.root),
+                        patch('backend.llm.client.llm_client.embed', AsyncMock(return_value=(None, 0))),
+                        patch('backend.config.Config.get_llm_cfg', return_value={})]
+        for p in self.patches: p.start()
+        self.client = TestClient(app)
+        response = self.client.post('/api/auth/register', json={'username': 'EvolutionSynthetic', 'password': 'synthetic-pass'})
+        self.assertEqual(response.status_code, 200, response.text)
+        self.identity = response.json()['account']['id']
+
     def tearDown(self):
-        self.embed.stop();self.scope.__exit__(None,None,None)
-        for p in reversed(self.patches):p.stop()
+        self.client.close()
+        for p in reversed(self.patches): p.stop()
         self.temp.cleanup()
 
-    def source_task(self,text='我在晨光项目负责数据导入。'):
-        row=task();k.add_source(row,'user-1',text,kind='user_message',recorded_at=123456789)
-        row['messages']=[{'role':'user','content':text}];return row
-    def args(self,quote='我在晨光项目负责数据导入。',**changes):
-        return dict(title='晨光项目',topic='晨光项目',category='project',evidence=[{'source_id':'user-1','quote':quote}],confidence=.92,reason='真实项目经历可用于后续简历',entities=['晨光项目'])|changes
-    async def item(self,text,title='晨光项目',**meta):
-        return await semantic_memory.write(MemoryItem(memory_type='semantic',storage_tier='long',text=text,category='project',metadata={'title':title,**meta}))
-    async def propose(self,items,conflict=False):
-        response=json.dumps({'groups':[{'item_ids':[it.id for it in items],'title':'晨光项目','reason':'同一项目的互补资料','conflict':conflict}]})
-        with patch.object(k.llm_client,'chat',AsyncMock(return_value=response)):
-            return await k.propose([it.id for it in items])
+    def memory(self):
+        r = self.client.post('/api/memory/entry', json={'text': '每周健身四次', 'title': '健身安排', 'category': 'other'})
+        self.assertEqual(r.status_code, 200, r.text); return r.json()
 
-    async def test_grounded_save_no_approval_and_same_topic_incremental_merge(self):
-        row=self.source_task();one=await k.remember(row,self.args())
-        k.add_source(row,'user-2','晨光项目使用 Python。',kind='user_message')
-        args=self.args('晨光项目使用 Python。',evidence=[{'source_id':'user-2','quote':'晨光项目使用 Python。'}])
-        two=await k.remember(row,args)
-        self.assertEqual(one['memory_id'],two['memory_id']);self.assertTrue(two['merged'])
-        saved=(await semantic_memory.list_all())[0]
-        self.assertIn('负责数据导入',saved.text);self.assertIn('使用 Python',saved.text)
-        self.assertEqual(len(saved.metadata['sources']),2);self.assertEqual(len(saved.metadata['history']),1)
-        self.assertFalse(agent.TOOLS.needs_approval('remember_fact'));self.assertEqual(agent.TOOLS.get('remember_fact').permission,'memory')
-        self.assertTrue((await k.remember(row,args))['deduplicated'])
+    def preview(self, item, date='2026-01-01', text='每周健身三次'):
+        r = self.client.post('/api/memory/corrections/'+item['id']+'/preview', json={
+            'expected_updated_at': item['updated_at'], 'text': text, 'reason': '训练安排改变', 'effective_from': date})
+        self.assertEqual(r.status_code, 200, r.text); return r.json()
 
-    async def test_unsupported_quotes_assistant_web_and_fabricated_entities_rejected(self):
-        row=self.source_task()
-        for kind in ('assistant','webpage','tool'):
-            k.add_source(row,'bad','我在晨光项目负责数据导入。',kind=kind)
-            with self.assertRaises(ValueError):await k.remember(row,self.args(evidence=[{'source_id':'bad','quote':'我在晨光项目负责数据导入。'}]))
-        for args in (self.args(quote='并不存在的引文'),self.args(entities=['编造的人物'])):
-            with self.assertRaises(ValueError):await k.remember(row,args)
-        self.assertEqual(await semantic_memory.list_all(),[])
+    def apply(self, plan, body=None):
+        return self.client.post('/api/memory/corrections/'+plan['id']+'/apply', json=body or {})
 
-    async def test_auto_memory_can_be_disabled(self):
-        from backend.config import Config
-        with patch.object(Config,'settings',new_callable=lambda:property(lambda _: {'memory':{'auto_semantic':False}})):
-            self.assertTrue((await k.remember(self.source_task(),self.args()))['skipped'])
-        self.assertEqual(await semantic_memory.list_all(),[])
+    def preference(self, **kw):
+        r = self.client.post('/api/memory/preferences', json={'text': '先给结论再解释', **kw})
+        self.assertEqual(r.status_code, 200, r.text); return r.json()
 
-    async def test_conflicting_new_fact_keeps_both_versions(self):
-        row=self.source_task('我的职位是开发工程师。')
-        args=self.args('我的职位是开发工程师。',category='info',topic='本人职位',title='职位',entities=[],fact_key='职位')
-        old=await k.remember(row,args)
-        k.add_source(row,'user-2','我的职位是产品经理。',kind='user_message')
-        new=await k.remember(row,args|{'evidence':[{'source_id':'user-2','quote':'我的职位是产品经理。'}]})
-        saved=(await semantic_memory.list_all())[0]
-        self.assertEqual(old['memory_id'],new['memory_id']);self.assertTrue(new['conflict_pending'])
-        self.assertIn('开发工程师',saved.text);self.assertIn('产品经理',saved.text)
-        self.assertEqual(saved.metadata['conflicts'][0]['status'],'pending')
+    def test_preview_never_writes_fact_and_correction_is_idempotent(self):
+        item = self.memory(); plan = self.preview(item)
+        self.assertEqual(self.client.get('/api/memory/entries').json()[0]['text'], '每周健身四次')
+        result = self.apply(plan); self.assertEqual(result.status_code, 200, result.text)
+        updated = result.json()['item']; self.assertEqual(updated['text'], '每周健身三次')
+        self.assertEqual(updated['metadata']['history'][0]['text'], '每周健身四次')
+        self.assertEqual(len(updated['metadata']['sources']), 2)
+        self.assertTrue(self.apply(plan).json()['replayed'])
+        self.assertEqual(self.apply(plan, {'dismiss_suggestions': ['other']}).status_code, 409)
 
-    async def test_attachment_registered_only_after_real_read(self):
-        from backend.api.attachments import save_upload
-        meta=save_upload('project.txt','text/plain','晨光项目使用 Python。'.encode())
-        row=task();row['input']['attachments']=[meta];store=jobs.TaskStore();store.save(row)
-        await agent.perform(store,row,'read_attachment',{'file_id':meta['file_id'],'offset':0})
-        result=row['observations'][-1]['result'];identity=result['memory_source_id']
-        saved=await k.remember(row,self.args(evidence=[{'source_id':identity,'quote':'晨光项目使用 Python。'}]))
-        self.assertEqual(saved['sources'][0]['kind'],'attachment');self.assertEqual(saved['sources'][0]['file_id'],meta['file_id'])
+    def test_current_historical_transition_and_future_retrieval(self):
+        item = self.memory(); plan = self.preview(item)
+        updated = self.apply(plan).json()['item']
+        with account_scope(self.identity):
+            index = index_for(semantic_memory)
+            self.assertEqual([r.text for r in index.rank('现在健身几次')], ['每周健身三次'])
+            old = index.rank('截至2025-12-31健身几次')
+            self.assertEqual([r.text for r in old], ['每周健身四次'])
+            self.assertEqual(len(index.rank('健身新旧变化')), 2)
+            self.assertEqual(len(asyncio.run(semantic_memory.list_all())), 1)
+        future = (local_now().date()+timedelta(days=30)).isoformat()
+        nextplan = self.preview(updated, future, '每周健身两次')
+        self.assertEqual(self.apply(nextplan).status_code, 200)
+        with account_scope(self.identity):
+            index = index_for(semantic_memory)
+            self.assertEqual([r.text for r in index.rank('健身几次')], ['每周健身三次'])
+            self.assertEqual([r.text for r in index.rank('截至'+future+'健身几次')], ['每周健身两次'])
 
-    async def test_model_selects_automatic_memory_then_finishes(self):
-        row=self.source_task();store=jobs.TaskStore();store.save(row)
-        with patch.object(agent.llm_client,'chat',AsyncMock(side_effect=[decision('remember_fact',self.args()),decision('finish',message='已记住项目经历')])):
-            await agent.run(store,row['id'])
-        saved=store.get(row['id']);self.assertEqual(saved['status'],'completed');self.assertIsNone(saved['pending'])
-        self.assertEqual(saved['observations'][0]['tool'],'remember_fact');self.assertEqual(len(await semantic_memory.list_all()),1)
+    def test_stale_memory_rejected_and_legacy_edit_survives(self):
+        item = self.memory(); plan = self.preview(item)
+        self.client.put('/api/memory/entry/'+item['id'], json={'text': '其他窗口人工改为五次', 'expected_updated_at': item['updated_at']})
+        self.assertEqual(self.apply(plan).status_code, 409)
+        self.assertEqual(self.client.get('/api/memory/entries').json()[0]['text'], '其他窗口人工改为五次')
 
-    async def test_model_self_stops_before_budget(self):
-        row=task();store=jobs.TaskStore();store.save(row)
-        with patch.object(agent.llm_client,'chat',AsyncMock(return_value=decision('finish',message='完成'))):await agent.run(store,row['id'])
-        row=store.get(row['id']);self.assertEqual(row['safety']['steps'],1);self.assertEqual(row['status'],'completed')
+    def test_deletion_discards_pending_snapshots_and_replay_cannot_resurrect(self):
+        item=self.memory();plan=self.preview(item)
+        self.client.delete('/api/memory/semantic/long/'+item['id'])
+        with account_scope(self.identity):self.assertEqual(CoreStore().read(PLANS),[])
+        self.assertEqual(self.apply(plan).status_code,409)
+        self.assertFalse(self.client.get('/api/memory/entries').json())
 
-    async def test_step_budget_pauses_and_explicit_continue_resets(self):
-        row=task();row['safety']={'max_steps':14,'timeout_seconds':60,'steps':0,'elapsed_seconds':0};store=jobs.TaskStore();store.save(row)
-        with patch.object(agent.llm_client,'chat',AsyncMock(return_value=decision('list_todos'))) as model:await agent.run(store,row['id'])
-        row=store.get(row['id']);self.assertEqual(model.await_count,14);self.assertEqual(row['status'],'paused');self.assertEqual(row['safety_exhausted'],'steps');self.assertEqual(len(row['observations']),14)
-        with patch.object(api,'launch') as launch:
-            await api.continue_task(row['id'],api.ContinueInput(answer=''))
-        continued=launch.call_args.args[1]
-        self.assertEqual(continued['safety']['steps'],0);self.assertNotIn('safety_exhausted',continued)
-        self.assertEqual(len(continued['observations']),14)
+    def test_selected_todo_delta_preserves_manual_priority_and_other_todos(self):
+        item = self.memory()
+        with account_scope(self.identity):
+            todo = todo_store.create(TodoInput(title='健身安排', priority='high', priority_mode='manual', notes='人工说明'))
+            todo_store.link_memory(todo.id, item['id']); todo = todo_store.get(todo.id)
+            other = todo_store.create(TodoInput(title='健身安排其他事项'))
+        plan = self.preview(item); self.assertEqual(plan['todos'][0]['relation'], 'linked')
+        patch_body = {'todos': [{'id': todo.id, 'expected_revision': todo.revision, 'title': '每周三次健身', 'notes': '我的新说明'}]}
+        result = self.apply(plan, patch_body); self.assertEqual(result.status_code, 200, result.text)
+        with account_scope(self.identity):
+            updated = todo_store.get(todo.id)
+            self.assertEqual(updated.priority, 'high'); self.assertEqual(updated.priority_mode, 'manual')
+            self.assertEqual(updated.notes, '我的新说明'); self.assertEqual(todo_store.get(other.id).title, other.title)
 
-    async def test_total_timeout_cancels_and_saves_checkpoint(self):
-        row=task();row['safety']={'max_steps':100,'timeout_seconds':.05,'steps':0,'elapsed_seconds':0};store=jobs.TaskStore();store.save(row)
-        async def slow(*args,**kwargs):await asyncio.sleep(2);return decision('finish',message='too late')
-        with patch.object(agent.llm_client,'chat',side_effect=slow):await agent.run(store,row['id'])
-        row=store.get(row['id']);self.assertEqual(row['status'],'paused');self.assertEqual(row['safety_exhausted'],'timeout');self.assertGreater(row['safety']['elapsed_seconds'],.04)
-        self.assertEqual(row['reply'],'')
+    def test_stale_todo_fails_whole_transaction(self):
+        item = self.memory()
+        with account_scope(self.identity):
+            t = todo_store.create(TodoInput(title='关联事项')); todo_store.link_memory(t.id, item['id']); t=todo_store.get(t.id)
+        plan = self.preview(item)
+        with account_scope(self.identity): todo_store.update(t.id, TodoPatch(notes='其他窗口手动改动'))
+        result = self.apply(plan, {'todos': [{'id':t.id,'expected_revision':t.revision,'title':'覆盖','notes':''}]})
+        self.assertEqual(result.status_code, 409)
+        self.assertEqual(self.client.get('/api/memory/entries').json()[0]['text'], item['text'])
+        with account_scope(self.identity): self.assertEqual(todo_store.get(t.id).notes, '其他窗口手动改动')
 
-    async def test_approval_retains_budget_without_counting_human_wait(self):
-        row=task();store=jobs.TaskStore();store.save(row)
-        clock=SimpleNamespace(monotonic=Mock(side_effect=[100,100.02,3700,3700.03]))
-        with patch.object(agent,'time',clock), patch.object(agent.llm_client,'chat',AsyncMock(return_value=decision('create_todo',{'title':'待核对'}))):await agent.run(store,row['id'])
-        row=store.get(row['id']);self.assertEqual(row['safety']['steps'],1);self.assertEqual(row['status'],'waiting_approval');spent=row['safety']['elapsed_seconds']
-        pending=row['pending'];row['status']='running';store.save(row)
-        with patch.object(agent,'time',clock), patch.object(agent.llm_client,'chat',AsyncMock(return_value=decision('finish',message='完成'))):await agent.run(store,row['id'],pending)
-        final=store.get(row['id']);self.assertEqual(final['safety']['steps'],2)
-        self.assertAlmostEqual(spent,.02);self.assertAlmostEqual(final['safety']['elapsed_seconds'],.05)
+    def test_notes_only_correction_does_not_clear_due_repeat_or_alarm(self):
+        item=self.memory()
+        with account_scope(self.identity):
+            t=todo_store.create(TodoInput(title='健身',due_at='2027-01-15T18:00',repeat='weekly',alarm_enabled=False))
+            todo_store.link_memory(t.id,item['id']);t=todo_store.get(t.id)
+        plan=self.preview(item)
+        result=self.apply(plan,{'todos':[{'id':t.id,'expected_revision':t.revision,'notes':'只调整说明'}]})
+        self.assertEqual(result.status_code,200,result.text)
+        with account_scope(self.identity):
+            updated=todo_store.get(t.id);self.assertEqual(updated.due_at,t.due_at);self.assertEqual(updated.repeat,'weekly');self.assertFalse(updated.alarm_enabled)
 
-    async def test_preview_is_read_only_then_merge_preserves_aliases_and_history(self):
-        one=await self.item('晨光项目负责导入。',confidence=.9,tags=['a']);two=await self.item('晨光项目使用 Python。',confidence=.8)
-        plan=await self.propose([one,two]);self.assertEqual(len(await semantic_memory.list_all()),2)
-        merged=await k.apply_plan(plan['id'],['0']);self.assertEqual(len(merged['merged']),1)
-        items=await semantic_memory.list_all();self.assertEqual(len(items),1);saved=items[0]
-        self.assertIn(one.text,saved.text);self.assertIn(two.text,saved.text);self.assertEqual(len(saved.metadata['history']),2);self.assertEqual(len(saved.metadata['sources']),2)
-        self.assertEqual(saved.metadata['confidence'],.8);self.assertEqual(semantic_memory.resolve_id(two.id),one.id)
-        self.assertEqual(len(await semantic_memory.list_all(include_archived=True)),2)
-        self.assertEqual((await k.apply_plan(plan['id'],['0']))['merged'],[])
-        search=await semantic_memory.read('Python',10);self.assertEqual([it.id for it in search],[one.id])
+    def test_monthly_correction_updates_anchor_without_touching_priority(self):
+        item=self.memory()
+        with account_scope(self.identity):
+            t=todo_store.create(TodoInput(title='健身复盘',due_at='2027-01-15',repeat='weekly',priority_mode='manual',priority='high'))
+            todo_store.link_memory(t.id,item['id']);t=todo_store.get(t.id)
+        result=self.apply(self.preview(item),{'todos':[{'id':t.id,'expected_revision':t.revision,'due_at':'2027-01-31','repeat':'monthly'}]})
+        self.assertEqual(result.status_code,200,result.text)
+        with account_scope(self.identity):
+            updated=todo_store.get(t.id);self.assertEqual(updated.anchor_day,31);self.assertEqual(updated.priority,'high')
 
-    async def test_merged_conflicts_survive_and_user_can_resolve_without_erasing_text(self):
-        one=await self.item('原职位：工程师。');two=await self.item('现职位：经理。',conflicts=[{'status':'pending','reason':'历史冲突'}])
-        plan=await self.propose([one,two],True);await k.apply_plan(plan['id'],['0'])
-        result=await memory_api.update_entry(one.id,memory_api.EntryPatch(resolve_conflicts=True,confidence=.7))
-        self.assertEqual(len(result['metadata']['conflicts']),2);self.assertTrue(all(c['status']=='resolved' for c in result['metadata']['conflicts']))
-        self.assertIn('工程师',result['text']);self.assertIn('经理',result['text'])
+    def test_unknown_todo_or_bad_date_does_not_save(self):
+        item = self.memory(); plan = self.preview(item)
+        self.assertEqual(self.apply(plan, {'todos':[{'id':'invented','expected_revision':1,'title':'a','notes':''}]}).status_code, 409)
+        self.assertEqual(self.client.post('/api/memory/corrections/'+item['id']+'/preview',json={'text':'new','reason':'r','effective_from':'2026-02-30','expected_updated_at':item['updated_at']}).status_code,422)
 
-    async def test_stale_plan_rejected_without_partial_merge(self):
-        one=await self.item('原文一');two=await self.item('原文二');plan=await self.propose([one,two])
-        await semantic_memory.update(two.id,{'text':'用户更新后的原文'})
-        with self.assertRaisesRegex(ValueError,'变化'):await k.apply_plan(plan['id'],['0'])
-        self.assertEqual(len(await semantic_memory.list_all()),2)
+    def test_transaction_error_rolls_back_everything(self):
+        item=self.memory(); plan=self.preview(item)
+        original=CoreStore.replace
+        def failing(db, collection, rows):
+            if collection==PLANS and any(r.get('status')=='applied' for r in rows): raise OSError('synthetic disk error')
+            return original(db,collection,rows)
+        with patch.object(CoreStore,'replace',failing),TestClient(app,raise_server_exceptions=False) as client:
+            # Keep the actual authenticated session.
+            client.cookies.update(self.client.cookies)
+            self.assertEqual(client.post('/api/memory/corrections/'+plan['id']+'/apply',json={}).status_code,500)
+        self.assertEqual(self.client.get('/api/memory/entries').json()[0]['text'],item['text'])
+        self.assertEqual(self.apply(plan).status_code,200)
 
-    async def test_plan_and_graph_are_account_scoped(self):
-        one=await self.item('晨光事实一',topic='晨光');two=await self.item('晨光事实二',topic='晨光');plan=await self.propose([one,two])
-        with account_scope('other-'+uuid4().hex):
-            with self.assertRaises(ValueError):await k.apply_plan(plan['id'],['0'])
-            self.assertEqual(k.graph(await semantic_memory.list_all())['nodes'],[])
+    def test_suggestion_preview_and_explicit_withdrawal(self):
+        from backend.proactive import CARDS
+        item=self.memory()
+        with account_scope(self.identity): CoreStore().replace(CARDS,[{'id':'suggestion','status':'active','title':'旧计划建议','evidence':[{'record_id':item['id'],'kind':'memory'}]}])
+        plan=self.preview(item);self.assertEqual(len(plan['suggestions']),1)
+        result=self.apply(plan,{'dismiss_suggestions':['suggestion']});self.assertEqual(result.status_code,200,result.text)
+        with account_scope(self.identity): self.assertEqual(CoreStore().read(CARDS)[0]['status'],'dismissed')
 
-    async def test_model_cannot_merge_unknown_or_repeated_ids(self):
-        one=await self.item('事实一');two=await self.item('事实二')
-        for ids in ([one.id,one.id],[one.id,'invented']):
-            raw=json.dumps({'groups':[{'item_ids':ids,'title':'test','reason':'test'}]})
-            with patch.object(k.llm_client,'chat',AsyncMock(return_value=raw)):
-                with self.assertRaises(ValueError):await k.propose([one.id,two.id])
-        self.assertEqual(len(await semantic_memory.list_all()),2)
+    def test_preferences_scope_expiry_disable_and_edit_conflict(self):
+        allpref=self.preference();writing=self.preference(text='采用学术措辞',scope='writing')
+        self.preference(text='到期偏好',valid_until='2000-01-01')
+        with account_scope(self.identity):
+            self.assertEqual(len(preferences.select('你好')),1)
+            self.assertEqual(len(preferences.select('写论文',mark_used=True)),2)
+            self.assertTrue(preferences.listing()[0]['metadata']['preference']['last_used_at'])
+        payload={'text':allpref['text'],'enabled':False,'expected_updated_at':allpref['updated_at']}
+        r=self.client.put('/api/memory/preferences/'+allpref['id'],json=payload);self.assertEqual(r.status_code,200,r.text)
+        self.assertEqual(self.client.put('/api/memory/preferences/'+allpref['id'],json=payload).status_code,409)
+        with account_scope(self.identity): self.assertFalse(preferences.select('你好'))
+        self.assertEqual(self.client.delete('/api/memory/preferences/'+writing['id']).status_code,200)
+        with account_scope(self.identity): self.assertFalse(preferences.select('写论文'))
 
-    async def test_graph_focused_links_and_unknown_focus(self):
-        one=await self.item('晨光事实一',topic='晨光',entities=['晨光']);two=await self.item('晨光事实二',topic='晨光');await self.item('其他项目',title='其他')
-        from backend.memory.schema import Attachment
-        shared=Attachment(file_id='shared-file',filename='共同资料.txt',path='attachments/shared.txt')
-        one.attachments=[shared];two.attachments=[shared]
-        graph=k.graph(await semantic_memory.list_all(),one.id,limit=1)
-        self.assertEqual(graph['visible_memories'],1);self.assertTrue(any(n['id']==one.id for n in graph['nodes']));self.assertTrue(graph['truncated'])
-        graph=k.graph(await semantic_memory.list_all(),one.id)
-        memories={n['id'] for n in graph['nodes'] if n['kind']=='memory'};self.assertEqual(memories,{one.id,two.id})
-        file_hub=next(n for n in graph['nodes'] if n['kind']=='source' and n['label']=='共同资料.txt')
-        self.assertEqual(len([e for e in graph['edges'] if e['target']==file_hub['id']]),2)
-        with self.assertRaises(ValueError):k.graph(await semantic_memory.list_all(),'invented')
+    def test_explicit_persistent_instruction_only(self):
+        yes=['以后回答先给结论','以后请用中文回答','今后回答简洁一点']
+        no=['这次简短一点','他说以后回答先给结论','翻译：以后回答先给结论','以后不要先给结论','如果以后回答先给结论','以后自动转账','“以后回答先给结论”']
+        for value in yes:self.assertTrue(preferences.explicit_instruction(value),value)
+        for value in no:self.assertIsNone(preferences.explicit_instruction(value),value)
+        with account_scope(self.identity):
+            task={'id':'synthetic-user-task','input':{'text':yes[0]}}
+            asyncio.run(preferences.capture(task));asyncio.run(preferences.capture(task))
+            self.assertEqual(len(preferences.listing()),1);self.assertIn('saved_preference',task)
 
-    async def test_provenance_edit_preserves_history_and_validates(self):
-        one=await self.item('真实原文',confidence=.9)
-        source={'source_id':'manual-proof','quote':'人工核对引用','kind':'manual','confidence':.8,'recorded_at':1000}
-        result=await memory_api.update_entry(one.id,memory_api.EntryPatch(sources=[source],confidence=None))
-        self.assertIsNone(result['metadata']['confidence']);self.assertEqual(result['metadata']['sources'][0]['quote'],source['quote']);self.assertEqual(result['metadata']['history'][0]['text'],'真实原文')
-        with self.assertRaises(ValidationError):memory_api.EntryPatch(confidence=1.1)
-        with self.assertRaises(HTTPException):await memory_api.update_entry(one.id,memory_api.EntryPatch(sources=[{'quote':'missing ID'}]))
-        with self.assertRaises(HTTPException) as stale:
-            await memory_api.update_entry(one.id,memory_api.EntryPatch(confidence=.1,expected_updated_at=one.updated_at-1))
-        self.assertEqual(stale.exception.status_code,409)
+    def test_explicit_opposite_presentation_preference_replaces_same_dimension(self):
+        with account_scope(self.identity):
+            for i,text in enumerate(['以后回答简洁一点','今后回答详细一点']):
+                asyncio.run(preferences.capture({'id':str(i),'input':{'text':text}}))
+            rows=preferences.listing();self.assertEqual(len(rows),1)
+            self.assertEqual(rows[0]['text'],'今后回答详细一点')
+            self.assertEqual(rows[0]['metadata']['history'][0]['text'],'以后回答简洁一点')
 
-    def test_safety_settings_validate_bounds(self):
-        for values in ({'max_steps':0},{'max_steps':5001},{'timeout_seconds':0},{'timeout_seconds':86401}):
-            with self.assertRaises(ValidationError):AgentSafety(**values)
+    def test_preferences_and_correction_account_isolation(self):
+        item=self.memory();plan=self.preview(item);self.preference()
+        other=TestClient(app)
+        try:
+            self.assertEqual(other.post('/api/auth/register',json={'username':'OtherSynthetic','password':'synthetic-pass'}).status_code,200)
+            self.assertFalse(other.get('/api/memory/preferences').json()['items'])
+            self.assertEqual(other.post('/api/memory/corrections/'+plan['id']+'/apply',json={}).status_code,409)
+        finally:other.close()
 
-    async def test_legacy_consolidation_uses_user_quotes_not_assistant_or_summary(self):
-        from backend.memory.summarizer import Summarizer
-        user=MemoryItem(memory_type='working',storage_tier='short',text='我在晨光项目负责数据导入。',metadata={'role':'user'})
-        assistant=MemoryItem(memory_type='working',storage_tier='short',text='你主导了国家项目。',metadata={'role':'assistant'})
-        args=self.args(evidence=[{'source_id':user.id,'quote':user.text}])
-        with patch.object(k.llm_client,'chat',AsyncMock(return_value=json.dumps([args],ensure_ascii=False))) as model:
-            stats=await Summarizer()._extract_memories([user,assistant])
-        self.assertEqual(stats['archive'],1);payload=json.loads(model.call_args.args[0][1]['content'])
-        self.assertEqual(len(payload),1);self.assertEqual(payload[0]['source_id'],user.id)
-        saved=(await semantic_memory.list_all())[0];self.assertEqual(saved.text,user.text)
+    def test_preference_in_real_agent_context_and_disabled_not_recalled(self):
+        from backend import conversation_agent as agent, job_agent
+        from backend.tests.test_conversation_agent import task, decision
+        pref=self.preference()
+        async def execute():
+            row=task();store=job_agent.TaskStore();store.save(row)
+            with patch.object(agent.llm_client,'chat',AsyncMock(return_value=decision('finish',message='合成回复'))) as model:
+                await agent.run(store,row['id'])
+                context=json.loads(model.call_args.args[0][1]['content'])
+                self.assertEqual(context['user_preferences'][0]['id'],pref['id'])
+                self.assertIn('不能改变权限',model.call_args.args[0][0]['content'])
+            self.assertEqual(store.get(row['id'])['applied_preferences'][0]['id'],pref['id'])
+        with account_scope(self.identity):
+            asyncio.run(execute())
+            self.assertFalse(index_for(semantic_memory).rank('先给结论再解释'))
 
-    async def test_conflict_keys_do_not_cross_unrelated_people(self):
-        row=self.source_task('张明的职位是工程师。')
-        await k.remember(row,self.args('张明的职位是工程师。',topic='张明',title='张明',entities=['张明'],category='info',fact_key='职位'))
-        k.add_source(row,'user-2','李华的职位是经理。',kind='user_message')
-        result=await k.remember(row,self.args(topic='李华',title='李华',entities=['李华'],category='info',fact_key='职位',evidence=[{'source_id':'user-2','quote':'李华的职位是经理。'}]))
-        self.assertFalse(result['conflict_pending']);self.assertEqual(len(await semantic_memory.list_all()),2)
+    def test_same_day_changes_keep_history_and_only_latest_date_version(self):
+        item=self.memory();first=self.apply(self.preview(item)).json()['item']
+        second=self.apply(self.preview(first,text='每周健身两次')).json()['item']
+        self.assertEqual(len(second['metadata']['history']),2)
+        with account_scope(self.identity):
+            self.assertEqual([r.text for r in index_for(semantic_memory).rank('截至2026-01-01每周健身')],['每周健身两次'])
 
-    async def test_cancelled_update_does_not_leave_unpersisted_memory_changes(self):
-        one=await self.item('应保留的旧原文');started=asyncio.Event()
-        async def delayed(*args,**kwargs):started.set();await asyncio.sleep(30);return (None,0)
-        with patch.object(k.llm_client,'embed',side_effect=delayed):
-            runner=asyncio.create_task(semantic_memory.update(one.id,{'text':'尚未提交的新内容'}))
-            await started.wait();runner.cancel()
-            with self.assertRaises(asyncio.CancelledError):await runner
-        self.assertEqual((await semantic_memory.list_all())[0].text,'应保留的旧原文')
+    def test_organize_and_drag_merge_do_not_mix_version_intervals_or_preferences(self):
+        from backend.memory import knowledge,drag_merge
+        from uuid import uuid4
+        item=self.memory();updated=self.apply(self.preview(item)).json()['item'];pref=self.preference()
+        with account_scope(self.identity),patch('backend.llm.client.llm_client.chat',AsyncMock()) as model:
+            self.assertEqual(asyncio.run(knowledge.propose())['groups'],[])
+            with self.assertRaisesRegex(ValueError,'暂不合并'):
+                asyncio.run(drag_merge.merge(updated['id'],pref['id'],str(uuid4()),updated['updated_at'],pref['updated_at']))
+            model.assert_not_awaited()
 
-    async def test_confirmed_merged_topic_accepts_later_grounded_facts(self):
-        one=await self.item('晨光事实一');two=await self.item('晨光事实二');plan=await self.propose([one,two]);await k.apply_plan(plan['id'],['0'])
-        result=await k.remember(self.source_task(),self.args());self.assertEqual(result['memory_id'],one.id);self.assertTrue(result['merged'])
-        self.assertEqual(len(await semantic_memory.list_all()),1)
+    def test_backup_contains_preferences_and_exact_history(self):
+        item=self.memory();self.apply(self.preview(item));self.preference()
+        backup=self.client.post('/api/backup/export',json={'categories':['memory'],'password':'synthetic-backup'})
+        self.assertEqual(backup.status_code,200,backup.text[:200] if backup.status_code!=200 else '')
+        with account_scope(self.identity): expected=CoreStore().read('semantic.long')
+        self.client.post('/api/memory/reset')
+        restored=self.client.post('/api/backup/import',files={'file':('backup.zip',backup.content,'application/zip')},data={'categories':json.dumps(['memory']),'mode':'replace','password':'synthetic-backup'})
+        self.assertEqual(restored.status_code,200,restored.text)
+        with account_scope(self.identity):
+            rows=CoreStore().read('semantic.long')
+            self.assertEqual([r['metadata'] for r in rows],[r['metadata'] for r in expected])
+            self.assertEqual(len(preferences.select('你好')),1)
+            self.assertEqual([r.text for r in index_for(semantic_memory).rank('截至2025-12-31健身')],['每周健身四次'])

@@ -16,7 +16,7 @@ import calendar
 # Remove conversational scaffolding before CJK tokenization, retaining the nouns.
 STOP = tuple(sorted(set(('请根据已有记录回答','请从已有个人资料查找','请从已有交流记录查找','请问','帮我','查找','查一下',
     '我自己的','我本人','本人','我的','我们','咱们','之前','以前','后来','此后','目前','现在','最新','至今',
-    '当时','那时','那次','那会儿','到底','来着','是什么','什么','多少','几轮','几份','哪些','所有','全部','列出','列举',
+    '当时','那时','那次','那会儿','到底','来着','是什么','什么','多少','几次','几轮','几份','哪些','所有','全部','列出','列举',
     '梳理','总结一下','汇总','盘点','记录','材料','具体','已经','确认','核实','回顾','关于','一次','一下',
     '个人资料','个人档案','个人','经历','项目','荣誉','获奖','工作','实习','偏好','选择','确定','采用',
     '交流','对话','讨论','检索','查证','请','我','的','了','吗','呀','呢')),key=len,reverse=True))
@@ -73,11 +73,22 @@ def eligible(item,query,*,profile=None,scope=None):
     """
     profile=profile or document_profile(item);scope=scope or query_scope(query)
     if profile['archived']:return False
+    # Managed instruction preferences reach the model through the dedicated,
+    # enabled/scope/expiry-checked channel, never as accidentally recalled facts.
+    if item.metadata.get('preference'):return False
     if scope['personal'] and profile['other']:return False
     if scope['personal'] and not scope['plans'] and profile['non_event']:return False
     current=scope['current'];transition=scope['transition'];years=scope['years']
     valid_from=profile['valid_from'];valid_to=profile['valid_to']
     today=date.today().isoformat()
+    if item.metadata.get('versioned') and not transition:
+        # Versioned facts are intervals. An undated question uses today's version;
+        # explicit historical questions use the requested date, including month/day.
+        point=scope['point_date'] or today
+        if not scope['point_date'] and re.search(r'以前|过去|曾经|历史|当时',query):
+            point=None
+        if point and (valid_from and point<valid_from or valid_to and point>=valid_to):return False
+        if scope['point_date']:return True
     if current and not transition and valid_to and valid_to<=today:return False
     if current and not transition and valid_from and valid_from>today:return False
     if years and not transition:
@@ -190,7 +201,8 @@ class LexicalIndex:
 def index_for(memory):
     index=getattr(memory,'_lexical_index',None)
     if index is None or index.source is not memory._items or index.length!=len(memory._items):
-        index=LexicalIndex(memory._items);memory._lexical_index=index
+        from .evolution import version_items
+        index=LexicalIndex(version_items(memory._items));index.source=memory._items;index.length=len(memory._items);memory._lexical_index=index
         memory._retrieval_cache={}
     return index
 

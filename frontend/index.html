@@ -28,6 +28,12 @@
   <link rel="stylesheet" href="/static/ppt-academic-reference.css?v=academic1">
   <!-- ThreeUI 官方组件样式（CloudField 3D 背景） -->
   <link rel="stylesheet" href="/static/assets/vendor/threeui.css?v=1.2.0" media="print" onload="this.media='all'">
+  <link rel="stylesheet" href="/static/usability-round.css?v=1">
+  <link rel="stylesheet" href="/static/task-activity.css?v=1">
+  <link rel="stylesheet" href="/static/memory-evolution.css?v=2">
+  <link rel="stylesheet" href="/static/goals.css?v=3">
+  <link rel="stylesheet" href="/static/routines.css?v=4">
+    <link rel="stylesheet" href="/static/conversation-history.css?v=1">
 </head>
 <body data-view="chat" class="account-locked">
 
@@ -153,7 +159,6 @@
           <div class="chat-main">
             <details id="proactive-region" class="proactive-region" open hidden><summary>给你的建议与关怀</summary><div id="proactive-cards" aria-live="polite"></div></details>
             <div id="chat-log" class="chat-log"></div>
-            <div id="chat-agent-task" class="chat-agent-task agent-card" aria-live="polite" hidden></div>
             <div class="chat-suggest" id="chat-suggest"></div>
           </div>
           <form id="chat-form" class="chat-form">
@@ -177,9 +182,20 @@
           <img class="events-cat" src="/static/assets/peeking-cat.png" alt="" aria-hidden="true">
           <header class="panel-head">
             <h2 class="panel-title">
-              <span class="events-bell" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/static/assets/ui-icons.svg#bell"></use></svg></span>事件流
+              <span class="events-bell" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/static/assets/ui-icons.svg#bell"></use></svg></span>任务与事件
               <span class="panel-badge"><span id="event-count">0</span></span>
             </h2>
+            <button type="button" class="sb-btn activity-close" data-activity-close aria-label="关闭任务与事件">关闭</button>
+          </header>
+          <div class="activity-tabs" role="tablist" aria-label="任务与事件">
+            <button type="button" id="activity-task-tab" role="tab" aria-selected="false" aria-controls="activity-task-pane" tabindex="-1" data-activity-tab="task">任务</button>
+            <button type="button" id="activity-events-tab" role="tab" aria-selected="true" aria-controls="activity-events-pane" data-activity-tab="events">事件流</button>
+          </div>
+          <section id="activity-task-pane" class="task-activity-content" role="tabpanel" aria-labelledby="activity-task-tab" hidden>
+            <p id="activity-task-empty" class="activity-empty">暂无执行任务，发送消息后可在这里查看进度、确认操作和获取文件。</p>
+            <div id="chat-agent-task" class="chat-agent-task agent-card" aria-live="polite" hidden></div>
+          </section>
+          <section id="activity-events-pane" class="activity-events-content" role="tabpanel" aria-labelledby="activity-events-tab">
             <div class="event-filters" id="event-filters">
               <button type="button" data-f="all" class="active">全部</button>
               <button type="button" data-f="working" title="工作记忆">W</button>
@@ -187,9 +203,9 @@
               <button type="button" data-f="semantic" title="档案记忆">S</button>
               <button type="button" id="event-clear" class="ghost" title="清空列表">⌫</button>
             </div>
-          </header>
           <ul id="event-list" class="event-list" data-filter="all"></ul>
           <img class="events-illustration" src="/static/assets/memory-book.svg" alt="" aria-hidden="true">
+          </section>
         </section>
       </div>
     </section>
@@ -286,6 +302,8 @@
             <button type="button" class="st-item" data-sblock="backup"><span class="st-ico"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/static/assets/ui-icons.svg#archive"></use></svg></span>备份与恢复</button>
             <button type="button" class="st-item" data-sblock="diagnostics"><span class="st-ico">⚙</span>运行诊断</button>
             <button type="button" class="st-item" data-sblock="proactive">主动建议与关怀</button>
+            <button type="button" class="st-item" data-sblock="devices">设备互联</button>
+            <button type="button" class="st-item" data-sblock="preferences">偏好管理</button>
           </nav>
           <div class="settings-side-foot">
             <div class="st-note">改动保存后<br>即时生效，无需重启</div>
@@ -293,6 +311,28 @@
         </aside>
 
         <div class="settings-body">
+          <section class="panel settings-block" data-block="preferences" id="preference-settings" hidden>
+            <header class="panel-head"><h2 class="panel-title">偏好管理</h2><button type="button" class="sb-btn" data-preference-refresh>刷新并取消编辑</button></header>
+            <div class="settings-body-pad">
+              <p>长期偏好用于个人对话，当前要求优先。停用后不再作为长期偏好提供给后续请求；历史对话原文保留。到期日当天仍有效。</p>
+              <form class="settings-form preference-form"><label>偏好内容<textarea name="text" rows="3" maxlength="500" required placeholder="例如：先给结论，再解释关键原因"></textarea></label>
+                <label>适用范围<select name="scope"><option value="all">全部个人对话</option></select></label>
+                <label>到期日（可选）<input type="date" name="valid_until"></label><label class="preference-enabled"><input type="checkbox" name="enabled" checked>启用这条偏好</label>
+                <div class="agent-actions"><button type="submit" class="sb-btn primary">保存新偏好</button><button type="button" class="sb-btn" data-preference-cancel hidden>取消编辑</button></div>
+              </form><p data-preference-status role="status" aria-live="polite"></p><div data-preference-list></div>
+            </div>
+          </section>
+          <section class="panel settings-block" data-block="devices" id="device-settings" hidden>
+            <header class="panel-head"><h2 class="panel-title">设备互联 · 待办同步</h2></header>
+            <div class="settings-body-pad">
+              <p>将你自己的安卓设备连接到当前账号。授权范围仅为待办读写，不包含模型密钥、终端执行或其他资料。</p>
+              <p>异地连接需要在线的 HTTPS 协调服务，可部署在云服务器或常驻电脑；两端访问同一服务。独立桌面版的本地账号数据不会自动合并。</p>
+              <div class="chat-actions"><button type="button" class="sb-btn primary" data-device-invite>生成配对码</button><button type="button" class="sb-btn" data-device-refresh>刷新设备</button></div>
+              <code data-device-code hidden style="overflow-wrap:anywhere;user-select:all;margin:16px 0"></code>
+              <p role="status" aria-live="polite" data-device-status>在手机端申请后，请在此核对验证码，再批准设备。</p>
+              <div data-device-list></div>
+            </div>
+          </section>
           <section class="panel settings-block" data-block="proactive" hidden>
             <header class="panel-head"><h2 class="panel-title">主动建议与关怀</h2></header>
             <div class="settings-body-pad">
@@ -337,16 +377,27 @@
                   <button type="button" id="test_tools" class="sb-btn">测试工具调用</button>
                   <small>工具调用测试会产生少量 API 用量，不会创建待办。</small>
                 </fieldset>
-                <fieldset>
-                  <legend>Embedding · 语义检索（可选，缺失时退化为关键词）</legend>
-                  <label>运行方式<select name="embed_provider"><option value="api">远程Embedding接口</option><option value="local-e5">本地CPU模型（E5，实验）</option></select></label>
-                  <p class="modal-foot">本地模式不需要此处的API密钥，需先准备本地模型文件；仅检索编码在本机执行，AI对话仍使用文字模型设置。</p>
+                <fieldset id="embedding-settings">
+                  <legend>记忆检索 · 语义模型（可选）</legend>
+                  <p class="modal-foot">帮助记忆库按含义查找资料；未配置或模型不可用时使用关键词检索。聊天回复使用上方的文字模型。</p>
+                  <label>检索方式<select name="embed_provider"><option value="api">远程语义接口</option><option value="local-e5">本地 CPU 模型（E5 · 实验）</option></select></label>
+                  <p id="embed-mode-note" class="modal-foot"></p>
+                  <div id="embed-remote-fields" class="embedding-mode-fields">
                   <label>Base URL<input name="embed_base_url" placeholder="https://api.siliconflow.cn/v1"></label>
                   <label>API Key<input name="embed_api_key" type="password" placeholder="sk-..."></label>
                   <label>模型<input name="embed_model" placeholder="Qwen/Qwen3-Embedding-4B"></label>
                   <label>维度<input name="embed_dim" type="number" placeholder="自动"></label>
+                  </div>
+                  <section id="embed-local-info" class="embedding-local-info" aria-label="本地模型准备情况" hidden>
+                    <strong>E5 · 本地 CPU 检索</strong>
+                    <p>检索编码在本机执行，不需要填写远程地址或 API 密钥。首次使用需要加载模型，会占用电脑内存和 CPU。</p>
+                    <p id="embed-local-status" role="status" aria-live="polite">正在检查本地模型文件与依赖…</p>
+                    <button type="button" id="embed-local-refresh" class="sb-btn">重新检查准备情况</button>
+                    <small>选择方式不会自动下载模型；文件或依赖未准备时仍可使用关键词检索。</small>
+                  </section>
                   <button type="button" id="test_embed" class="sb-btn">测试联通</button>
                   <button type="button" id="reindex-memory" class="sb-btn" disabled>补建语义索引（每批10条）</button>
+                  <p class="modal-foot">下方索引状态对应已保存的设置；切换检索方式后，请先保存设置，再补建索引。</p>
                   <p id="retrieval-status" class="modal-foot" role="status" aria-live="polite">正在读取检索状态…</p>
                 </fieldset>
                 <fieldset>

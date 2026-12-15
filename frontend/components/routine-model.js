@@ -1,0 +1,10 @@
+export const stepKinds={agenda:'查看当前待办',goals:'查看目标进展',nutrition:'查看当日饮食记录',weekly_review:'过去7天复盘',assistant:'AI协助执行'};
+export const routineStates={ready:'待启动AI步骤',starting:'正在登记启动',needs_check:'启动结果待核对',running:'正在执行',completed:'步骤已执行',failed:'执行失败',interrupted:'执行中断',cancelled:'已取消',paused:'已暂停',waiting_approval:'等待操作确认',waiting_input:'需要补充信息',needs_attention:'结果需核对'};
+export function validateSteps(rows){if(!Array.isArray(rows)||!rows.length||rows.length>6)throw Error('请选择1至6个步骤');const ai=rows.map((r,i)=>r.kind==='assistant'?i:-1).filter(i=>i>=0);if(ai.length>1||ai.length&&ai[0]!==rows.length-1)throw Error('AI步骤最多一个，并放在最后');for(const r of rows){if(!Object.hasOwn(stepKinds,r.kind))throw Error('步骤类型不支持');if(r.kind==='assistant'&&!r.instructions.trim())throw Error('请填写AI步骤的具体要求');}return rows.map(r=>({kind:r.kind,instructions:r.kind==='assistant'?r.instructions:''}));}
+export function createRoutineIntent(storage,uuid=()=>crypto.randomUUID().replaceAll('-','')){
+ const key='routine-write-intent-v1';let active=null;
+ function pending(){const raw=storage?.getItem(key);if(!raw)return null;let row;try{row=JSON.parse(raw);}catch{throw Error('流程保存凭据损坏，请保留浏览器数据并核对原记录');}if(!row?.body||!/^[a-f0-9]{32}$/.test(row.body.request_id)||!/^\/api\/routines\/templates(?:\/[a-f0-9]{32}\/runs)?$/.test(row.path))throw Error('流程保存凭据无效，请核对原记录');return row;}
+ function clear(){if(!storage)throw Error('本机凭据不可用');storage.removeItem(key);}
+ async function send(api,row){if(active)return active;active=(async()=>{const result=await api(row.path,'POST',row.body);clear();return result;})();try{return await active;}finally{active=null;}}
+ return {pending,clear,run(api,path,body){let row=pending();if(row){const original={...row.body};delete original.request_id;if(row.path!==path||JSON.stringify(original)!==JSON.stringify(body))throw Error('上一笔流程保存结果待核对，请先处理原保存');}else{if(!storage)throw Error('无法保存本机凭据，尚未发出请求');row={path,body:{...JSON.parse(JSON.stringify(body)),request_id:uuid()}};storage.setItem(key,JSON.stringify(row));}return send(api,row);},resume(api){const row=pending();if(!row)throw Error('没有待核对的流程保存');return send(api,row);}};
+}

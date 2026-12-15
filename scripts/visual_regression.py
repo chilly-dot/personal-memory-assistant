@@ -165,6 +165,9 @@ try:
     check('saved checklist todo can be removed with real API',js('(async()=>{const r=await fetch('+json.dumps('/api/todos/'+reliability['todo_id'])+',{method:"DELETE"});return r.ok})()'))
     open_app();run('wait','--fn','!!document.querySelector(".task-checklist")')
     check('checklist rechecks deleted receipt on reopening',js('document.querySelector(".task-checklist").textContent.includes("0/2 项结果")'))
+    if js('matchMedia("(max-width:1100px)").matches&&!document.getElementById("task-activity-dialog").open'):
+        run('click','#chat-activity-open')
+        run('wait','--fn','document.getElementById("task-activity-dialog").open')
     run('click','[data-task-feedback]')
     run('wait','--fn','document.querySelector("dialog[aria-labelledby=feedback-title]").open')
     check('feedback form does not prefill conversation text',js('document.querySelector("dialog[aria-labelledby=feedback-title] [name=note]").value===""&&document.querySelector("dialog[aria-labelledby=feedback-title] [name=query]").value===""'))
@@ -181,6 +184,9 @@ try:
     check('feedback dialog fits mobile width',js('document.documentElement.scrollWidth<=innerWidth+1'))
     run('screenshot',str(OUT/'feedback-mobile.png'));run('press','Escape')
     check('feedback dialog restores keyboard focus',js('document.activeElement.hasAttribute("data-task-feedback")'))
+    if js('document.getElementById("task-activity-dialog").open'):
+        run('press','Escape')
+        run('wait','--fn','!document.getElementById("task-activity-dialog").open')
     run('set','viewport','1440','960')
     run('click','[data-view="settings"]');run('click','[data-sblock="api"]')
     run('wait','--fn','document.querySelector("[name=ai_max_requests]").value==="80"')

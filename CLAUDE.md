@@ -23,6 +23,7 @@
 - 向量索引由 NumPy/文件存储维护；任务、团队、用量等有各自的 SQLite 存储；附件和生成文件仍保存在账号目录。
 - 个人向量必须携带`embedding_space`指纹（服务地址、模型、声明维度，不含密钥），查询、去重和所有写入路径均核对。旧来源未知的索引用关键词回退，再由设置页显式分批补建，不能仅凭相同维度混用。查询向量只在账号内短时缓存，失败不缓存。见`docs/RETRIEVAL_ROUND2.md`。
 - 三层记忆：working 近期对话、episodic 历史摘要、semantic 长期事实。长期事实由 `memory/knowledge.py` 核对用户或附件来源，不能把助手生成内容当成用户事实。
+- 主对话原文另由`conversation_history.py`在账号任务SQLite中归档；摘要只定位，搜索及分段读取可回查原文。仅归档本任务自己的发言，不能把继承的上下文复制为新原话；旧任务缺失的历史不能凭空恢复。备份随Agent任务，语义索引手动分批建立，见`docs/LONG_CONVERSATION_MEMORY.md`。
 - 主对话走 `conversation_agent.py` ReAct 循环；`/api/chat` 保留兼容路径，不能仅修改旧入口就声称已修复主对话。
 - `ToolRegistry` 统一模型工具发现、Schema、权限和分发；`agent_policy.py` 决定自动操作与确认。默认自动工作流并非所有写操作都逐次确认，代码执行、覆盖及敏感操作仍需核对。
 - `llm/transport.py` 统一模型网络请求、预算预留、用量结算和诊断；新增付费模型调用必须接入，不能直接绕过预算发 HTTP。

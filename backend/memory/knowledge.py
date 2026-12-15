@@ -103,6 +103,7 @@ async def remember(task,args):
     async with locks.instance():
         items=await semantic_memory.list_all()
         target=next((it for it in items if (it.metadata.get('auto_semantic') or it.metadata.get('merge_plan')) and
+                     not it.metadata.get('versioned') and not it.metadata.get('preference') and
                      it.metadata.get('topic_key')==topic_key(candidate.topic) and it.category==candidate.category),None)
         conflicts=[it for it in items if it.id in candidate.conflicts_with or
                    (candidate.fact_key and candidate.fact_key in it.metadata.get('fact_keys',[it.metadata.get('fact_key',it.metadata.get('key'))])
@@ -168,6 +169,7 @@ async def propose(item_ids=None,offset=0):
     if item_ids:
         if not set(item_ids)<={it.id for it in items}: raise ValueError('部分记忆已删除，请刷新后再整理')
         items=[it for it in items if it.id in item_ids]
+    items=[it for it in items if not it.metadata.get('versioned') and not it.metadata.get('preference')]
     total=len(items);items=sorted(items,key=lambda it:it.created_at)[offset:offset+120]
     if len(items)<2: return {'id':None,'groups':[],'total':total,'note':'至少需要两条记忆才能分析合并建议'}
     raw=await llm_client.chat([{'role':'system','content':
@@ -208,6 +210,8 @@ async def apply_plan(identity,group_ids):
         if not chosen: return {'merged':[],'note':'所选建议已经处理或没有勾选'}
         current=await semantic_memory.list_all();by_id={it.id:it for it in current}
         for group in chosen:
+            if any(by_id.get(i) and (by_id[i].metadata.get('versioned') or by_id[i].metadata.get('preference')) for i in group['item_ids']):
+                raise ValueError('含有效期版本或受管理偏好的记忆不能批量合并，请分别管理')
             for identity,signature in group['fingerprints'].items():
                 if identity not in by_id or fingerprint(by_id[identity])!=signature:
                     # Crash after atomic memory commit but before plan bookkeeping is idempotent.

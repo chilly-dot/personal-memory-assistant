@@ -90,6 +90,9 @@ async def cleanup_unreferenced_files(attachments: list[Attachment]) -> None:
         return
     used = {a.file_id for item in todo_store.list("all") for a in item.attachments}
     used.update(a.file_id for item in await semantic_memory.list_all() for a in item.attachments)
+    from .recycle_bin import held_attachments,live_attachment_ids
+    used.update(live_attachment_ids(todo_store.database))
+    used.update(a.file_id for a in held_attachments(todo_store.database))
     for attachment in attachments:
         if attachment.file_id in used:
             continue
@@ -97,5 +100,7 @@ async def cleanup_unreferenced_files(attachments: list[Attachment]) -> None:
         if path is not None:
             try:
                 path.unlink()
+                from .api.attachments import ATTACH_DIR
+                (ATTACH_DIR / '.names' / (attachment.file_id + '.json')).unlink(missing_ok=True)
             except OSError as exc:
                 log.warning("unreferenced attachment cleanup failed: %s", exc)

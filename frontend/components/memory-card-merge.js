@@ -8,13 +8,13 @@ export function initCardMerge({ getItems, enabled, refresh }) {
 
   const item = id => getItems().find(value => value.id === id);
   const card = id => [...body.querySelectorAll('.mem-card')].find(node => node.dataset.id === id);
-  const allowed = id => enabled() && !pending && item(id) && !item(id).metadata?.todo_id;
+  const allowed = id => enabled() && !pending && item(id) && !item(id).metadata?.todo_id && !item(id).metadata?.versioned && !item(id).metadata?.preference;
   const label = value => value?.metadata?.title || value?.text?.slice(0, 30) || '记忆';
   const clearTargets = () => body.querySelectorAll('.merge-target').forEach(node => node.classList.remove('merge-target'));
 
   function sync() {
     notice.hidden = (!enabled() || hintDismissed) && !sourceId && !pending && !feedback;
-    if (sourceId && !item(sourceId)) sourceId = '';
+    if (sourceId && (!item(sourceId) || item(sourceId).metadata?.versioned || item(sourceId).metadata?.preference)) sourceId = '';
     body.querySelectorAll('.mem-card').forEach(node => {
       node.draggable = Boolean(allowed(node.dataset.id));
       node.classList.toggle('merge-source', node.dataset.id === sourceId || node.dataset.id === dragging);

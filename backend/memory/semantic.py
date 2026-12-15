@@ -114,7 +114,7 @@ class SemanticMemory(MemoryBase):
         for k in ("text", "summary", "category", "tags", "event_time", "attachments", "metadata"):
             if k in patch and patch[k] is not None:
                 setattr(it, k, patch[k])
-        it.updated_at = now_ms()
+        it.updated_at = max(now_ms(),original.updated_at+1)
         score_item(it)
         # Category/title/source-only edits leave the embedded text unchanged.
         vec, dim, space = await self._embed_current(it.text) if it.text != original.text else ([], 0, '')

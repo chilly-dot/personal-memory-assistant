@@ -6,12 +6,18 @@
 
 import { esc, toast, fmtSize, fileIcon, categoryOptions, loadCategories, CATEGORIES } from './ui.js';
 import { MAX_ATTACHED_FILES, chooseAttachmentReplacement, uploadAttachment, uploadProgressHTML } from './file-upload.js?v=pm13';
+import {mountEditorDrafts} from './editor-draft-ui.js';
+import {changedFields} from './editor-drafts.js';
 
 let editingId = null;         // null = 新建
 let attachments = [];         // Attachment 元数据数组（随表单提交）
 let uploading = 0;
 let uploadController = null;
 let uploadProgress = null;
+let saving=false,draftController=null,editingUpdatedAt=null,basePayload=null;
+function rawFields(){return {category:document.getElementById('ef-category').value,title:document.getElementById('ef-title').value,text:document.getElementById('ef-text').value,event_time:document.getElementById('ef-event-time').value,tags:document.getElementById('ef-tags').value,attachments:[...attachments]};}
+function applyFields(v){for(const key of ['category','title','text','event_time','tags'])document.getElementById('ef-'+key.replace('_','-')).value=v[key]|| (key==='category'?'other':'');attachments=[...(v.attachments||[])];renderAttachments();}
+function payloadFields(){const v=rawFields();return {...v,title:v.title.trim(),text:v.text.trim(),event_time:v.event_time.trim(),tags:v.tags.split(/[,，]/).map(x=>x.trim()).filter(Boolean)};}
 
 // 供其他组件（记忆库「＋添加记忆」/ 卡片编辑 / 详情抽屉编辑）跨模块调用
 window.openEntryForm = (item = null) => openForm(item);
@@ -19,6 +25,13 @@ window.openEntryForm = (item = null) => openForm(item);
 export function initEntryForm() {
   const wrap = document.getElementById('entry-modal');
   if (!wrap) return;
+  draftController=mountEditorDrafts({kind:'memory',form:document.getElementById('entry-form'),active:()=>!wrap.hidden,busy:()=>saving||uploading>0,
+    read:()=>{const fields=rawFields();return fields.title||fields.text||fields.event_time||fields.tags||fields.attachments.length?{label:fields.title||fields.text.slice(0,60)||'未命名记忆',editingId,updatedAt:editingUpdatedAt,base:basePayload,fields}:null;},
+    apply:async value=>{
+      editingId=value.editingId||null;editingUpdatedAt=value.updatedAt;basePayload=value.base;
+      applyFields(value.fields);document.getElementById('entry-modal-title').textContent=editingId?'编辑记忆 · 已恢复草稿':'添加记忆 · 已恢复草稿';
+      window.pmMarkDirty?.(document.getElementById('entry-form'));
+    }});
 
   // 类别下拉
   const sel = document.getElementById('ef-category');
@@ -30,7 +43,7 @@ export function initEntryForm() {
   document.getElementById('entry-cancel')?.addEventListener('click', closeForm);
   wrap.addEventListener('click', (e) => { if (e.target === wrap) closeForm(); });
   window.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && !wrap.hidden) closeForm();
+    if (e.key === 'Escape' && !wrap.hidden && !document.querySelector('dialog[open]')) closeForm();
   });
 
   document.getElementById('ef-file')?.addEventListener('change', async (e) => {
@@ -58,10 +71,13 @@ export function initEntryForm() {
 
 /** 打开表单。item 为空 = 新建；传入条目 = 编辑。 */
 export async function openForm(item = null) {
+  if(saving||uploading){toast('请先等待当前保存或上传完成','warn');return;}
   try { await loadCategories(); } catch (e) { toast(e.message, 'err'); return; }
   const wrap = document.getElementById('entry-modal');
   if (!wrap) return;
+  draftController?.beforeChange();
   editingId = item ? item.id : null;
+  editingUpdatedAt=item?.updated_at??null;
   attachments = item ? [...(item.attachments || [])] : [];
 
   document.getElementById('entry-modal-title').textContent = item ? '✏️ 编辑记忆' : '✍️ 添加记忆';
@@ -70,6 +86,7 @@ export async function openForm(item = null) {
   document.getElementById('ef-text').value = item?.text || '';
   document.getElementById('ef-event-time').value = item?.event_time || '';
   document.getElementById('ef-tags').value = (item?.tags || []).join(', ');
+  basePayload=item?payloadFields():null;
 
   renderAttachments();
   wrap.hidden = false;
@@ -78,8 +95,10 @@ export async function openForm(item = null) {
 }
 
 function closeForm() {
+  if(saving){toast('正在保存，请稍后关闭','warn');return;}
   if (uploading) { toast('请先完成或取消当前上传', 'warn'); return; }
   const wrap = document.getElementById('entry-modal');
+  draftController?.flush();
   if (wrap) wrap.hidden = true;
   editingId = null;
   attachments = [];
@@ -107,6 +126,7 @@ async function uploadOne(file) {
     });
     if (replaceIndex === null) attachments.push(saved);
     else attachments.splice(replaceIndex, 1, saved);
+    draftController?.touch();
     window.pmMarkDirty?.(document.getElementById('entry-form'));
     toast(`附件已上传：${file.name}`, 'ok');
   } catch (err) {
@@ -125,6 +145,7 @@ async function uploadOne(file) {
 function removeAttachment(att) {
   window.pmMarkDirty?.(document.getElementById('entry-form'));
   attachments = attachments.filter(a => a.file_id !== att.file_id);
+  draftController?.touch();
   // 同一文件可能同时被待办和记忆引用，移除表单引用时保留实体文件。
   renderAttachments();
 }
@@ -157,20 +178,16 @@ function renderAttachments() {
 
 async function submit(e) {
   e.preventDefault();
+  if(saving)return;
   const text = document.getElementById('ef-text').value.trim();
   if (!text) { toast('内容不能为空', 'err'); return; }
   if (uploading > 0) { toast('附件还在上传中，稍等一下', 'warn'); return; }
+  if(editingId&&(!Number.isSafeInteger(editingUpdatedAt)||editingUpdatedAt<1)){toast('草稿缺少版本信息，请重新打开最新记忆后核对再保存','err');return;}
 
-  const payload = {
-    category: document.getElementById('ef-category').value,
-    title: document.getElementById('ef-title').value.trim(),
-    text,
-    event_time: document.getElementById('ef-event-time').value.trim(),
-    tags: document.getElementById('ef-tags').value.split(/[,，]/).map(t => t.trim()).filter(Boolean),
-    attachments,
-  };
+  const payload=payloadFields();
 
   const btn = document.getElementById('entry-save');
+  draftController?.flush();saving=true;document.getElementById('entry-form').inert=true;
   btn.disabled = true;
   btn.textContent = editingId ? '保存中…' : '存入记忆库…';
   try {
@@ -178,10 +195,11 @@ async function submit(e) {
     const r = await fetch(url, {
       method: editingId ? 'PUT' : 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(payload),
+      body: JSON.stringify(editingId?{...changedFields(basePayload,payload),expected_updated_at:editingUpdatedAt}:payload),
     });
     if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail || 'HTTP ' + r.status);
     window.pmMarkClean?.(document.getElementById('entry-form'));
+    draftController?.saved();saving=false;
     toast(editingId ? '记忆已更新' : '已存入记忆库 ✅', 'ok');
     closeForm();
     window.refreshLibrary?.();
@@ -189,6 +207,7 @@ async function submit(e) {
     console.error('[entry save]', err);
     toast('保存失败：' + err.message, 'err');
   } finally {
+    saving=false;document.getElementById('entry-form').inert=false;
     btn.disabled = false;
     btn.textContent = editingId ? '保存到记忆库' : '保存到记忆库';
   }

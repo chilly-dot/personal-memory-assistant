@@ -7,6 +7,7 @@
 
 import { TYPE_META, CATEGORY_META, SOURCE_META, esc, fmtFull, fmtRel, fmtSize, fileIcon, toast } from './ui.js';
 import { provenanceHTML, bindProvenance } from './memory-provenance.js?v=memory1';
+import {correctionHTML,bindCorrection} from './memory-correction.js';
 
 let currentItem = null;
 
@@ -138,7 +139,7 @@ function renderDetail(it) {
       <div class="drawer-badges">${badges}</div>
     </header>
     <div class="drawer-body">
-      ${titleSec}${contentSec}${timeSec}${attachSec}${tagSec}${isArchive?provenanceHTML(it):''}${meterSec}${kvSec}${lifeSec}
+      ${titleSec}${contentSec}${timeSec}${attachSec}${tagSec}${isArchive?correctionHTML(it)+provenanceHTML(it):''}${meterSec}${kvSec}${lifeSec}
     </div>
     <footer class="drawer-foot">
       ${isArchive ? '<button class="d-action" type="button" data-act="edit">✏️ 编辑</button>' : ''}
@@ -166,6 +167,7 @@ function renderThumb(a) {
 
 function bindActions(drawer, it) {
   bindProvenance(drawer,it,openDrawer);
+  bindCorrection(drawer,it,openDrawer);
   drawer.querySelector('[data-act="graph"]')?.addEventListener('click',()=>{closeDrawer();window.openMemoryGraph?.(it.id);});
   requestAnimationFrame(() => {
     const bar = drawer.querySelector('.d-meter i');
@@ -188,13 +190,15 @@ function bindActions(drawer, it) {
   });
 
   drawer.querySelector('[data-act="delete"]')?.addEventListener('click', async () => {
-    if (!confirm('删除这条记忆？此操作不可撤销（附件文件不会被删除）。')) return;
+    if (!confirm('将这条记忆移入回收站？记忆和附件会保留，可从回收站恢复。')) return;
     try {
+      await (await import('./recycle-bin.js')).requireRecycleBin();
       const r = await fetch(`/api/memory/${it.memory_type}/${it.storage_tier}/${it.id}`, { method: 'DELETE' });
       if (!r.ok) throw new Error('HTTP ' + r.status);
+      const removed=await r.json();
       closeDrawer();
       window.refreshLibrary?.();
-      toast('记忆已删除', 'ok');
+      toast('记忆已移入回收站','ok',{duration:10000,label:'恢复',action:()=>import('./recycle-bin.js').then(m=>m.undoDelete(removed.recycle_id))});
     } catch (err) {
       console.error('[drawer delete]', err);
       toast('删除失败：' + err.message, 'err');

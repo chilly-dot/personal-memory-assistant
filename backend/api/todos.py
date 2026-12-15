@@ -9,7 +9,7 @@ from fastapi import APIRouter, HTTPException, Query
 from .attachments import canonicalize_attachments
 from ..memory import semantic_memory
 from ..todo_memory import cleanup_unreferenced_files, sync_todo_memory
-from ..todos import TodoInput, TodoPatch, is_overdue, todo_store
+from ..todos import TodoInput, TodoPatch, TodoConflict, is_overdue, todo_store
 from ..daily_reminders import daily_reminders, ReminderConflict
 from ..todo_alarms import todo_alarms
 from ..todo_intelligence import urgency,enrich
@@ -37,13 +37,30 @@ def todo_stats():
     }
 
 
+class ManualTodoInput(TodoInput):
+    request_id: str | None = Field(default=None,pattern=r'^[a-f0-9]{32}$')
+
+
+@router.get('/todos/save-capabilities')
+def save_capabilities():
+    return {'manual_create_receipts':1,'todo_edit_revision':1,'recycle_bin':1}
+
+
+@router.get('/todos/item/{item_id}')
+def read_todo(item_id:str):
+    item=todo_store.get(item_id)
+    if item is None:raise HTTPException(404,'待办不存在')
+    return item.model_dump(mode='json')
+
+
 @router.post("/todos", status_code=201)
-def create_todo(data: TodoInput):
+def create_todo(data: ManualTodoInput):
     try:
-        data.attachments = canonicalize_attachments(data.attachments)
+        from ..todo_requests import create_once
+        value=TodoInput.model_validate(data.model_dump(exclude={'request_id'},exclude_unset=True))
+        return create_once(todo_store,value,getattr(data,'request_id',None),canonicalize_attachments)
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
-    return todo_store.create(data).model_dump()
 
 
 @router.patch("/todos/{item_id}")
@@ -59,6 +76,8 @@ async def apply_todo_update(item_id,patch,*,origin):
         if "attachments" in patch.model_fields_set:
             patch.attachments = canonicalize_attachments(patch.attachments or [])
         item = todo_store.update(item_id, patch,origin=origin)
+    except TodoConflict as exc:
+        raise HTTPException(409,{'message':str(exc),'current':exc.current}) from exc
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
     if not item:
@@ -86,19 +105,8 @@ def complete_todo(item_id: str):
 
 @router.delete("/todos/{item_id}")
 async def delete_todo(item_id: str):
-    item = todo_store.get(item_id)
-    if item is None:
-        raise HTTPException(404, "待办不存在")
-    related_attachments = list(item.attachments)
-    if item.memory_id:
-        memory = next((m for m in await semantic_memory.list_all() if m.id == item.memory_id), None)
-        if memory:
-            related_attachments.extend(memory.attachments)
-        await semantic_memory.delete(item.memory_id)
-    if not todo_store.delete(item_id):
-        raise HTTPException(404, "待办不存在")
-    await cleanup_unreferenced_files(related_attachments)
-    return {"deleted": True}
+    from ..recycle_bin import move_todo
+    return await move_todo(item_id,store=todo_store,memory=semantic_memory)
 
 
 @router.get("/todos/reminders")

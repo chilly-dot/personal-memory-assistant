@@ -1,7 +1,12 @@
 import { esc, toast } from './ui.js';
 import { fileResults } from './file-results.js';
-import { completionLabel, deliveryAcceptance,taskChecklist,executionHint,taskOutcome } from './delivery-acceptance.js';
+import { completionLabel, deliveryAcceptance,taskChecklist,executionHint } from './delivery-acceptance.js';
+import {initTaskActivity} from './task-activity.js';
+import {createStreamedReply,readTaskStream} from './streamed-reply.js';
+import {createAgentStartIntent} from './agent-start-intent.js';
+import {preferenceUseHTML,openPreferences} from './preferences.js';
 import { citationSources, initCitationSources } from './citation-sources.js';
+import {initConversationHistory} from './conversation-history.js';
 import {feedbackButton,initFeedback} from './agent-feedback.js';
 import { roleReview, roleSelection } from './resume-role-review.js';
 import {parseTimePoints,formatTimePoints} from './todo-alarms.js';
@@ -18,17 +23,33 @@ Object.assign(labels,{get_diet_summary:'查询饮食记录',search_diet_foods:'�
 const phases={planning:'规划下一步',acting:'执行工具',observing:'观察结果',waiting_approval:'等待确认',waiting_input:'等待补充',completed:'已完成'};
 labels.plan_task='整理任务清单';
 labels.remember_fact='自主保存长期记忆';
+labels.list_goals='查询个人目标';labels.read_goal='核对目标进展与依据';
+labels.search_conversation_history='检索历史原话';labels.read_conversation_message='核对完整历史消息';
 let selected=null,timer=null,ready=false,skill='',skills=[],sequence=0,busy=false,renderedStatus='';
 let canEditTodos=false,pendingTodo=null;
 const liveTasks=new Set(),replies=new Set(),expandedProcesses=new Set();
 const processDetails=new Map();
 let renderedTask=null;
 let appendReply=null;
+let updateActivity=()=>{};
+let startIntent=null,startRecovery=null,canStartReceipts=false;
+function renderStartRecovery(){try{startRecovery.hidden=!startIntent?.read();}catch(error){startRecovery.hidden=false;toast(error.message,'err');}}
+const streamedReplies=new Map(),streams=new Map();
+const taskRuns=new Map();
+function streamView(id){if(!streamedReplies.has(id))streamedReplies.set(id,createStreamedReply(appendReply,{taskId:id,runId:taskRuns.get(id)||''}));return streamedReplies.get(id);}
+function rememberActive(task){try{window.pmStorage?.setItem('active-conversation-task-v1',JSON.stringify({id:task.id,runId:task.stream_run_id||''}));return true;}catch{return false;}}
+function connectStream(task){
+ if(streams.has(task.id)||task.status!=='running'||!liveTasks.has(task.id))return;
+ const controller=new AbortController();streams.set(task.id,controller);
+ readTaskStream(task.id,controller.signal,value=>{if(selected===task.id&&streams.get(task.id)===controller){streamView(task.id)({...value,final:Boolean(value.final)});if(value.final)void detail().catch(showUpdateError);}})
+ .catch(error=>{if(error.name!=='AbortError'&&streamedReplies.has(task.id))streamView(task.id)({error:true});})
+ .finally(()=>{if(streams.get(task.id)===controller)streams.delete(task.id);});
+}
 const upgrade='当前后台尚未加载 ReAct 功能，请重启后台并刷新，再检查设置中的模型是否支持工具调用。';
 
 async function api(path,body){
  const r=await fetch('/api/conversation-agent'+path,body===undefined?{}:{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
- const j=await r.json();if(!r.ok)throw new Error(r.status===404&&j.detail==='Not Found'?upgrade:typeof j.detail==='string'?j.detail:'请求失败，请检查输入');return j;
+ const j=await r.json();if(!r.ok){const error=new Error(r.status===404&&j.detail==='Not Found'?upgrade:typeof j.detail==='string'?j.detail:'请求失败，请检查输入');error.status=r.status;throw error;}return j;
 }
 
 function links(result){
@@ -134,8 +155,9 @@ function showUpdateError(error){
 
 function render(task){
  const box=$('chat-agent-task'),pending=task.status==='waiting_approval'?task.pending:null;
- const sameTask=renderedTask?.id===task.id, scroller=box.closest('.chat-main');
+ const sameTask=renderedTask?.id===task.id, scroller=box.closest('.task-activity-content');
  const scrollTop=sameTask&&expandedProcesses.has(task.id)?scroller?.scrollTop:null;
+ const preferenceOpen=sameTask&&box.querySelector('.preference-use')?.open;
  const focused=document.activeElement;
  const focusKey=box.contains(focused)?focused.closest('[data-process-key]')?.dataset.processKey:null;
  const focusToggle=box.contains(focused)&&focused.hasAttribute('data-agent-process');
@@ -146,16 +168,19 @@ function render(task){
  rememberProcessDetails();
  renderedTask=task;
  box.hidden=false;
+ updateActivity(task);
  setAssistantActivity(box,taskIsProducing(task));
  box.innerHTML=`<div class="agent-section-heading agent-process-heading"><strong>智能助手 · ${esc(completionLabel(task,states[task.status]||task.status))}</strong><div class="agent-actions">${['running','waiting_approval','waiting_input'].includes(task.status)?'<button type="button" class="sb-btn" data-agent-action="cancel">停止执行</button>':''}${feedbackButton(task)}<button type="button" class="sb-btn" data-agent-process="${esc(task.id)}" aria-expanded="${processExpanded}" aria-controls="chat-agent-process">${processExpanded?'收起过程':'展开过程'}</button></div></div>
  <p class="agent-caption agent-compact-progress" role="status">${esc(compactProgress(task))}</p>
  <div id="chat-agent-process" role="region" aria-label="详细执行过程" ${processExpanded?'':'hidden'}>${processExpanded?processHTML(task):''}</div>
- ${taskOutcome(task)}${fileResults(task)}
+ ${fileResults(task)}
+ ${task.reasoning&&!liveTasks.has(task.id)?`<details class="reply-thinking"><summary>思考过程</summary><div class="reply-reasoning">${esc(task.reasoning)}</div></details>`:''}
  ${task.error?`<p class="agent-notice" role="alert">${esc(task.error)}</p>`:''}
  ${task.reply&&!replies.has(task.id)?`<div class="agent-reply">${mdToHtml(task.reply)}</div>`:!replies.has(task.id)?`<div class="agent-reply agent-output-pending" role="status">${esc(outputPlaceholder(task))}</div>`:''}
  ${Object.values(task.web_sources||{}).length?`<section class="agent-sources"><strong>网络来源</strong><ul>${Object.values(task.web_sources).filter(s=>/^https?:\/\//i.test(s.url)).map(s=>`<li><a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.title)}</a> <small>${s.page_fetched?'已读取正文':'搜索摘要'}</small></li>`).join('')}</ul></section>`:''}
  ${task.observations.filter(o=>o.tool==='search_knowledge'&&o.result?.items?.length).map(o=>`<details class="agent-sources"><summary>个人知识来源 · ${o.result.items.length} 项</summary>${o.result.items.map(s=>`<p>${esc(s.source_label)}：${esc(s.title||s.text?.slice(0,80)||s.id)}</p>`).join('')}</details>`).join('')}
  ${deliveryAcceptance(task)}
+ ${preferenceUseHTML(task)}
  ${executionHint(task)}
  ${taskChecklist(task)}
  ${(task.evidence_conflicts||[]).length?`<section class="agent-notice"><strong>资料存在不同说法，请核对适用版本</strong>${task.evidence_conflicts.map(c=>`<p>${esc(c.entity)} · ${esc(c.field)}</p><ul>${c.sources.map(s=>`<li>${esc(s.filename)}：${esc(s.value)}</li>`).join('')}</ul>`).join('')}</section>`:''}
@@ -174,11 +199,13 @@ function render(task){
 
  <div class="agent-actions"><button class="sb-btn primary" data-agent-action="approve">确认并执行</button><button class="sb-btn" data-agent-action="reject">拒绝本次操作</button></div></section>`:''}
  ${resumable?`<form id="chat-agent-answer"><label>${task.question?esc(task.question):'补充要求或检查记录后继续'}<textarea name="answer" rows="3" maxlength="16000" ${task.status==='waiting_input'?'required':''}></textarea></label><button class="sb-btn" type="submit">继续任务</button></form>`:''}`;
- if(!sameTask)requestAnimationFrame(()=>{if(renderedTask?.id===task.id)box.scrollIntoView({block:'start',behavior:'instant'});});
+ if(!sameTask&&scroller)scroller.scrollTop=0;
  if(pending?.category_proposal)requestAnimationFrame(()=>box.querySelector('.agent-category-approval')?.scrollIntoView({block:'nearest',behavior:'instant'}));
  void linkMaterialTables(box);
  box.querySelectorAll('button').forEach(b=>b.disabled=busy);
  box.querySelectorAll('[data-memory-graph]').forEach(b=>b.onclick=()=>window.openMemoryGraph?.(b.dataset.memoryGraph));
+ box.querySelector('[data-open-preferences]')?.addEventListener('click',openPreferences);
+ if(preferenceOpen&&box.querySelector('.preference-use'))box.querySelector('.preference-use').open=true;
  $('chat-agent-answer')?.addEventListener('submit',e=>{e.preventDefault();action('continue',Object.fromEntries(new FormData(e.currentTarget)));});
  if(sameTask){
   if(focusToggle)box.querySelector('[data-agent-process]')?.focus({preventScroll:true});
@@ -201,19 +228,26 @@ async function detail(force=false){
  try{task=await api('/tasks/'+encodeURIComponent(id));}
  catch(error){if(id!==selected||ticket!==sequence)return;throw error;}
  if(id!==selected||ticket!==sequence)return;
+ const runId=task.stream_run_id||'';
+ if(taskRuns.has(id)&&taskRuns.get(id)!==runId){streams.get(id)?.abort();streams.delete(id);streamedReplies.delete(id);replies.delete(id);}
+ taskRuns.set(id,runId);
+ if(liveTasks.has(id))rememberActive(task);
+ connectStream(task);
  $('chat-agent-update-error')?.remove();
  if(renderedTask?.id===task.id)renderedTask=task;
  if(task.status==='completed'&&task.reply&&liveTasks.has(id)&&!replies.has(id)){
-  replies.add(id);appendReply?.('assistant',task.reply);
+  replies.add(id);streamView(id)({answer:task.reply,reasoning:task.reasoning||'',status:task.status,final:true});streams.get(id)?.abort();
   window.dispatchEvent(new Event('todo-changed'));
   window.dispatchEvent(new CustomEvent('memory-consolidated',{detail:{}}));
  }
+ if(task.status!=='running'&&streamedReplies.has(id)&&!replies.has(id))streamView(id)({answer:task.reply||'',reasoning:task.reasoning||'',status:task.status,final:true});
  if(force||task.status!==renderedStatus||!$('chat-agent-answer')&&!$('chat-agent-draft')&&!$('chat-agent-task').querySelector('.agent-answer [data-todo-field], [data-role-review]')||task.status==='running')render(task);
  if(task.status==='running')timer=setTimeout(()=>detail().catch(showUpdateError),1400);else await history();
 }
 
 async function action(name,payload={}){
  if(busy||!selected)return;
+ if(name==='continue'){liveTasks.add(selected);replies.delete(selected);streamedReplies.delete(selected);streams.get(selected)?.abort();streams.delete(selected);}
  busy=true;$('chat-agent-task').querySelectorAll('button').forEach(b=>b.disabled=true);
  try{
   if(name==='approve'||name==='reject'){
@@ -261,10 +295,27 @@ function picker(input){
  box.innerHTML=filtered.map(s=>`<button type="button" data-skill="${esc(s.name)}" ${s.enabled?'':'disabled'}><strong>/${esc(s.name)}</strong><span>${esc(s.description)}${s.enabled?'':' · 已停用'}</span></button>`).join('')||'<p>还没有匹配的 Skill，请在「Skill 管理」中创建或导入。</p>';
 }
 
-export function initConversationAgent({input,button,appendMsg}){
+export function initConversationAgent({input,button,appendMsg,historyReady=Promise.resolve()}){
+ updateActivity=initTaskActivity();
+ startIntent=createAgentStartIntent(window.pmStorage);
+ startRecovery=document.createElement('span');startRecovery.className='agent-start-recovery';startRecovery.hidden=true;
+ startRecovery.innerHTML='<button class="sb-btn" type="button" data-start-check>核对上次启动</button><button class="sb-btn" type="button" data-start-forget>移除提示</button>';
+ $('chat-agent-history').after(startRecovery);
+ startRecovery.querySelector('[data-start-check]').onclick=async event=>{
+  const b=event.currentTarget;if(b.disabled)return;b.disabled=true;
+  try{const pending=startIntent.read();if(!pending)return;
+   let task;
+   try{task=await api('/requests/'+encodeURIComponent(pending.id));}
+   catch(error){if(error.status!==404)throw error;if(!window.confirm('尚未查到原任务。是否用原标识重试原内容？不会提交当前输入框中修改后的内容。'))return;task=await api('/tasks',{...pending.payload,request_id:pending.id});}
+   liveTasks.add(task.id);selected=task.id;if(!startIntent.confirm(()=>rememberActive(task)))toast('任务已找到，但本机恢复标识未写入，请保留核对提示','warn');renderStartRecovery();await detail(true);await history();toast('已核对原任务，没有另建任务','ok');
+  }catch(error){toast('启动结果待核对：'+error.message,'err');}finally{b.disabled=false;}
+ };
+ startRecovery.querySelector('[data-start-forget]').onclick=()=>{if(window.confirm('请先核对任务列表。移除此提示不会停止或删除任何任务，也不会重试原请求，确定移除吗？')){startIntent.clear();renderStartRecovery();}};
+ renderStartRecovery();
  window.addEventListener('pm-open-task',async event=>{if(!event.detail?.id)return;selected=event.detail.id;try{await detail(true);}catch(error){toast(error.message,'err');}});
  appendReply=appendMsg;
  initCitationSources($('chat-agent-task'));
+ initConversationHistory($('chat-agent-tools'));
  initFeedback($('chat-agent-task'));
  const toggle=$('chat-agent-mode');
  const hint=()=>{$('chat-mode-hint').textContent=ready?'自动执行 · 联网搜索 · 查找知识 · 文档处理':'正在检查智能助手能力';};
@@ -275,16 +326,24 @@ export function initConversationAgent({input,button,appendMsg}){
    const previous=canEditTodos,capabilities=await api('/capabilities');
    if(capabilities.strategy!=='react'||!capabilities.automatic_workflow)throw new Error(upgrade);
    canEditTodos=Boolean(capabilities.version>=2&&capabilities.tools?.includes('create_todos'));
+   canStartReceipts=capabilities.start_receipts===1;
    capabilityChanged=previous!==canEditTodos;
    $('chat-tools-upgrade').hidden=canEditTodos&&capabilities.tools?.includes('query_ai_news');
    ready=true;toggle.disabled=true;toggle.checked=true;$('chat-agent-unavailable').hidden=true;
-   await loadSkills();const tasks=await history();if(!selected&&tasks.length)selected=tasks[0].id;
+   await loadSkills();const tasks=await history();
+   await historyReady;
+   if(!selected){
+    let saved;try{saved=JSON.parse(window.pmStorage?.getItem('active-conversation-task-v1')||'null');}catch{}
+    const restore=tasks.find(t=>t.id===saved?.id)||tasks.find(t=>t.status==='running');
+    if(restore){selected=restore.id;liveTasks.add(restore.id);}else if(tasks.length)selected=tasks[0].id;
+   }
   }catch(e){
    ready=false;toggle.checked=false;toggle.disabled=true;$('chat-agent-unavailable').hidden=false;$('chat-agent-unavailable').textContent=upgrade;
    hint();return;
   }
   // Valid capabilities stay valid when only the current progress request fails.
   // Keep the task and its explicit retry instead of reporting a missing backend.
+  $('chat-agent-history').value=selected||'';
   try{await detail(capabilityChanged);}catch(error){showUpdateError(error);}
   hint();
  }
@@ -307,7 +366,7 @@ export function initConversationAgent({input,button,appendMsg}){
   skill=b.dataset.skill;toggle.checked=true;hint();$('chat-skill-selected').textContent='/'+skill;input.value='';$('chat-skill-picker').hidden=true;input.focus();
  });
  $('chat-skill-clear').addEventListener('click',()=>{skill='';$('chat-skill-selected').textContent='未选择 Skill';});
- $('chat-agent-history').addEventListener('change',e=>{selected=e.target.value;if(!selected){clearTimeout(timer);sequence++;$('chat-agent-task').hidden=true;return;}detail(true).catch(e=>toast(e.message,'err'));});
+ $('chat-agent-history').addEventListener('change',e=>{selected=e.target.value;if(!selected){clearTimeout(timer);sequence++;$('chat-agent-task').hidden=true;updateActivity(null);return;}detail(true).catch(e=>toast(e.message,'err'));});
  $('chat-agent-refresh').addEventListener('click',initialize);
  $('chat-agent-tools').addEventListener('click',()=>showTools().catch(e=>toast(e.message,'err')));
  $('chat-tool-close').addEventListener('click',()=>$('chat-tool-dialog').close());
@@ -333,24 +392,29 @@ export function initConversationAgent({input,button,appendMsg}){
   enabled:()=>true,
   async reset(){
    if(ready){const rows=await api('/tasks');if(rows.tasks.some(t=>t.status==='running')){toast('助手仍在执行，请等待完成后再开始新对话','warn');return false;}}
-   clearTimeout(timer);sequence++;selected=null;skill='';$('chat-agent-task').hidden=true;$('chat-agent-history').value='';$('chat-skill-picker').hidden=true;$('chat-skill-selected').textContent='未选择 Skill';return true;
+   clearTimeout(timer);sequence++;streams.forEach(c=>c.abort());streams.clear();try{window.pmStorage?.removeItem('active-conversation-task-v1');}catch{}selected=null;skill='';$('chat-agent-task').hidden=true;updateActivity(null);$('chat-agent-history').value='';$('chat-skill-picker').hidden=true;$('chat-skill-selected').textContent='未选择 Skill';return true;
   },
   async send(text,attachments){
    if(busy)return false;
    if(!ready){toast('ReAct 后台尚未就绪，请点击「检查后台」；模型需在设置中支持工具调用','warn');return false;}
    busy=true;button.disabled=input.disabled=true;
-   appendMsg('user',text,false,attachments);
    try{
     const current=selected?await api('/tasks/'+encodeURIComponent(selected)):null;
     let task;
     if(current&&['waiting_input','failed','paused','interrupted'].includes(current.status)&&!attachments.length&&(current.input.team_space||'')===(window.pmTeamSpace||'')){
+     appendMsg('user',text,false,attachments);
      task=await api(`/tasks/${encodeURIComponent(selected)}/continue`,{answer:text});
     }else{
      if(current&&['running','waiting_approval'].includes(current.status))throw new Error(current.status==='waiting_approval'?'请先确认或拒绝当前操作':'当前任务仍在执行');
-     task=await api('/tasks',{text,attachments,skill,permission:'automatic',team_space:window.pmTeamSpace||''});
+     if(!canStartReceipts)throw Error('当前后台尚未支持启动恢复，请重启新版后台后再发送');
+     const payload={text,attachments,skill,permission:'automatic',team_space:window.pmTeamSpace||''};
+     const pending=startIntent.prepare(payload);renderStartRecovery();
+     if(!document.querySelector(`[data-start-id="${CSS.escape(pending.id)}"]`)){const node=appendMsg('user',text,false,attachments);node.dataset.startId=pending.id;}
+     task=await api('/tasks',{...payload,request_id:pending.id});
+     if(!startIntent.confirm(()=>rememberActive(task)))toast('任务已启动，但本机恢复标识未写入，请保留核对提示','warn');renderStartRecovery();
     }
-    liveTasks.add(task.id);selected=task.id;await detail(true);await history();return true;
-   }catch(e){appendMsg('assistant','任务未能启动：'+e.message);return false;}
+    liveTasks.add(task.id);replies.delete(task.id);streamedReplies.delete(task.id);streams.get(task.id)?.abort();streams.delete(task.id);selected=task.id;await detail(true);await history();return true;
+   }catch(e){renderStartRecovery();appendMsg('assistant','启动结果待核对：'+e.message);return false;}
    finally{busy=false;button.disabled=input.disabled=false;$('chat-agent-task').querySelectorAll('button').forEach(b=>b.disabled=false);}
   },
  };

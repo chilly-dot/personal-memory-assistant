@@ -7,8 +7,12 @@ import { toast } from './ui.js';
 import { normalizeImageConfig } from './image-config.js?v=pm33';
 import { loadStartupSetting } from './desktop.js?v=desktop1';
 import { initRetrievalControls } from './retrieval-controls.js';
+import {initEmbeddingSettings} from './embedding-settings.js';
+import { initDevices } from './devices.js?v=devices1';
+import {initPreferences} from './preferences.js';
 
 let refreshRetrieval = async () => {};
+let refreshEmbedding = async () => {};
 
 function prepareImageFields(form) {
   const prepared = normalizeImageConfig({ base_url: form.image_base_url.value,
@@ -18,6 +22,12 @@ function prepareImageFields(form) {
 }
 
 export function initSettings() {
+  initPreferences();
+  const build=document.createElement('p');build.id='settings-build-info';build.className='modal-foot';build.setAttribute('role','status');build.textContent='正在读取运行版本…';
+  document.querySelector('.settings-block[data-block="api"] .settings-body-pad')?.prepend(build);
+  fetch('/api/system/info').then(r=>{if(!r.ok)throw Error();return r.json();}).then(info=>{const b=info.build;build.textContent=b?`${b.channel==='development'?'源码开发版':'安装版'} · ${b.id} · 启动于 ${new Date(b.started_at).toLocaleString('zh-CN')}`:`当前版本 ${info.version}，后台未提供构建标识`;}).catch(()=>{build.textContent='无法读取运行版本，请重试连接后台。';});
+  refreshEmbedding=initEmbeddingSettings();
+  initDevices();
   refreshRetrieval = initRetrievalControls();
   const diagnosticsPanel=document.getElementById('diagnostics-summary')?.parentElement;
   if (diagnosticsPanel) {
@@ -165,6 +175,7 @@ export function initSettings() {
         model:    f?.embed_model?.value?.trim() || null,
         dimension: Number(f?.embed_dim?.value) || null,
       };
+      if(body.provider==='local-e5')for(const key of ['base_url','api_key','model','dimension'])delete body[key];
       const r = await fetch('/api/settings/test_embed', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
@@ -174,7 +185,7 @@ export function initSettings() {
       if (j.ok && j.mock) toast('⚠️ ' + (j.note || '未配置 embedding'), 'warn');
       else toast(j.ok ? '✅ ' + (j.note || 'Embedding 联通正常') : '❌ ' + (j.detail || r.status), j.ok ? 'ok' : 'err');
     } catch (err) { toast('❌ ' + err.message, 'err'); }
-    finally { btn.disabled = false; btn.textContent = '测试联通'; }
+    finally { btn.disabled = false; btn.textContent = document.getElementById('settings-form').embed_provider.value==='local-e5'?'测试本地模型':'测试远程接口'; }
   });
 
   document.getElementById('test_image_gen')?.addEventListener('click', async (e) => {
@@ -222,10 +233,11 @@ export function initSettings() {
 
   // ---- 危险操作 ----
   document.getElementById('sb-quick-clear')?.addEventListener('click', async () => {
-    if (!confirm('⚠️ 这会清空所有记忆（档案 / 摘要 / 工作记忆）与向量索引，确认？')) return;
+    if (!confirm('将所有记忆（档案 / 摘要 / 工作记忆）移入回收站并清理派生向量索引？原文及附件可从回收站恢复。')) return;
     try {
+      await (await import('./recycle-bin.js')).requireRecycleBin();
       const r = await fetch('/api/memory/reset', { method: 'POST' });
-      if (r.ok) { toast('已清空全部记忆', 'ok'); close(); window.refreshLibrary?.(); }
+      if (r.ok) { toast('原记忆已移入回收站，可恢复', 'ok'); window.refreshLibrary?.(); }
       else toast('清空失败 · HTTP ' + r.status, 'err');
     } catch (err) { toast('清空失败：' + err.message, 'err'); }
   });
@@ -279,6 +291,7 @@ async function refresh() {
     f.vision_reuse.checked=!!v.use_llm_credentials; f.vision_api_key.value='';
     f.vision_api_key.placeholder=v.api_key ? `已保存 ${v.api_key} · 留空=保持不变` : '填入 api_key（留空=保持不变）';
     window.pmMarkClean?.(f);
+    await refreshEmbedding();
     await refreshRetrieval();
   } catch (e) { console.warn('[settings refresh]', e); }
 }

@@ -16,7 +16,8 @@ concurrency:
 jobs:
   quality:
     runs-on: windows-2025
-    timeout-minutes: 45
+    # Full local-model corpus checks plus Windows packaging can exceed 45 min.
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -69,7 +70,7 @@ jobs:
           $inno = @("${env:ProgramFiles}\Inno Setup 6\ISCC.exe", "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe") | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
           $poppler = Get-ChildItem "$env:ChocolateyInstall/lib/poppler" -Filter pdftoppm.exe -Recurse | Select-Object -First 1
           if (-not $inno -or -not $poppler) { throw 'Release tool paths could not be resolved' }
-          ./packaging/build.ps1 -Python (Get-Command python).Source -InnoCompiler $inno -LibreOffice "${env:ProgramFiles}\LibreOffice" -Poppler $poppler.Directory.Parent.Parent.FullName
+          ./packaging/build.ps1 -Python (Get-Command python).Source -InnoCompiler $inno -LibreOffice "${env:ProgramFiles}\LibreOffice" -Poppler $poppler.Directory.Parent.Parent.FullName -UseExistingQualityGate
       - uses: actions/upload-artifact@v4
         if: always()
         with:

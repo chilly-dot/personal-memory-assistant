@@ -28,14 +28,19 @@ from .api.ppt import router as ppt_router
 from .api.resume import router as resume_router
 from .api.settings import router as settings_router
 from .api.todos import router as todos_router
+from .api.recycle_bin import router as recycle_bin_router
+from .api.mobile import router as mobile_router
 from .api.diet import router as diet_router
 from .api.suggestions import router as suggestions_router
+from .api.goals import router as goals_router
+from .api.routines import router as routines_router
+from .api.conversation_history import router as conversation_history_router
 from .api.job_agent import router as job_agent_router
 from .api.interview_agent import router as interview_agent_router
 from .api.conversation_agent import router as conversation_agent_router
 from .api.skills import router as skills_router
 from .api.career import router as career_router
-from .version import VERSION
+from .version import VERSION,BUILD
 from . import server_mode
 from .api.desktop import router as desktop_router
 
@@ -142,8 +147,13 @@ app.include_router(aihot_router, prefix="/api")
 app.include_router(importer_router, prefix="/api")
 app.include_router(settings_router, prefix="/api")
 app.include_router(todos_router, prefix="/api")
+app.include_router(recycle_bin_router, prefix="/api")
+app.include_router(mobile_router, prefix="/api")
 app.include_router(diet_router, prefix="/api")
 app.include_router(suggestions_router, prefix='/api')
+app.include_router(goals_router, prefix='/api')
+app.include_router(routines_router, prefix='/api')
+app.include_router(conversation_history_router,prefix='/api')
 app.include_router(resume_router, prefix="/api")
 app.include_router(ppt_router, prefix="/api")
 app.include_router(job_agent_router, prefix="/api")
@@ -155,7 +165,7 @@ app.include_router(career_router, prefix="/api")
 
 @app.get("/health")
 async def health():
-    return {"status": "ok", "version": app.version}
+    return {"status": "ok", "version": app.version,"build_id":BUILD['id']}
 
 
 if os.environ.get("PM_ENABLE_PROMO_UPLOAD") == "1" and not server_mode.enabled():
@@ -180,6 +190,7 @@ async def system_info():
         "frontend_dir_exists": FRONTEND_DIR.exists(),
         "title": app.title,
         "version": app.version,
+        "build":BUILD,
     }
 
 

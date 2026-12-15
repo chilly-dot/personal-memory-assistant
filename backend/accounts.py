@@ -248,6 +248,39 @@ class AccountMiddleware:
         from starlette.requests import Request
         from starlette.responses import JSONResponse
         request = Request(scope)
+        if path.startswith('/api/mobile/'):
+            # Dedicated native-only protocol: never accept a browser cookie or
+            # reuse a device bearer to authorize arbitrary APIs / execution tools.
+            from . import devices, server_mode
+            from fastapi import HTTPException
+            if not server_mode.enabled() and (request.url.hostname not in {'127.0.0.1', 'localhost', 'testserver'} or
+                    (request.client and request.client.host not in {'127.0.0.1', '::1', 'testclient'})):
+                return await JSONResponse({'detail': '移动接入需启用 HTTPS 服务模式'}, 403)(scope, receive, send)
+            if request.headers.get('origin'):
+                return await JSONResponse({'detail': '移动接口仅接受已授权的原生客户端'}, 403)(scope, receive, send)
+            if path == '/api/mobile/claim' and request.method == 'POST':
+                return await self.app(scope, receive, send)
+            allowed = {('/api/mobile/status', 'GET'), ('/api/mobile/todos/changes', 'GET'), ('/api/mobile/todos/operations', 'POST')}
+            if (path, request.method) not in allowed:
+                return await JSONResponse({'detail': '设备权限不包含此操作'}, 403)(scope, receive, send)
+            try:
+                header = request.headers.get('authorization', '')
+                record = devices.authenticate(header[7:] if header.startswith('Bearer ') else '', pending=path == '/api/mobile/status')
+            except HTTPException as exc:
+                return await JSONResponse({'detail': exc.detail}, exc.status_code)(scope, receive, send)
+            from . import desktop
+            if desktop.exiting:
+                return await JSONResponse({'detail': '软件正在退出'}, 503)(scope, receive, send)
+            with LOCK:
+                if '旧版数据迁移' in _busy.get(record['account'], {}).values():
+                    return await JSONResponse({'detail': '数据正在迁移，请稍后同步'}, 409)(scope, receive, send)
+                guard = busy('手机待办同步', record['account'])
+                guard.__enter__()
+            with account_scope(record['account']):
+                scope['pm_account_id'] = record['account']
+                scope['pm_device'] = record
+                try: return await self.app(scope, receive, send)
+                finally: guard.__exit__(None, None, None)
         with LOCK:
             record = authenticated(request.cookies.get(COOKIE))
             legacy = getattr(self.owner.state, 'allow_legacy_test_access', False) and not getattr(sys, 'frozen', False)

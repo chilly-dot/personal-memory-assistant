@@ -44,6 +44,8 @@ class CoreStore:
             version = db.execute('PRAGMA user_version').fetchone()[0]
             if version > 1: raise ValueError('数据版本高于当前程序，请使用较新版本打开')
             if version == 0: self._migrate(db)
+            from ..todo_sync import bootstrap
+            bootstrap(db)
             db.execute('COMMIT'); return db
         except BaseException:
             db.close(); raise
@@ -135,6 +137,27 @@ class CoreStore:
 
     @staticmethod
     def _replace(db, collection, rows):
+        if collection == 'todos':
+            db.execute('CREATE TABLE IF NOT EXISTS todo_revision_counters (id TEXT PRIMARY KEY, revision INTEGER NOT NULL)')
+            counters=dict(db.execute('SELECT id,revision FROM todo_revision_counters'))
+            old={r[0]:json.loads(r[1]) for r in db.execute("SELECT id,body FROM records WHERE collection='todos'")}
+            # An upgraded database may be deleted from before any revision-aware write.
+            # Preserve versions of removed rows as well as rows in the replacement.
+            for identity,before in old.items():
+                counters[identity]=max(counters.get(identity,0),before.get('revision',1))
+            db.executemany('INSERT OR REPLACE INTO todo_revision_counters VALUES (?,?)',counters.items())
+            rows=[dict(row) for row in rows]
+            for row in rows:
+                before=old.get(row['id'])
+                if before:
+                    a={k:v for k,v in before.items() if k!='revision'}
+                    b={k:v for k,v in row.items() if k!='revision'}
+                    row['revision']=max(row.get('revision',1),max(before.get('revision',1),counters.get(row['id'],1))+int(a!=b))
+                else:
+                    row['revision']=max(row.get('revision',1),counters.get(row['id'],0)+1)
+                db.execute('INSERT OR REPLACE INTO todo_revision_counters VALUES (?,?)',(row['id'],row['revision']))
+            from ..todo_sync import journal
+            journal(db, rows)
         db.execute('INSERT OR IGNORE INTO collections VALUES (?)', (collection,)); db.execute('DELETE FROM records WHERE collection=?', (collection,))
         db.executemany('INSERT INTO records VALUES (?,?,?,?,?,?,?)', [(collection, row['id'], i, json.dumps(row, ensure_ascii=False), row.get('category'), row.get('status'), row.get('source_id')) for i, row in enumerate(rows)])
 

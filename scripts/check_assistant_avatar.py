@@ -18,9 +18,14 @@ def check(name,passed):
 with socket.socket() as sock:sock.bind(('127.0.0.1',0));port=sock.getsockname()[1]
 host=f'http://127.0.0.1:{port}'
 def state(**data):urllib.request.urlopen(urllib.request.Request(host+'/qa/avatar',data=json.dumps(data).encode(),headers={'Content-Type':'application/json'})).close()
-def refresh():run('click','#chat-agent-refresh')
+def refresh():
+    opened=js('!!document.querySelector("#task-activity-dialog[open]")')
+    if opened:
+        run('click','#task-activity-dialog [data-activity-close]');run('wait','--fn','!!document.querySelector(".view-chat-grid #events-panel")')
+    run('click','#chat-agent-refresh')
+    if opened:run('click','#chat-activity-open');run('wait','#task-activity-dialog[open]')
 with tempfile.TemporaryDirectory(prefix='assistant-avatar-',dir=ROOT/'build') as folder:
-    env={**os.environ,'PM_DATA_DIR':str(Path(folder)/'data'),'PM_APP_HOME':folder,'PM_SKILLS_DIR':str(Path(folder)/'skills'),'PM_TEAM_PREWARM':'off','PYTHONIOENCODING':'utf-8'}
+    env={**os.environ,'PM_DATA_DIR':str(Path(folder)/'data'),'PM_APP_HOME':folder,'PM_SKILLS_DIR':str(Path(folder)/'skills'),'LOCALAPPDATA':str(Path(folder)/'local'),'PM_TEAM_PREWARM':'off','PYTHONIOENCODING':'utf-8'}
     with (OUT/'server.log').open('w',encoding='utf-8') as out:
         server=subprocess.Popen([sys.executable,str(ROOT/'scripts/qa_server.py'),'--port',str(port)],cwd=ROOT,env=env,stdout=out,stderr=out,creationflags=subprocess.CREATE_NO_WINDOW)
         try:
@@ -39,7 +44,7 @@ with tempfile.TemporaryDirectory(prefix='assistant-avatar-',dir=ROOT/'build') as
             check('actual request starts the supplied GIF avatar',js('getComputedStyle(document.querySelector(".agent-output-pending"),"::before").backgroundImage.includes("robot-speaking.gif")'))
             check('historical replies do not animate with the current output',js('[...document.querySelectorAll(".msg.assistant .avatar")].every(e=>!getComputedStyle(e).backgroundImage.includes(".gif"))'))
             check('execution details remain collapsed while producing',js('document.querySelector("#chat-agent-process").hidden'))
-            rect=js('(()=>{const r=document.querySelector(".agent-output-pending").getBoundingClientRect();return {x:r.left-58,y:r.top,width:56,height:56}})()')
+            rect=js('(()=>{const r=document.querySelector(".agent-output-pending").getBoundingClientRect();return {x:r.left,y:r.top,width:r.width,height:r.height}})()')
             run('screenshot',str(OUT/'running-1440-a.png'))
             # A deliberate time offset samples different GIF frames, not app readiness.
             run('wait','450');run('screenshot',str(OUT/'running-1440-b.png'))
@@ -58,7 +63,7 @@ with tempfile.TemporaryDirectory(prefix='assistant-avatar-',dir=ROOT/'build') as
             state(network_failure=False);run('click','#chat-agent-update-error button')
             run('wait','--fn','document.querySelector("#chat-agent-task").dataset.assistantOutput==="active"')
             check('successful reconnection restores animation',js('getComputedStyle(document.querySelector(".agent-output-pending"),"::before").backgroundImage.includes(".gif")'))
-            run('set','viewport','390','844');run('screenshot',str(OUT/'running-390.png'))
+            run('set','viewport','390','844');run('click','#chat-activity-open');run('wait','#task-activity-dialog[open]');run('screenshot',str(OUT/'running-390.png'))
             check('active avatar keeps narrow workspace within viewport',js('document.documentElement.scrollWidth<=innerWidth+1'))
             state(status='completed');refresh();run('wait','--fn','document.querySelector("#chat-agent-task").dataset.assistantOutput==="idle"')
             check('completed reply and history use static images',js('[...document.querySelectorAll(".msg.assistant .avatar")].every(e=>getComputedStyle(e).backgroundImage.includes("11_cat_robot.png"))'))
@@ -71,6 +76,6 @@ with tempfile.TemporaryDirectory(prefix='assistant-avatar-',dir=ROOT/'build') as
         finally:
             try:run('close')
             finally:
-                server.terminate()
+                subprocess.run(['taskkill','/PID',str(server.pid),'/T','/F'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,creationflags=subprocess.CREATE_NO_WINDOW)
                 try:server.wait(timeout=10)
                 except subprocess.TimeoutExpired:server.kill();server.wait(timeout=10)

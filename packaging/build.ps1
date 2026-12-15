@@ -2,7 +2,9 @@
     [string]$Python = "packaging\.venv\Scripts\python.exe",
     [string]$InnoCompiler = "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe",
     [string]$LibreOffice = 'C:\Program Files\LibreOffice',
-    [string]$Poppler = 'tools\poppler-24.08.0'
+    [string]$Poppler = 'tools\poppler-24.08.0',
+    [switch]$UseExistingQualityGate,
+    [switch]$SkipDependencyInstall
 )
 
 $ErrorActionPreference = 'Stop'
@@ -15,15 +17,21 @@ if (-not (Test-Path -LiteralPath $Python)) {
 }
 if (-not (Test-Path -LiteralPath $InnoCompiler)) { throw "找不到 Inno Setup 编译器：$InnoCompiler" }
 
-& $Python -m pip install -q -r backend\requirements.txt -r packaging\requirements-build.txt
-if ($LASTEXITCODE -ne 0) { throw '依赖安装失败' }
+if (-not $SkipDependencyInstall) {
+    & $Python -m pip install -q -r backend\requirements.txt -r packaging\requirements-build.txt
+    if ($LASTEXITCODE -ne 0) { throw '依赖安装失败' }
+} else {
+    & $Python -m pip check
+    if ($LASTEXITCODE -ne 0) { throw '现有依赖不一致，不能跳过安装' }
+}
 $appVersion = & $Python -c "from backend.version import VERSION; print(VERSION)"
 if ($LASTEXITCODE -ne 0 -or -not ($appVersion -match '^\d+\.\d+\.\d+$')) { throw '无法读取应用版本' }
 & $Python packaging\make_assets.py
 if ($LASTEXITCODE -ne 0) { throw '安装界面素材生成失败' }
 & powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File packaging\test_shortcuts.ps1
 if ($LASTEXITCODE -ne 0) { throw '快捷方式图标修复检查失败' }
-& $Python scripts\quality_gate.py
+if ($UseExistingQualityGate) { & $Python scripts\quality_gate.py --verify-existing }
+else { & $Python scripts\quality_gate.py }
 if ($LASTEXITCODE -ne 0) { throw '发布门禁失败：查看 build\quality\gate.json 与各检查日志' }
 
 Push-Location resume-app

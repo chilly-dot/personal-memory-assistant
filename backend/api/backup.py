@@ -132,6 +132,10 @@ def _memory_backup_entries_locked() -> tuple[list[tuple[str, Path | bytes]], dic
     from ..memory import categories as memory_categories
     memory_categories.catalogue()
     entries.append(('memory/memory-categories.json', CoreStore(DATA_DIR).export_bytes('categories')))
+    from ..goals import COLLECTION as GOALS
+    from ..routines import TEMPLATES
+    entries.append(('memory/goals.json',json.dumps(CoreStore(DATA_DIR).read(GOALS),ensure_ascii=False).encode()))
+    entries.append(('memory/routines.json',json.dumps(CoreStore(DATA_DIR).read(TEMPLATES),ensure_ascii=False).encode()))
     from ..persistence.vector_store import vector_store
     raw, meta = vector_store.export_cache()
     if raw:
@@ -216,6 +220,14 @@ def _export_entries(cats: list[str], password: str, archive_format: str = "encry
         entries.append(('todos/todos.json', data))
         n = len(json.loads(data))
         manifest["counts"]["todos"] = {"items": n, "attachments": len(atts)}
+
+    if 'todos' in cats or 'memory' in cats:
+        from ..recycle_bin import backup_rows
+        entries.append(('recycle-bin/records.json',json.dumps(backup_rows(cats),ensure_ascii=False).encode()))
+
+    if 'agents' in cats:
+        from ..routines import RUNS
+        entries.append(('agents/routine-runs.json',json.dumps(CoreStore(DATA_DIR).read(RUNS),ensure_ascii=False).encode()))
 
     if 'diet' in cats:
         from ..diet_backup import export_bytes
@@ -768,6 +780,17 @@ def _write_import_file(entries, key, target):
 
 
 async def _import_entries(entries, wanted, mode, *, rebuild_vectors=True, preserve_empty_vectors=False):
+    routine_rows={}
+    from ..routines import validate_backup as validate_routines,TEMPLATES,RUNS
+    for category,path,kind,key in [('memory','memory/routines.json','templates',TEMPLATES),('agents','agents/routine-runs.json','runs',RUNS)]:
+        if category in wanted and path in entries:
+            try:routine_rows[key]=validate_routines(entries[path],kind)
+            except (ValueError,TypeError,KeyError):raise HTTPException(400,'流程备份格式无效，尚未恢复数据') from None
+    goal_rows=None
+    if 'memory' in wanted and 'memory/goals.json' in entries:
+        from ..goals import validate_backup
+        try:goal_rows=validate_backup(entries['memory/goals.json'])
+        except (ValueError,TypeError,KeyError):raise HTTPException(400,'目标备份格式无效，尚未恢复数据') from None
     diet_rows = None
     if 'diet' in wanted and 'diet/journal.json' in entries:
         from ..diet_backup import validate
@@ -821,6 +844,29 @@ async def _import_entries(entries, wanted, mode, *, rebuild_vectors=True, preser
     database = CoreStore(DATA_DIR)
     try:
         with database.transaction() as db:
+            for key,incoming in routine_rows.items():
+                before={r['id']:r for r in database.read(key)}
+                existing=list(before.values()) if mode!='replace' else []
+                ids={r['id'] for r in existing};fresh=[dict(r) for r in incoming if r['id'] not in ids]
+                if key==TEMPLATES:
+                    for r in fresh:r['revision']=max(r['revision'],before.get(r['id'],{}).get('revision',0))+1
+                combined=[*existing,*fresh]
+                if len(combined)>(100 if key==TEMPLATES else 200):raise ValueError('合并后流程记录超过当前上限')
+                database.replace(key,combined)
+                result['imported']['routine_templates' if key==TEMPLATES else 'routine_runs']=len(combined)
+            if goal_rows is not None:
+                from ..goals import COLLECTION as GOALS
+                previous={r['id']:r for r in database.read(GOALS)}
+                existing=list(previous.values()) if mode!='replace' else []
+                ids={r['id'] for r in existing}
+                fresh=[{**r,'revision':max(r['revision'],previous.get(r['id'],{}).get('revision',0))+1} for r in goal_rows if r['id'] not in ids]
+                combined=[*existing,*fresh]
+                if len(combined)>100:raise ValueError('合并后目标数量超过100')
+                database.replace(GOALS,combined)
+                result['imported']['goals']=len(combined)
+            if 'recycle-bin/records.json' in entries and ('todos' in wanted or 'memory' in wanted):
+                from ..recycle_bin import restore_backup
+                restore_backup(database,json.loads(entries['recycle-bin/records.json']),wanted,mode)
             if diet_rows is not None:
                 from ..diet_backup import restore
                 result['imported']['diet'] = restore(db, diet_rows, mode)
@@ -1034,10 +1080,9 @@ def auto_backup() -> dict | None:
     counts = {}
     if "memory" in cats:
         atts = _attachment_files()
-        for name in MEMORY_FILES:
-            pp = DATA_DIR / name
-            if pp.exists():
-                entries.append((f"memory/{name}", pp.read_bytes()))
+        memory_entries,_ = _memory_backup_entries()
+        for name,data in memory_entries:
+            entries.append((name,data.read_bytes() if isinstance(data,Path) else data))
         for pp in atts:
             rel = pp.relative_to(DATA_DIR / "attachments")
             entries.append((f"memory/attachments/{rel.as_posix()}", pp.read_bytes()))
@@ -1083,6 +1128,8 @@ def auto_backup() -> dict | None:
         rows = [r for r in rows if not r.get('input', {}).get('team_space')]
         entries.append(('agents/tasks.json', json.dumps(rows, ensure_ascii=False).encode('utf-8')))
         counts['agents'] = {'items': len(rows)}
+        from ..routines import RUNS
+        entries.append(('agents/routine-runs.json',json.dumps(CoreStore(DATA_DIR).read(RUNS),ensure_ascii=False).encode()))
     stamp = _dt.now().strftime("%Y%m%d-%H%M")
     manifest = {"app": "personal-memory", "version": 1, "type": "auto",
                 "created_at": _dt.now().isoformat(timespec="seconds"), "categories": cats, "counts": counts}

@@ -155,14 +155,28 @@ class TaskStore:
 
     def save(self, task):
         task['updated_at'] = stamp()
+        if task.get('kind') == 'conversation':
+            from .conversation_history import upgrade_task
+            upgrade_task(task)
         with self.connection() as db:
             db.execute('INSERT INTO tasks VALUES (?, ?) ON CONFLICT(id) DO UPDATE SET body=excluded.body',
                        (task['id'], json.dumps(task, ensure_ascii=False)))
+            if task.get('kind') == 'conversation':
+                from .conversation_history import record_task
+                record_task(db,task)
+            from . import stream_journal
+            stream_state=stream_journal.record_task(db,self,task)
+        stream_journal.publish(self,task['id'],stream_state)
 
     def get(self, identity):
         with self.connection() as db:
             row = db.execute('SELECT body FROM tasks WHERE id=?', (identity,)).fetchone()
-        return json.loads(row[0]) if row else None
+        if not row:return None
+        value=json.loads(row[0])
+        if value.get('kind')=='conversation':
+            from .conversation_history import upgrade_task
+            upgrade_task(value)
+        return value
 
     def all(self):
         with self.connection() as db:
@@ -176,12 +190,19 @@ class TaskStore:
         with self.connection() as db:
             if mode == 'replace':
                 db.execute('DELETE FROM tasks')
+                from .conversation_history import reset
+                reset(db)
+                from .stream_journal import forget
+                forget(db)
             for row in prepared:
                 exists = db.execute('SELECT 1 FROM tasks WHERE id=?', (row['id'],)).fetchone()
                 if exists and mode != 'replace':
                     continue
                 db.execute('INSERT INTO tasks VALUES (?, ?) ON CONFLICT(id) DO UPDATE SET body=excluded.body',
                            (row['id'], json.dumps(row, ensure_ascii=False)))
+                if row.get('kind') == 'conversation':
+                    from .conversation_history import record_task
+                    record_task(db,row)
                 added += 1
         return added
 
@@ -198,8 +219,12 @@ def task_key(store, identity):
 
 
 def recovered(store, task):
-    if task and task['status'] == 'running' and task_key(store, task['id']) not in ACTIVE:
+    if task and task['status']=='created':
+        from .agent_start_requests import locks
+        if locks.instance().locked():return task
+    if task and task['status'] in ('running','created') and task_key(store, task['id']) not in ACTIVE:
         task['status'] = 'interrupted'
+        task['phase'] = 'interrupted'
         task['error'] = '运行已中断；可手动继续，程序会复用已保存结果；执行结果不明的操作会要求先核对'
         event(task, 'checkpoint', task['error'])
         store.save(task)

@@ -48,6 +48,7 @@ export async function initAccountGate() {
   window.pmAccount = session.account;
   const storage = window.localStorage;
   window.pmStorage = {
+    keys: () => Object.keys(storage).filter(key=>key.startsWith(`pm-account:${identity}:`)).map(key=>key.slice(`pm-account:${identity}:`.length)),
     getItem: key => storage.getItem(`pm-account:${identity}:${key}`),
     setItem: (key, value) => storage.setItem(`pm-account:${identity}:${key}`, value),
     removeItem: key => storage.removeItem(`pm-account:${identity}:${key}`),

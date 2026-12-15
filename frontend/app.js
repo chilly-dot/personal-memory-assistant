@@ -27,9 +27,12 @@ import { initAccountGate, initBackupAccounts } from './components/accounts.js?v=
 import { initTeams, loadTeams } from './components/teams.js';
 import {initHelpCenter} from './components/help-center.js';
 import {initTodoAlarms} from './components/todo-alarms.js';
+import {initRecycleBin} from './components/recycle-bin.js';
 import {viewFromHash,routeChange,routeViews} from './components/navigation-state.js';
 import {initDailyHome,loadDailyHome,noteView} from './components/daily-home.js';
 import {initProactive} from './components/proactive.js';
+import {initGoals,loadGoals} from './components/goals.js';
+import {initRoutines,loadRoutines} from './components/routines.js';
 initDesktop();
 await initAccountGate();
 await initTeams().catch(error=>console.error('团队空间加载失败',error));
@@ -59,8 +62,11 @@ initJobAgent();
 initInterviewAgent();
 initCareer();
 initSkillManager();
+initRecycleBin();
 initHelpCenter();
 const preferredHome=initDailyHome();
+initGoals();
+initRoutines();
 
 // 跨组件刷新入口（录入表单 / 导入入库后调用）
 window.refreshLibrary = refreshLibrary;
@@ -114,6 +120,8 @@ function switchView(name, id = '', preserveEdits = false, historyMode='push') {
   if (name === 'todos') refreshTodos();
   if (name === 'diet') refreshDiet(id);
   if (name === 'home') loadDailyHome();
+  if (name === 'goals') loadGoals();
+  if (name === 'routines') loadRoutines();
   if (name === 'ppt') loadModule('ppt', loadPptView);
   if (name === 'career') {
     if (careerTarget) openCareer(careerTarget, id).catch(error=>toast(error.message,'err'));

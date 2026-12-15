@@ -12,6 +12,10 @@
 let mounted = false;
 
 export function initThreeBg() {
+  const host = document.getElementById('threeui-bg');
+  // The shared application theme hides this decoration. Do not allocate a
+  // WebGL context or fetch React / the 5.47 MiB bundle for an invisible host.
+  if (!host || host.hidden || getComputedStyle(host).display === 'none') return;
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   if (!webglAvailable()) return;
   const start = () => {
@@ -37,7 +41,7 @@ function webglAvailable() {
 async function mount() {
   if (mounted) return;
   const host = document.getElementById('threeui-bg');
-  if (!host) return;
+  if (!host || host.hidden || getComputedStyle(host).display === 'none') return;
 
   // threeui 官方 bundle 已自托管（assets/vendor/threeui.mjs，MIT），
   // 内部 bare specifier 'react'/'three' 由 index.html 的 importmap 解析

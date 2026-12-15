@@ -216,6 +216,36 @@ def _smoke_diet(client) -> None:
     assert trend.json()['points'][-1]['weight_kg'] == 75.0, 'Packaged weight record missing'
 
 
+def _smoke_memory_workspace(client, identity: str) -> None:
+    """Verify recent features in the frozen executable, without a model call."""
+    from uuid import uuid4
+    from datetime import datetime,timedelta,timezone
+    from backend import job_agent,conversation_agent
+    from backend.runtime_paths import account_scope
+    original='安装包原话：周三晚上七点力量训练，膝盖不舒服时改成散步。'
+    with account_scope(identity):
+        row={'id':uuid4().hex,'kind':'conversation','input':conversation_agent.AgentInput(text=original).model_dump(),
+             'created_at':job_agent.stamp(),'updated_at':job_agent.stamp(),'status':'completed','reply':'合成安装包历史回复',
+             'sources':{},'events':[],'answers':[],'calls':0,'messages':[{'role':'user','content':original}],
+             'observations':[],'files':[],'error':''}
+        job_agent.TaskStore().save(row)
+    r=client.post('/api/conversation-history/search',json={'query':'膝盖不舒服'});r.raise_for_status()
+    hit=next(item for item in r.json()['items'] if item['task_id']==row['id'])
+    r=client.post('/api/conversation-history/read',json={'message_id':hit['message_id']});r.raise_for_status()
+    if r.json()['text']!=original:raise RuntimeError('冻结程序未完整保留历史原话')
+    r=client.post('/api/goals',json={'request_id':uuid4().hex,'goal':{'title':'安装包合成目标'}});r.raise_for_status()
+    goal=r.json();client.get('/api/goals/'+goal['id']).raise_for_status()
+    r=client.get('/api/routines/templates');r.raise_for_status();template=next(item for item in r.json()['items'] if item['builtin'])
+    day=datetime.now(timezone(timedelta(hours=8))).date().isoformat()
+    r=client.post('/api/routines/templates/'+template['id']+'/preview',json={'day':day});r.raise_for_status();preview=r.json()
+    payload={'day':day,'request_id':uuid4().hex,'preview_token':preview['preview_token'],'expected_revision':template['revision']}
+    r=client.post('/api/routines/templates/'+template['id']+'/runs',json=payload);r.raise_for_status();saved=r.json()
+    repeated=client.post('/api/routines/templates/'+template['id']+'/runs',json=payload);repeated.raise_for_status()
+    if saved['id']!=repeated.json()['id'] or saved['status']!='completed':raise RuntimeError('冻结程序流程保存不幂等')
+    for resource in ('conversation-history.css','components/conversation-history.js','components/goals.js','components/routines.js'):
+        client.get('/static/'+resource).raise_for_status()
+
+
 def _smoke_backup(port: int) -> None:
     """Validate the real packaged HTTP service using synthetic isolated accounts."""
     import io
@@ -236,6 +266,7 @@ def _smoke_backup(port: int) -> None:
         client.post('/api/todos',json={'title':'Packaged isolated task'}).raise_for_status()
         _smoke_assistant_features(client)
         _smoke_diet(client)
+        _smoke_memory_workspace(client,alice)
         capabilities = client.get('/api/conversation-agent/capabilities'); capabilities.raise_for_status()
         if capabilities.json().get('version', 0) < 3 or not {'query_ai_news','create_todos'}.issubset(capabilities.json()['tools']):
             raise RuntimeError('安装版缺少新版对话Agent能力')
@@ -464,7 +495,9 @@ def run(smoke_result: Path | None = None, autostart: bool = False) -> int:
                                                "grounded_suggestions_verified": True,
                                                "suggestion_confirmation_verified": True,
                                                "animated_avatar_asset_verified": True,
-                                               "diet_food_meal_weight_and_backup_verified": True,
+                                                "diet_food_meal_weight_and_backup_verified": True,
+                                                "long_conversation_memory_verified": True,
+                                                "goals_and_routines_verified": True,
                                                "skill_persistence_verified": True,
                                                "skill_python_node_verified": True}), encoding="utf-8")
             return 0

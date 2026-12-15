@@ -8,7 +8,7 @@ from verify_icons import VERSION, verify_executable, verify_rounding
 
 root = Path(__file__).resolve().parents[1]
 bundle = root / 'dist' / 'PersonalMemory'
-private = {'accounts.json', 'local-session.json', 'legacy-claims.json', 'settings.json', 'todos.json', 'vectors.npy', 'agents.sqlite3', 'core.sqlite3', 'todo-alarms.sqlite3', 'ai-usage.sqlite3', '.env'}
+private = {'accounts.json', 'local-session.json', 'legacy-claims.json', 'settings.json', 'todos.json', 'vectors.npy', 'agents.sqlite3', 'tasks.sqlite3', 'core.sqlite3', 'todo-alarms.sqlite3', 'ai-usage.sqlite3', 'working-cursors.json', '.env'}
 files = [p for p in bundle.rglob('*') if p.is_file()]
 bad = [p.relative_to(bundle).as_posix() for p in files
        if p.name in private or p.name.startswith('memories.')
@@ -24,6 +24,8 @@ for source in tls.values():
     if not target.exists() or hashlib.sha256(original.read_bytes()).digest() != hashlib.sha256(target.read_bytes()).digest():
         raise SystemExit('Python TLS DLL was overwritten by a tool dependency')
 required = ['frontend/components/accounts.js', 'frontend/components/legacy-migration.js', 'frontend/resume/index.html',
+            'frontend/conversation-history.css','frontend/components/conversation-history.js',
+            'frontend/components/goals.js','frontend/goals.css','frontend/components/routines.js','frontend/routines.css',
             'frontend/career.css', 'frontend/responsive.css', 'frontend/memory.css', 'frontend/components/career.js',
             'frontend/ppt-reference.css', 'frontend/skill-reference.css', 'frontend/assets/skill-icons.svg', 'frontend/components/ppt.js',
             'frontend/app-shell.css', 'frontend/chat-reference.css', 'frontend/todo-alarms.css', 'frontend/proactive.css',

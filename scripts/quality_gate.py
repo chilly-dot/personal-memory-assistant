@@ -89,7 +89,9 @@ def main():
             start=time.monotonic()
             print('Checking '+name,flush=True)
             with (OUT/(name+'.log')).open('w',encoding='utf-8') as log:
-                completed=subprocess.run(command,cwd=ROOT,env=env,stdout=log,stderr=log,timeout=1800)
+                # The full fixed large-corpus RAG check took 2239s on the prior
+                # verified release. Give it a bounded hour; keep all thresholds.
+                completed=subprocess.run(command,cwd=ROOT,env=env,stdout=log,stderr=log,timeout=3600 if name=='team-rag' else 1800)
             result['checks'].append({'name':name,'passed':completed.returncode==0,'seconds':round(time.monotonic()-start,2)});save()
             if completed.returncode:raise RuntimeError(name+' failed; see build/quality/'+name+'.log')
         if result['source_sha256']!=fingerprint():raise RuntimeError('Source files changed during tests; rerun the gate')

@@ -11,6 +11,7 @@ import { initCategories } from './memory-categories.js?v=categories1';
 import { renderGraph } from './memory-graph.js?v=memory1';
 import { organizeMemories } from './memory-organize.js?v=memory1';
 import { initCardMerge } from './memory-card-merge.js?v=garden1';
+import {versionBadge} from './memory-correction.js';
 
 const state = {
   mode: 'archive',       // archive | episodes
@@ -280,6 +281,7 @@ function renderCard(it) {
         <span class="mc-src" title="来源：${src.zh}">${src.icon}</span>
       </header>
       <h3 class="mc-title">${esc(title)}</h3>
+      ${versionBadge(it)}
       ${it.metadata?.auto_semantic ? '<span class="memory-origin">自主记忆 · '+(it.metadata.confidence==null?'置信度未标注':Math.round(it.metadata.confidence*100)+'% 来源支持度')+'</span>' : ''}
       ${it.metadata?.conflicts?.some(c=>c.status==='pending') ? '<span class="memory-conflict">有待核对的说法</span>' : ''}
       <p class="mc-text">${esc(it.text || '')}</p>
@@ -292,7 +294,7 @@ function renderCard(it) {
         <div class="mc-tags">${tags}</div>
       </footer>
       <button type="button" class="mc-edit" data-act="edit" title="编辑" aria-label="编辑记忆">${uiIcon('pencil')}</button>
-      ${!selecting && !it.metadata?.todo_id ? `<div class="mc-merge-actions"><button type="button" class="mc-merge" data-memory-merge aria-pressed="false" aria-label="合并记忆：${esc(title)}" title="拖到另一张卡片上；也可点击后选择目标">合并</button>${it.metadata?.drag_merge?.id ? `<button type="button" class="mc-merge" data-memory-undo="${esc(it.metadata.drag_merge.id)}">撤销合并</button>` : ''}</div>` : ''}
+      ${!selecting && !it.metadata?.todo_id && !it.metadata?.versioned && !it.metadata?.preference ? `<div class="mc-merge-actions"><button type="button" class="mc-merge" data-memory-merge aria-pressed="false" aria-label="合并记忆：${esc(title)}" title="拖到另一张卡片上；也可点击后选择目标">合并</button>${it.metadata?.drag_merge?.id ? `<button type="button" class="mc-merge" data-memory-undo="${esc(it.metadata.drag_merge.id)}">撤销合并</button>` : ''}</div>` : ''}
     </article>
   `;
 }

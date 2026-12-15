@@ -277,43 +277,25 @@ async def _update_entry(item_id: str, req: EntryPatch):
 # ----------------------------------------------------------------------------
 @router.delete("/memory/{mem_type}/{tier}/{item_id}")
 async def delete_item(mem_type: str, tier: str, item_id: str):
-    if mem_type not in _TYPE_MAP:
-        raise HTTPException(400, f"invalid memory type: {mem_type}")
-    attachments = []
-    if mem_type == "semantic":
-        item_id=semantic_memory.resolve_id(item_id)
-        before = next((x for x in await semantic_memory.list_all() if x.id == item_id), None)
-        attachments = list(before.attachments) if before else []
-    ok = await _TYPE_MAP[mem_type].delete(item_id)
-    if not ok:
-        raise HTTPException(404, "item not found")
-    await cleanup_unreferenced_files(attachments)
-    await bus.publish({
-        "type": "write",
-        "memory_type": mem_type,
-        "storage_tier": tier,
-        "summary": f"deleted {mem_type}/{tier}/{item_id[:6]}",
-        "data": {"id": item_id},
-    })
-    return {"deleted": True}
+    from ..recycle_bin import move_memory
+    result=await move_memory(mem_type,tier,item_id)
+    await bus.publish({'type':'write','memory_type':mem_type,'storage_tier':tier,'summary':'记忆已移入回收站','data':{'id':item_id}})
+    return result
 
 
 @router.post("/memory/clear")
 async def clear(mem_type: Optional[str] = None):
     targets = [mem_type] if mem_type else list(_TYPE_MAP.keys())
-    for t in targets:
-        if t in _TYPE_MAP:
-            await _TYPE_MAP[t].clear()
-    return {"cleared": targets}
+    from ..recycle_bin import move_memories
+    identity=await move_memories(targets)
+    return {"cleared": targets,'recycle_id':identity}
 
 
 @router.post("/memory/reset")
 async def reset_all():
-    """一键重置：清空三类记忆 + 向量索引（不可恢复）。"""
-    from ..persistence.vector_store import vector_store
-    for t in _TYPE_MAP:
-        await _TYPE_MAP[t].clear()
-    vector_store.clear()
+    """清空三类记忆；原文保留在回收站，派生向量可重新建立。"""
+    from ..recycle_bin import move_memories
+    identity=await move_memories(list(_TYPE_MAP),reset_vectors=True)
     await bus.publish({
         "type": "reset",
         "memory_type": None,
@@ -321,7 +303,7 @@ async def reset_all():
         "summary": "全部记忆已重置（3 类 + 向量索引）",
         "data": {},
     })
-    return {"reset": True}
+    return {"reset": True,'recycle_id':identity}
 
 
 # ----------------------------------------------------------------------------
@@ -413,6 +395,7 @@ async def dedup_memory():
     items = await semantic_memory.list_all()
     by_cat: dict[str, list] = {}
     for it in items:
+        if it.metadata.get('versioned') or it.metadata.get('preference'): continue
         by_cat.setdefault(it.category or "other", []).append(it)
 
     def title_of(it: MemoryItem) -> str:
@@ -456,7 +439,9 @@ async def dedup_memory():
                 groups.append({"kept": {"id": hit.id, "title": hit.metadata.get("title") or hit.text[:40]},
                                "removed": it.metadata.get("title") or it.text[:40]})
     for r in removed:
-        await semantic_memory.delete(r["id"])
+        from ..recycle_bin import move_memory
+        if any(x.id==r['id'] for x in await semantic_memory.list_all()):
+            await move_memory('semantic','long',r['id'])
     if removed:
         await bus.publish({
             "type": "system.info", "memory_type": "semantic", "storage_tier": "long",

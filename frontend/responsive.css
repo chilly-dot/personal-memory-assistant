@@ -110,6 +110,11 @@ body[data-view] .st-item { padding:12px; font-size:13px; }
 body[data-view] .settings-body { height:100%; gap:var(--pm-gap); }
 body[data-view] .settings-block { overflow:hidden; }
 body[data-view] .settings-body-pad { flex:1; min-height:0; overflow-y:auto; padding:16px 20px; }
+#device-settings .device-row { padding:16px 0; border-bottom:1px solid var(--border,#eadfce); overflow-wrap:anywhere; }
+#device-settings .device-row label { display:block; margin:12px 0; }
+#device-settings .device-row input { width:min(100%,240px); min-height:42px; padding:8px 12px; border:1px solid #d9d0c3; border-radius:10px; }
+#device-settings .device-row button { margin:4px 8px 4px 0; }
+#device-settings [data-device-code]:not([hidden]) { display:block; }
 body[data-view] :is(.stats-body,.help-body) { padding:16px 20px; }
 body[data-view] .stats-cards { gap:12px; }
 body[data-view] .stats-charts { grid-template-columns:minmax(0,1.6fr) minmax(0,1fr); gap:12px; }

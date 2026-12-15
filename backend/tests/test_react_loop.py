@@ -58,8 +58,10 @@ class ReactLoopTests(unittest.IsolatedAsyncioTestCase):
         row=task('full');store=jobs.TaskStore();store.save(row)
         cfg={'base_url':'https://model.invalid','api_key':'synthetic','model':'configured'}
         outputs=[tool_response('list_todos',{},'read'),tool_response('create_todo',{'title':'需确认的待办'},'write')]
+        post=AsyncMock(side_effect=outputs)
         with patch.object(agent.llm_client,'_llm_cfg',return_value=cfg), \
-             patch('backend.llm.client.post_model_json',AsyncMock(side_effect=outputs)) as post:
+             patch('backend.llm.client.post_model_json',post), \
+             patch('backend.llm.transport.stream_model_json',post):
             await agent.run(store,row['id'])
         row=store.get(row['id'])
         self.assertEqual(row['status'],'waiting_approval');self.assertEqual(agent.todo_store.list('all'),[])
@@ -67,8 +69,10 @@ class ReactLoopTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(sent[-2]['tool_calls'][0]['id'],'read')
         self.assertEqual(sent[-1]['tool_call_id'],'read')
         pending=row['pending'];row['status']='running';store.save(row)
+        post=AsyncMock(return_value=tool_response('finish',{'message':'已保存'},'done'))
         with patch.object(agent.llm_client,'_llm_cfg',return_value=cfg), \
-             patch('backend.llm.client.post_model_json',AsyncMock(return_value=tool_response('finish',{'message':'已保存'},'done'))) as post:
+             patch('backend.llm.client.post_model_json',post), \
+             patch('backend.llm.transport.stream_model_json',post):
             await agent.run(store,row['id'],pending)
         row=store.get(row['id'])
         self.assertEqual(row['status'],'completed');self.assertEqual(len(agent.todo_store.list('all')),1)

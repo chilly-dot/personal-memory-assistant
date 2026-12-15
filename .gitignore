@@ -1,5 +1,6 @@
 # Python
 __pycache__/
+/.pytest_cache/
 *.pyc
 *.pyo
 *.pyd
@@ -87,6 +88,9 @@ backend/pptgen/assets/node_modules/
 *.cer
 *.jks
 *.keystore
+mobile/android/.gradle/
+mobile/android/local.properties
+mobile/android/**/build/
 *.bak
 *.dump
 *.har

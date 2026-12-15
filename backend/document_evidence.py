@@ -193,6 +193,12 @@ def detail(task,cid):
     original=source(task,citation['source_id'])
     if not original:raise ValueError('原文记录不可用，请重新检索')
     status='recorded_snapshot';url=None
+    if original.get('history_message_id'):
+        from .conversation_history import read,HistoryRead
+        try:
+            current=read(HistoryRead(message_id=original['history_message_id'],offset=original.get('history_offset',0),limit=8000))
+            status='history_current' if current['message_sha256']==original.get('message_sha256') else 'stale'
+        except (KeyError,ValueError):status='stale'
     if citation.get('resource_id') and original.get('content_sha256'):
         try:
             row,path=current_file(original);status='current'
@@ -202,4 +208,5 @@ def detail(task,cid):
     text=original['text'];index=text.find(citation['quote'])
     return {**citation,'status':status,'before':text[max(0,index-350):index],
             'after':text[index+len(citation['quote']):index+len(citation['quote'])+350],
-            'preview_url':url,'note':'逐字匹配原文不代表已经验证结论语义；Word定位按段落/表格而非页码'}
+            'preview_url':url,'history_message_id':original.get('history_message_id'),'history_task_id':original.get('history_task_id'),
+            'note':'历史对话按发言角色和记录时间定位；旧说法不代表当前事实，摘要不作为原话证据。' if original.get('history_message_id') else '逐字匹配原文不代表已经验证结论语义；Word定位按段落/表格而非页码'}

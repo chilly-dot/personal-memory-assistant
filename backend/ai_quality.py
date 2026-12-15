@@ -8,6 +8,7 @@ import re
 
 VERSION = 'evidence-policy-v1'
 EXTERNAL_TOOLS = {'read_webpage', 'web_search', 'query_ai_news', 'parse_document',
+                  'search_conversation_history','read_conversation_message',
                   'read_attachment', 'read_file', 'read_skill_file', 'search_knowledge', 'search_memory',
                   'search_team', 'read_team_document'}
 PATTERNS = {

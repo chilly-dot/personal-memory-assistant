@@ -88,10 +88,10 @@ class NoticeRecoveryTests(unittest.IsolatedAsyncioTestCase):
         row = self.row()
         broken = {**ITEM,'title':NOTICE}
         cfg = {'base_url':'https://model.invalid','api_key':'synthetic','model':'test'}
+        model=AsyncMock(side_effect=[tool_response('create_todos',{'items':[broken]},'bad-1'),tool_response('create_todos',{'items':[broken]},'bad-2')])
         with patch.object(agent.llm_client,'_llm_cfg',return_value=cfg), \
-             patch('backend.llm.client.post_model_json',AsyncMock(side_effect=[
-                 tool_response('create_todos',{'items':[broken]},'bad-1'),
-                 tool_response('create_todos',{'items':[broken]},'bad-2')])) as model:
+             patch('backend.llm.client.post_model_json',model), \
+             patch('backend.llm.transport.stream_model_json',model):
             await agent.run(self.store,row['id'])
         saved = self.store.get(row['id'])
         self.assertEqual(model.await_count,2)

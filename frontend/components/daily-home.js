@@ -24,6 +24,8 @@ export function initDailyHome(){
 export function noteView(view){prefs?.visit(view);}
 export async function loadDailyHome(only){
  if(!only)root.innerHTML=actions();
+ if(!only)root.querySelector('.ux-home-heading').insertAdjacentHTML('beforeend',jump('goals','打开目标工作台'));
+ if(!only)root.querySelector('.ux-home-heading').insertAdjacentHTML('beforeend',jump('routines','日常流程与复盘'));
  const regions=[['todos','/api/todos?status=pending',rows=>`<h2>待办事项 · ${rows.length}</h2>${rows.slice(0,5).map(t=>`<p>${esc(t.title)}${t.due_at?` · ${esc(t.due_at)}`:''}</p>`).join('')||'<p>当前没有待处理事项。</p>'}${jump('todos','查看全部待办')}`],
  ['tasks','/api/conversation-agent/tasks',data=>{const rows=resumableTasks(data.tasks||[]);return `<h2>继续任务</h2>${rows.map(t=>`<p>${esc(t.input?.text?.slice(0,70)||'未命名任务')}</p><button class="diet-btn" type="button" data-open-view="chat" data-task-id="${esc(t.id)}">查看已有结果并继续</button>`).join('')||'<p>没有待继续的任务。</p>'}${jump('chat','打开对话')}`;}],
  ['files','/api/file-resources?offset=0&limit=5',data=>`<h2>最近登记文件</h2>${(data.items||[]).map(f=>`<p>${esc(f.filename)} · ${f.status==='available'&&typeof f.download==='string'&&f.download.startsWith('/api/')?`<a href="${esc(f.download)}" download>下载</a>`:'需核对文件状态'}</p>`).join('')||'<p>还没有登记文件。</p>'}${jump('chat','前往对话查看文件资料')}`]];

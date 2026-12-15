@@ -27,7 +27,7 @@ class FakeSemanticMemory:
     def __init__(self):
         self.items: list[MemoryItem] = []
 
-    async def list_all(self):
+    async def list_all(self,include_archived=False):
         return list(self.items)
 
     def resolve_id(self, item_id):
@@ -80,6 +80,7 @@ class TodoAttachmentTests(unittest.IsolatedAsyncioTestCase):
         self.working = FakeWorkingMemory()
         self.summarizer = FakeSummarizer()
         self.patches = [
+            patch('backend.runtime_paths.ROOT_DATA_DIR',self.data_dir),
             patch.object(attachment_api, "DATA_DIR", self.data_dir),
             patch.object(attachment_api, "ATTACH_DIR", self.attachment_dir),
             patch.object(todo_memory, "todo_store", self.store),
@@ -274,7 +275,7 @@ class TodoAttachmentTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.semantic.items[0].attachments, [])
         self.assertFalse(path.exists())
 
-    async def test_delete_cascades_linked_memory_and_respects_shared_files(self):
+    async def test_delete_recycles_linked_memory_and_retains_recoverable_files(self):
         private = self.save("仅此待办.pdf")
         private_todo = self.store.create(TodoInput(title="私有附件", attachments=[private]))
         await todo_memory.ensure_todo_memory(private_todo)
@@ -282,7 +283,8 @@ class TodoAttachmentTests(unittest.IsolatedAsyncioTestCase):
         await todo_api.delete_todo(private_todo.id)
         self.assertIsNone(self.store.get(private_todo.id))
         self.assertEqual(self.semantic.items, [])
-        self.assertFalse(private_path.exists())
+        self.assertTrue(private_path.exists())
+        self.assertEqual(len(self.store.database.read('recycle.bin')),1)
 
         shared = self.save("共享附件.zip")
         first = self.store.create(TodoInput(title="待办一", attachments=[shared]))
@@ -301,7 +303,7 @@ class TodoAttachmentTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(shared_path.exists())
         await self.semantic.delete(standalone.id)
         await todo_memory.cleanup_unreferenced_files([shared])
-        self.assertFalse(shared_path.exists())
+        self.assertTrue(shared_path.exists())  # Deleted todos still hold recoverable references.
 
     async def test_memory_form_removal_only_deletes_files_without_other_references(self):
         private = self.save("独立记忆.pdf")

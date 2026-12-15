@@ -40,7 +40,7 @@ export function initChat() {
   const fileList = document.getElementById('chat-attachment-list');
   if (!form || !log) return;
   input.disabled = btn.disabled = true;
-  fetch('/api/chat/history').then(r => { if (!r.ok) throw new Error('历史记录加载失败'); return r.json(); }).then(items => {
+  const historyReady=fetch('/api/chat/history').then(r => { if (!r.ok) throw new Error('历史记录加载失败'); return r.json(); }).then(items => {
     if (items.length) {
       clearEmpty(log);
       document.getElementById('chat-suggest')?.setAttribute('hidden', '');
@@ -48,6 +48,7 @@ export function initChat() {
     for (const item of items) {
       const node = appendMsg(item.metadata?.role === 'assistant' ? 'assistant' : 'user', item.text, false, item.attachments || []);
       node.querySelector('.stamp').textContent = fmtHM(item.created_at);
+      node.dataset.taskId=item.metadata?.agent_task_id||'';node.dataset.runId=item.metadata?.agent_run_id||'';
     }
   }).catch(err => toast(err.message, 'warn')).finally(() => { input.disabled = btn.disabled = false; });
   let attachments = [];
@@ -149,7 +150,7 @@ export function initChat() {
 
   renderEmpty(log);
   renderSuggestions();
-  const conversationAgent = initConversationAgent({input,button:btn,appendMsg});
+  const conversationAgent = initConversationAgent({input,button:btn,appendMsg,historyReady});
 
   form.addEventListener('submit', (e) => {
     e.preventDefault();

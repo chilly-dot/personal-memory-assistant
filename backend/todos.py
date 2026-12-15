@@ -98,6 +98,7 @@ class TodoInput(BaseModel):
 
 
 class TodoPatch(BaseModel):
+    expected_revision: int | None = Field(default=None,ge=1)
     title: str | None = Field(default=None, max_length=180)
     notes: str | None = Field(default=None, max_length=2000)
     due_at: str | None = None
@@ -124,6 +125,7 @@ class TodoBatch(BaseModel):
 
 
 class TodoItem(TodoInput):
+    revision: int = Field(default=1,ge=1)
     id: str = Field(default_factory=lambda: uuid.uuid4().hex)
     status: Status = "pending"
     source: Literal["manual", "chat", "repeat"] = "manual"
@@ -176,6 +178,12 @@ def next_due(due_at: str, repeat: Repeat, today: date | None = None, anchor_day:
     return target.isoformat() + suffix
 
 
+class TodoConflict(ValueError):
+    def __init__(self,item):
+        super().__init__('这条待办已在其他窗口更新，请核对后再保存')
+        self.current=item.model_dump(mode='json')
+
+
 class TodoStore:
     def __init__(self, path: Path | None = None):
         if path is not None:
@@ -207,6 +215,12 @@ class TodoStore:
         return result
 
     def _write(self, items: list[TodoItem]) -> None:
+        previous={row['id']:TodoItem.model_validate(row) for row in self.database.read('todos')}
+        for item in items:
+            before=previous.get(item.id)
+            if before:
+                changed=item.model_dump(exclude={'revision'})!=before.model_dump(exclude={'revision'})
+                item.revision=before.revision+int(changed)
         self.database.replace('todos', [item.model_dump(mode='json') for item in items])
 
     def list(self, status: str = "pending", q: str = "") -> list[TodoItem]:
@@ -285,8 +299,10 @@ class TodoStore:
             for index, item in enumerate(items):
                 if item.id != item_id:
                     continue
+                if patch.expected_revision is not None and patch.expected_revision!=item.revision:
+                    raise TodoConflict(item)
                 values = item.model_dump()
-                values.update(patch.model_dump(exclude_unset=True))
+                values.update(patch.model_dump(exclude_unset=True,exclude={'expected_revision'}))
                 supplied=patch.model_fields_set
                 if origin=='agent' and item.priority_mode=='manual' and supplied & {'priority','priority_mode','priority_reason'}:
                     raise ValueError('该事项优先级已由用户锁定，请在待办页解除手动锁定后再自动判断')

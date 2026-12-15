@@ -133,6 +133,8 @@ async def merge(source_id, target_id, request_id, source_updated_at, target_upda
             if (source.updated_at, target.updated_at) != (source_updated_at, target_updated_at):
                 raise ValueError('记忆已更新，请刷新后重新拖动')
             selected = [target.model_copy(deep=True), source.model_copy(deep=True)]
+            if any(it.metadata.get('versioned') or it.metadata.get('preference') for it in selected):
+                raise ValueError('含有效期版本或受管理偏好的记忆暂不合并，请分别在纠正记忆或偏好管理中修改')
             if any(it.metadata.get('todo_id') for it in selected):
                 raise ValueError('待办关联记忆请在待办中管理，不能直接合并')
             if len({a.file_id for it in selected for a in it.attachments}) > MAX_ATTACHMENTS:

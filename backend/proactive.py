@@ -53,6 +53,7 @@ def source(kind, item):
 
 def available_memory(row, now):
     meta = row.get('metadata') or {}
+    if meta.get('preference'): return False
     if meta.get('owner') in ('other','other_person','friend','colleague') or meta.get('source') in ('assistant','web','attachment'):
         return False
     if meta.get('archived') or meta.get('merged_into') or meta.get('conflict_pending'):

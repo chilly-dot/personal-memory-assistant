@@ -224,6 +224,11 @@ async def delete_attachment(file_id: str):
         raise HTTPException(409, "附件仍被待办引用，请先从待办移除")
     if any(a.file_id == file_id for item in await semantic_memory.list_all() for a in item.attachments):
         raise HTTPException(409, "附件仍被记忆块引用，请先从记忆块移除")
+    from ..recycle_bin import held_attachments,live_attachment_ids
+    if file_id in live_attachment_ids():
+        raise HTTPException(409,'附件仍被记忆或待办引用，请先移除关联')
+    if any(a.file_id==file_id for a in held_attachments()):
+        raise HTTPException(409,'附件仍由回收站保留，请恢复记录或在回收站永久清理')
     p.unlink()
     (ATTACH_DIR / '.names' / (file_id + '.json')).unlink(missing_ok=True)
     return {"deleted": True}

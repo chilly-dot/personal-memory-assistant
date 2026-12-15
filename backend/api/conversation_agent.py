@@ -66,7 +66,7 @@ def launch(store,task,approved=None):
 
 @router.get('/capabilities')
 async def capabilities():
-    return {'version':9,'strategy':'react','native_tools':True,'automatic':True,'role_selection':True,'skills':True,
+    return {'version':11,'streaming':True,'reasoning_stream':True,'stream_protocol':2,'start_receipts':1,'strategy':'react','native_tools':True,'automatic':True,'role_selection':True,'skills':True,
             'file_resources':True,'delivery_acceptance':True,'located_citations':True,
             'task_checklist':True,'document_retry_receipts':True,'fact_consistency':True,
             'automatic_workflow':True,'web_search':True,'knowledge_search':True,'document_outputs':True,
@@ -96,12 +96,38 @@ async def tool_directories(payload:DirectoryInput):
         raise HTTPException(422,str(exc)) from None
 
 
+class StartInput(agent.AgentInput):
+    request_id:str|None=Field(default=None,min_length=16,max_length=80,pattern=r'^[a-zA-Z0-9_-]+$')
+
+@router.get('/requests/{request_id}')
+async def start_receipt(request_id:str):
+    from ..agent_start_requests import lookup,locks
+    async with locks.instance():task=lookup(jobs.TaskStore(),request_id)
+    if not task:raise HTTPException(404,'尚未找到该启动记录；不代表仍在传输的原请求一定没有成功')
+    server_mode.task_access(task)
+    return task
+
 @router.post('/tasks',status_code=202)
-async def create(payload:agent.AgentInput):
+async def create(payload:StartInput):
+    from ..agent_start_requests import locks,digest,lookup
+    request_id=getattr(payload,'request_id',None)
+    clean=agent.AgentInput.model_validate(payload.model_dump(exclude={'request_id'}))
+    async with locks.instance():
+        if request_id:
+            existing=lookup(jobs.TaskStore(),request_id,digest(clean.model_dump(mode='json')))
+            if existing:
+                server_mode.task_access(existing)
+                return existing
+        return await _create(clean,request_id)
+
+async def _create(payload,request_id=None):
     cfg=config.get_llm_cfg()
     if not cfg.get('base_url') or not cfg.get('api_key'):
         raise HTTPException(400,'请先在设置中配置文字模型')
     try:
+        if request_id:
+            from ..agent_start_requests import digest
+            return await agent.create(payload,request_id=request_id,request_hash=digest(payload.model_dump(mode='json')))
         return await agent.create(payload)
     except ValueError as exc:
         raise HTTPException(422,str(exc)) from None
@@ -133,6 +159,43 @@ async def detail(identity:str):
         from .ppt import status
         task['tool_progress']=await status(task['ppt_id'])
     return task
+
+
+@router.get('/tasks/{identity}/stream')
+async def task_stream(identity:str,request:__import__('fastapi').Request,cursor:str='',protocol:int=1):
+    from fastapi.responses import StreamingResponse
+    from .. import stream_journal,accounts
+    from ..runtime_paths import account_id
+    import time
+    store,task=get_task(identity)
+    # Also reconciles a recovered/interrupted task after a process restart.
+    with store.connection() as db:state=stream_journal.record_task(db,store,task)
+    stream_journal.publish(store,identity,state)
+    async def events():
+        position=cursor if protocol==2 else '';last_check=0
+        wake=stream_journal.signal(store,identity)
+        try:
+            while not await request.is_disconnected():
+                owner=accounts.authenticated(request.cookies.get(accounts.COOKIE))
+                if not owner or owner['id']!=account_id.get():return
+                wake.clear()
+                frames,current=stream_journal.replay(store,identity,position)
+                if not current:return
+                if frames:
+                    if protocol!=2:frames=[current]
+                    for frame in frames:
+                        position=frame['epoch']+':'+str(frame['seq'])
+                        yield 'id: '+position+'\ndata: '+json.dumps(frame,ensure_ascii=False)+'\n\n'
+                if current.get('final'):return
+                # Task commits wake observers. A slow fallback also detects externally restored data.
+                if time.monotonic()-last_check>5:
+                    _,latest=get_task(identity)
+                    with store.connection() as db:updated=stream_journal.record_task(db,store,latest)
+                    stream_journal.publish(store,identity,updated);last_check=time.monotonic()
+                try:await asyncio.wait_for(wake.wait(),timeout=1)
+                except asyncio.TimeoutError:yield ': keepalive\n\n'
+        finally:stream_journal.release(store,identity,wake)
+    return StreamingResponse(events(),media_type='text/event-stream',headers={'Cache-Control':'no-cache','X-Accel-Buffering':'no'})
 
 
 @router.get('/tasks/{identity}/citations/{citation_id}')
@@ -227,6 +290,8 @@ async def approve(identity:str,payload:ApprovalInput):
 @router.post('/tasks/{identity}/continue',status_code=202)
 async def continue_task(identity:str,payload:ContinueInput):
     store,task=get_task(identity)
+    if task.get('budget_locked') and not task.get('ai_budget'):
+        raise HTTPException(409,'此流程任务的原预算无法核对，请重新预览创建新执行，不会重置原额度')
     if task['status'] not in ('waiting_input','failed','paused','interrupted'):
         raise HTTPException(409,'当前任务无法继续')
     if any(key[0]==str(store.path.resolve()) for key in jobs.ACTIVE):
@@ -246,7 +311,8 @@ async def continue_task(identity:str,payload:ContinueInput):
     task['pending']=None
     agent.agent_safety.reset(task)
     task.pop('retry_failures',None);task.pop('retry_pause',None)
-    task.pop('ai_budget', None)  # Only this explicit human action renews model quota.
+    if not task.get('budget_locked'):
+        task.pop('ai_budget', None)  # Routine continuations keep their original shared cap.
     launch(store,task)
     return task
 

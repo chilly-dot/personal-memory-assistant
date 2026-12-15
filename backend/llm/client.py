@@ -82,6 +82,7 @@ class OpenAICompatClient:
         max_tokens: int = 512,
         tools: list[dict] | None = None,
         thinking: bool | None = None,
+        on_delta=None,
     ) -> str:
         """调用 /v1/chat/completions。"""
         s = self._llm_cfg()
@@ -106,7 +107,11 @@ class OpenAICompatClient:
             body['thinking']={'type':'enabled' if thinking else 'disabled'}
         if tools is not None:
             body.update(tools=tools, tool_choice='required', parallel_tool_calls=False)
-        r = await post_model_json(url, headers=headers, json=body, timeout=90)
+        if on_delta is not None:
+            from .transport import stream_model_json
+            r=await stream_model_json(url,headers=headers,json=body,timeout=90,on_delta=on_delta)
+        else:
+            r = await post_model_json(url, headers=headers, json=body, timeout=90)
         if tools is not None and r.status_code in (400, 404, 422):
             raise RuntimeError('当前模型或接口拒绝工具调用请求，请在设置中选择支持 tools / function calling 的模型并检查接口地址')
         r.raise_for_status()
@@ -141,6 +146,7 @@ class OpenAICompatClient:
             except (KeyError, TypeError, ValueError, AttributeError):
                 raise ValueError('模型工具参数不是有效 JSON 对象，请重新选择工具并修正参数') from None
             return json.dumps({'tool':call['function']['name'], 'reason':reason or '执行所选工具',
+                'native_reasoning':message.get('reasoning_content',''),
                 'message':arguments.pop('message', '') if call['function']['name'] in ('finish','request_input') else '',
                 'arguments':arguments, 'native_call':call}, ensure_ascii=False)
         content = message.get('content')

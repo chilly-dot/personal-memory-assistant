@@ -151,9 +151,12 @@ class RetrievalDepthTests(Isolated):
         body=double.json();body['choices'][0]['message']['tool_calls'].append(body['choices'][0]['message']['tool_calls'][0].copy())
         import httpx
         double=httpx.Response(200,request=double.request,json=body)
+        transport=AsyncMock(side_effect=[double,tool_response('finish',{'message':'已修正'})])
         with patch.object(agent.llm_client,'_llm_cfg',return_value={'base_url':'https://model.invalid','api_key':'synthetic'}), \
-             patch('backend.llm.client.post_model_json',AsyncMock(side_effect=[double,tool_response('finish',{'message':'已修正'})])):
+             patch('backend.llm.client.post_model_json',transport), \
+             patch('backend.llm.transport.stream_model_json',transport):
             await agent.run(store,row['id'])
+        self.assertEqual(transport.await_count,2)
         final=store.get(row['id']);self.assertEqual(final['status'],'completed')
         self.assertEqual(agent.todo_store.list('all'),[]);self.assertEqual(final['calls'],2)
 

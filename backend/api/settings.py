@@ -43,6 +43,13 @@ async def get_settings():
     }
 
 
+@router.get('/settings/local-embedding')
+async def local_embedding_preparation():
+    """Read readiness only, independently of the selected/saved provider. No inference or downloads."""
+    from ..local_embedding import status
+    return status()
+
+
 class AgentSafety(BaseModel):
     max_steps: int = Field(default=200,ge=1,le=5000)
     timeout_seconds: int = Field(default=1800,ge=10,le=86400)
