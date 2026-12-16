@@ -21,6 +21,14 @@ def card_click(selector):
     js('document.querySelector('+json.dumps(selector)+').scrollIntoView({block:"nearest"});true')
     return run('click',selector)
 
+def dismiss_dialog():
+    run('press','Escape')
+    # Native dialog close events run in a later browser task. Wait for the
+    # application's close handler to remove the dialog before checking effects
+    # or interacting with the cards behind it; never retry the Escape action.
+    run('wait','--fn','!document.querySelector(".proactive-dialog")')
+
+
 def check(name,passed):
     checks.append({'name':name,'passed':bool(passed)})
     (OUT/'results.json').write_text(json.dumps(checks,ensure_ascii=False,indent=2),encoding='utf-8')
@@ -53,7 +61,7 @@ with tempfile.TemporaryDirectory(prefix='proactive-ui-',dir=ROOT/'build') as fol
             card_click(f'[data-suggestion-evidence="{project["id"]}"]')
             run('wait','--fn','!!document.querySelector(".proactive-dialog[open] blockquote")')
             check('evidence contains recent work and matching past experience',js('document.querySelectorAll(".proactive-evidence").length===2&&document.querySelector(".proactive-dialog").textContent.includes("漏召回")'))
-            run('press','Escape');check('evidence can be dismissed without acknowledgement',js('!document.querySelector(".proactive-dialog")'))
+            dismiss_dialog();check('evidence can be dismissed without acknowledgement',js('!document.querySelector(".proactive-dialog")'))
             run('set','viewport','390','844')
             check('cards stay inside narrow workspace',js('document.documentElement.scrollWidth<=innerWidth+1'))
             run('screenshot',str(OUT/'cards-390.png'))
@@ -62,7 +70,7 @@ with tempfile.TemporaryDirectory(prefix='proactive-ui-',dir=ROOT/'build') as fol
             check('draft alone performs no write',js('fetch("/api/todos").then(r=>r.json()).then(a=>a.length===0)'))
             check('confirmation dialog fits narrow viewport',js('(()=>{const r=document.querySelector(".proactive-dialog").getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight})()'))
             run('screenshot',str(OUT/'confirm-390.png'))
-            run('press','Escape')
+            dismiss_dialog()
             check('cancelled confirmation creates no todo',js('fetch("/api/todos").then(r=>r.json()).then(a=>a.length===0)'))
             card_click(f'[data-suggestion-draft="{project["id"]}"]')
             run('fill','.proactive-dialog input[name="title"]','[合成]建立RAG固定评测集')
