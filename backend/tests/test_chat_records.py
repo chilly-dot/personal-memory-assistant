@@ -341,8 +341,10 @@ class ChatRecords(unittest.TestCase):
         self.assertEqual(row['energy']['scope'],'meal')
         self.assertNotIn('大概',row['notes'])
         for name in ('南瓜','青菜','花菜'):self.assertIn(name,row['notes'])
-        self.assertEqual(self.pc.get('/api/diet/trends?days=7').json()['points'][-1]['kcal'],400)
-        csv=self.pc.get('/api/diet/export.csv').text
+        trend=self.pc.get('/api/diet/trends', params={'days':7,'end':self.day}).json()['points'][-1]
+        self.assertEqual(trend['day'],self.day)
+        self.assertEqual(trend['kcal'],400)
+        csv=self.pc.get('/api/diet/export.csv', params={'end':self.day}).text
         self.assertIn('手动修正',csv)
         self.assertNotIn('大概',csv)
         archive=diet_backup.export_bytes()[0]
