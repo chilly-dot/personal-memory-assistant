@@ -10,6 +10,9 @@ from backend.resume_layout import new_resume_defaults
 from backend.tests import test_resume_appearance as appearance
 from backend.tests.test_job_agent import task, materials
 from backend.job_agent import resume_state
+from backend.tests.plugin_fixtures import installed_features
+
+setUpModule = installed_features('career')
 
 
 def fixture():

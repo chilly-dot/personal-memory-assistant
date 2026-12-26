@@ -32,8 +32,8 @@ class Personal(unittest.TestCase):
         task,result=self.seed(0,'午餐米村拌饭吃了两份照烧鸡腿肉')
         self.assertIn('个人历史估算',str(result['lines']))
         self.assertEqual(self.summary()['totals']['kcal'],620)
-        self.assertEqual(self.pc.get('/api/diet/day').json()['entries'][0]['energy']['source'],'personal')
-        self.assertIn('个人历史估算',self.pc.get('/api/diet/export.csv').content.decode('utf-8-sig'))
+        self.assertEqual(self.pc.get('/api/diet/day', params={'day':self.day}).json()['entries'][0]['energy']['source'],'personal')
+        self.assertIn('个人历史估算',self.pc.get('/api/diet/export.csv', params={'end':self.day}).content.decode('utf-8-sig'))
         from backend import diet_backup
         diet_backup.validate(diet_backup.export_bytes()[0])
         chat.undo(task['id'])

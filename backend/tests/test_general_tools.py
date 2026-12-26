@@ -85,7 +85,7 @@ class GeneralToolsTests(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(ValueError): tools.safe_path(str(outside), self.row)
 
     async def test_future_registered_tool_is_discovered_selected_and_permission_gated(self):
-        registry = agent.build_registry()
+        registry = agent.build_registry(frozenset())
         reader = AsyncMock(return_value={'found':'真实工具结果'})
         writer = AsyncMock(side_effect=ValueError('模拟写入失败'))
         registry.register(ToolSpec('future_read','新增只读能力',EmptyInput,'read',reader))

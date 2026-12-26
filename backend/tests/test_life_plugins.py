@@ -103,8 +103,9 @@ class LifePlugins(unittest.TestCase):
         row = self.create()
         self.pc.put('/api/habits/'+row['id']+'/mark',json=dict(day=self.today,done=True,revision=1)).raise_for_status()
         self.enable('ledger')
-        for draft in (True, False):
-            self.pc.post('/api/ledger/entries', json=dict(day=self.today, merchant='合成商家', amount='26.10',
+        # Keep the excluded draft distinct from the confirmed expense under ledger deduplication.
+        for draft, amount in ((True, '17.50'), (False, '26.10')):
+            self.pc.post('/api/ledger/entries', json=dict(day=self.today, merchant='合成商家', amount=amount,
                                                         draft=draft, token=uuid4().hex)).raise_for_status()
         self.enable('weekly')
         self.assertNotIn('ledger', self.pc.get('/api/weekly').json()['current'])
