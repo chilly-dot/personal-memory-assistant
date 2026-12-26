@@ -94,4 +94,9 @@ mobile/android/**/build/
 *.bak
 *.dump
 *.har
+deploy/cloud/.env
+deploy/cloud/state/
+deploy/cloud/secrets/
+deploy/cloud/public/*.apk
+deploy/cloud/public/*.sha256
 /frontend/promo/*.wav

@@ -1,5 +1,6 @@
 // 附件上传与替换选择：原件分块落盘，页面通过 XHR 显示上传进度。
 import { esc, fmtSize } from './ui.js';
+import {reviewFileName} from './file-naming.js';
 
 export const MAX_ATTACHED_FILES = 10;
 
@@ -52,11 +53,16 @@ export function uploadFormData(url, body, { onProgress, signal } = {}) {
   });
 }
 
-export function uploadAttachment(file, options = {}) {
+export async function uploadAttachment(file, options = {}) {
   if (!file || !file.size) return Promise.reject(new Error('不能上传空文件'));
   const body = new FormData();
   body.append('file', file);
-  return uploadFormData('/api/attachments/upload', body, options);
+  const saved=await uploadFormData('/api/attachments/upload', body, options);
+  if(options.deferNaming)return saved;
+  try {return await reviewFileName(saved);}catch {
+    // Naming is optional; a UI failure must never hide a durable original.
+    return {...saved,naming_warning:'原件已保存，可稍后在文件资料中核对名称'};
+  }
 }
 
 export function uploadProgressHTML(name, percent, loaded = 0, total = 0) {

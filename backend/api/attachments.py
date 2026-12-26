@@ -38,6 +38,9 @@ SAFE_NAME_RE = re.compile(r"[^\w.\-\u4e00-\u9fff]+", re.UNICODE)
 def _safe_filename(name: str) -> str:
     name = (name or "file").strip()
     name = SAFE_NAME_RE.sub("_", name)
+    suffix = Path(name).suffix
+    if len(name)>80 and 0<len(suffix)<20:
+        return name[:80-len(suffix)] + suffix
     return name[:80] or "file"
 
 
@@ -91,6 +94,13 @@ def _upload_metadata(file_id: str, target: Path, display_name: str,
     try:
         resource = register_attachment(file_id, sha256=sha256, path=target)
         resource_fields = {'resource_id':resource['id'],'version':resource['version']}
+        try:
+            from ..file_metadata import index_local,naming
+            metadata=index_local(resource)
+            resource_fields.update(naming=naming(resource,metadata),is_image=metadata.get('is_image',False),
+                                   captured_at=metadata.get('captured_at'))
+        except Exception:
+            log.warning('local file indexing unavailable; original retained')
     except (sqlite3.Error,OSError,ValueError):
         # The catalogue is derived data. A failed index must not hide an
         # already durable original or make users upload the file again.
@@ -126,29 +136,38 @@ async def save_upload_stream(file: UploadFile) -> dict:
             os.replace(partial, target)
         finally:
             partial.unlink(missing_ok=True)
-        return _upload_metadata(file_id, target, display_name, file.content_type, size, digest.hexdigest())
+        import asyncio
+        return await asyncio.to_thread(_upload_metadata,file_id, target, display_name, file.content_type, size, digest.hexdigest())
     except OSError as exc:
         raise HTTPException(507, "本地磁盘空间不足或无法写入文件") from exc
 
 
-def canonicalize_attachments(attachments: list[Attachment], *, limit: int = MAX_ATTACHMENTS) -> list[Attachment]:
+def canonicalize_attachments(attachments: list[Attachment], *, limit: int | None = MAX_ATTACHMENTS) -> list[Attachment]:
     """核对客户端提交的文件 ID，并从磁盘重新生成可信路径和大小。"""
-    if len(attachments) > limit:
+    if limit is not None and len(attachments) > limit:
         raise ValueError(f"每项最多添加 {limit} 个文件")
     seen: set[str] = set()
     result: list[Attachment] = []
+    # One account-local scan for a large message instead of one walk per ID.
+    lookup = None
+    if len(attachments)>MAX_ATTACHMENTS:
+        wanted={a.file_id for a in attachments if re.fullmatch(r'[a-f0-9]{8,32}',a.file_id)}
+        lookup={}
+        for candidate in ATTACH_DIR.rglob('*_*'):
+            key=candidate.name.partition('_')[0]
+            if key in wanted and candidate.is_file():
+                lookup.setdefault(key,candidate)
     for attachment in attachments:
         if attachment.file_id in seen:
             raise ValueError("不能重复添加同一个文件")
         seen.add(attachment.file_id)
-        path = find_file(attachment.file_id)
-        if path is None:
+        path = lookup.get(attachment.file_id) if lookup is not None else find_file(attachment.file_id)
+        if path is None or not path.resolve().is_relative_to(ATTACH_DIR.resolve()):
             raise ValueError(f"附件不存在：{attachment.filename}")
         actual_name = path.name.split("_", 1)[1]
-        supplied_name = Path(attachment.filename.replace("\\", "/")).name.strip()
         result.append(Attachment(
             file_id=attachment.file_id,
-            filename=(supplied_name or actual_name)[:255],
+            filename=download_name(attachment.file_id,path)[:255],
             path=path.relative_to(DATA_DIR).as_posix(),
             size=path.stat().st_size,
             mime=mimetypes.guess_type(actual_name)[0] or "application/octet-stream",
@@ -171,17 +190,31 @@ async def upload_attachment(file: UploadFile):
 
 
 def download_name(file_id: str, path: Path) -> str:
+    from ..file_metadata import display_name
     try:
         name = json.loads((ATTACH_DIR / '.names' / (file_id + '.json')).read_text(encoding='utf-8'))['filename']
         if isinstance(name, str) and name.strip():
-            return Path(name.replace('\\', '/')).name
+            return display_name('attachment',file_id,Path(name.replace('\\', '/')).name)
     except (OSError, ValueError, KeyError, TypeError):
         pass
-    return path.name.split('_', 1)[1]
+    return display_name('attachment',file_id,path.name.split('_', 1)[1])
 
 
 class AttachmentResolution(BaseModel):
     file_ids: list[str] = Field(max_length=100)
+
+
+def display_items(items):
+    """Resolve renamed labels on read without rewriting historical memory content."""
+    from ..file_metadata import display_name
+    names={}
+    for item in items:
+        for attachment in item.get('attachments',[]):
+            identity=attachment['file_id']
+            if identity not in names:
+                names[identity]=display_name('attachment',identity,attachment['filename'])
+            attachment['filename']=names[identity]
+    return items
 
 
 @router.post('/attachments/resolve')
@@ -193,6 +226,16 @@ def resolve_attachments(req: AttachmentResolution):
         if path is not None:
             files[file_id] = {'filename': download_name(file_id, path)}
     return {'files':files}
+
+
+@router.get("/attachments/{file_id}/name")
+def attachment_name(file_id: str):
+    from .. import file_resources
+    try:
+        row=file_resources.register_attachment(file_id)
+        return {**file_resources.public(row),'file_id':file_id}
+    except (ValueError,OSError):
+        raise HTTPException(404,'附件已失效') from None
 
 
 @router.get("/attachments/{file_id}")
@@ -229,6 +272,13 @@ async def delete_attachment(file_id: str):
         raise HTTPException(409,'附件仍被记忆或待办引用，请先移除关联')
     if any(a.file_id==file_id for a in held_attachments()):
         raise HTTPException(409,'附件仍由回收站保留，请恢复记录或在回收站永久清理')
-    p.unlink()
+    from .. import file_metadata
+    with file_metadata.LOCK.instance():
+        sidecar=file_metadata._path('attachment',file_id)
+        digest=file_metadata.read('attachment',file_id).get('content_sha256')
+        p.unlink()
+        if not sidecar.parent.is_symlink():sidecar.unlink(missing_ok=True)
+        if re.fullmatch('[a-f0-9]{64}',str(digest)) and not file_metadata.PRIVATE_INDEX.is_symlink():
+            (file_metadata.PRIVATE_INDEX/('vision-'+digest+'.json')).unlink(missing_ok=True)
     (ATTACH_DIR / '.names' / (file_id + '.json')).unlink(missing_ok=True)
     return {"deleted": True}

@@ -8,6 +8,10 @@ from backend.memory.schema import MemoryItem
 from backend.todos import TodoInput,TodoPatch
 from backend.persistence.core_store import CoreStore
 
+from backend.tests.plugin_fixtures import installed_features
+setUpModule = installed_features('diet', 'career')
+
+
 class GoalTests(unittest.TestCase):
     def setUp(self):
         self.temp=tempfile.TemporaryDirectory();self.service=GoalService(Path(self.temp.name));self.db=self.service.db

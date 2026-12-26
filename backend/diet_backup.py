@@ -12,6 +12,41 @@ def export_bytes():
     return json.dumps({'version':1,'collections':data},ensure_ascii=False,allow_nan=False).encode('utf-8'), sum(map(len,data.values()))
 
 
+def validate_corrections(entries):
+    from .diet_reconcile import Reference
+    by_id={r['id']:r for r in entries}
+    parents={}
+    for row in entries:
+        if 'correction_undone' in row and (row['correction_undone'] is not True or
+                row['status']!='deleted' or not row.get('replaces')):
+            raise ValueError('撤销修正状态无效')
+        if 'replaces' not in row:continue
+        refs=row['replaces']
+        if not isinstance(refs,list) or not 1<=len(refs)<=20:raise ValueError('热量修正条数无效')
+        seen=set()
+        for raw in refs:
+            ref=Reference.model_validate(raw)
+            old=by_id.get(ref.id)
+            if not old or ref.id in seen or ref.id==row['id']:
+                raise ValueError('热量修正缺少有效原记录')
+            seen.add(ref.id)
+            if row.get('correction_undone'):continue
+            if (old['status']!='deleted' or old.get('superseded_by')!=row['id']
+                    or old['revision']!=ref.revision or old['day']!=row['day'] or old['meal']!=row['meal']):
+                raise ValueError('热量修正与原记录不一致')
+            parents[ref.id]=row['id']
+    checked=set()
+    for row in entries:
+        key=row['id']
+        if row.get('superseded_by')!=parents.get(key):raise ValueError('热量修正关联已失效')
+        visited=set()
+        while key in parents and key not in checked:
+            if key in visited:raise ValueError('热量修正关联出现循环')
+            visited.add(key)
+            key=parents[key]
+        checked.update(visited)
+
+
 def validate(raw):
     if len(raw)>50*1024*1024: raise ValueError('饮食备份超过50MB')
     data=json.loads(raw)
@@ -58,6 +93,10 @@ def validate(raw):
                     if not 1<=len(items)<=20: raise ValueError('食物条目数量无效')
                     portions=[]
                     for item in items:
+                        if 'reported' in item:
+                            from .diet import ReportedMeasure
+                            ReportedMeasure.model_validate(item['reported'])
+                        if 'repeated' in item and item['repeated'] is not True:raise ValueError('复用记录标志无效')
                         f=food(item['food'])
                         portion=PortionInput(name=f['name'],amount=item['amount'],unit=item['unit'],**{k:f.get(k) for k in NUTRIENTS})
                         if key=='diet_entries' and (portion.amount is None or f.get('kcal') is None): raise ValueError('已确认记录缺少用量或热量')
@@ -70,6 +109,7 @@ def validate(raw):
                         if row['totals']!=totals(items): raise ValueError('草稿统计不一致')
                         if row.get('source_id') is not None and not re.fullmatch(r'diet-draft:[\w-]{8,80}',row['source_id']): raise ValueError('请求标识无效')
                         if row.get('origin') not in ('manual','ai','text') or len(row.get('raw_text',''))>16000: raise ValueError('草稿来源无效')
+    validate_corrections(collections['diet_entries'])
     entry_ids={row['id'] for row in collections['diet_entries']}
     for row in collections['diet_drafts']:
         if row['status']=='confirmed' and (not isinstance(row.get('entry_ids'),list) or not set(row['entry_ids'])<=entry_ids): raise ValueError('确认草稿缺少对应饮食记录')
@@ -87,4 +127,5 @@ def restore(db, collections, mode):
                 if key=='diet_drafts' and row.get('source_id') and db.execute("SELECT 1 FROM records WHERE collection='diet_drafts' AND source_id=?",(row['source_id'],)).fetchone():
                     raise ValueError('草稿请求标识冲突，未恢复数据')
                 diet_store.put(db,key,row);count+=1
+        validate_corrections(diet_store.rows(db,'diet_entries',limit=100000))
         return count

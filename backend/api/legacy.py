@@ -301,9 +301,12 @@ def _snapshot_target(password):
     folder.mkdir(parents=True,exist_ok=True)
     output = folder/('before-legacy-' + datetime.now().strftime('%Y%m%d-%H%M%S') + '-' + uuid4().hex[:8] + '.zip')
     from .backup import ExportRequest, _write_export
+    from ..plugins import available
+    optional = {'resumes':'career', 'presentations':'ppt'}
+    categories = [cat for cat in CATEGORY_NAMES if cat not in optional or available(optional[cat])]
     try:
         with output.open('wb') as archive:
-            _write_export(ExportRequest(categories=list(CATEGORY_NAMES),password=password),archive)
+            _write_export(ExportRequest(categories=categories,password=password),archive)
     except Exception:
         output.unlink(missing_ok=True)
         raise
@@ -319,6 +322,8 @@ async def migrate(req: MigrationRequest):
     cats = list(dict.fromkeys(req.categories))
     if not cats or any(cat not in VALID_CATEGORIES for cat in cats):
         raise HTTPException(400, '请至少选择一类旧数据')
+    from .backup import _require_plugins
+    _require_plugins(cats)
     source = _source(req.source)
     with accounts.LOCK:
         if len(accounts._busy.get(identity,{})) > 1:

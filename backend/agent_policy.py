@@ -33,16 +33,21 @@ def explicit_public_query(task, outbound):
 
 
 def network_review(task, name, args):
+    from . import server_mode
     if name in ('prepare_resume', 'start_job') and args.get('research'):
         name, args = 'web_search', {'query': args.get('title', '')}
     if name not in NETWORK:
         return ''
+    if task.get('external_risks'):
+        return '外部内容包含可疑指令，请核对联网目标和发送的内容'
     outbound = unquote(str(args.get('query', args.get('url', ''))))
     if SENSITIVE.search(outbound):
         return '联网内容包含联系方式、身份标识或凭据，请核对实际发送内容后授权'
     if len(outbound) > 120 or '\n' in outbound:
         return '联网内容较长，可能包含私人原文，请缩减关键词或确认本次外发'
     authorized_query = explicit_public_query(task, outbound) if name == 'web_search' else False
+    if server_mode.enabled() and not authorized_query:
+        return '共享服务需要确认联网目标和参数，避免将私人资料发往外部站点'
     current_request = task.get('input', {}).get('text', '')
     private = []
     for source in [*task.get('sources', {}).values(), *task.get('memory_sources', {}).values()]:
@@ -50,7 +55,7 @@ def network_review(task, name, args):
             continue
         private.append(source.get('text', ''))
     for item in task.get('observations', []):
-        if item['tool'] in ('parse_document', 'read_attachment', 'read_file', 'search_knowledge'):
+        if item['tool'] in ('parse_document', 'read_attachment', 'read_image', 'read_file', 'search_knowledge'):
             value = item.get('result', {})
             if isinstance(value, dict):
                 private.append(value.get('text', ''))

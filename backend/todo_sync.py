@@ -38,10 +38,17 @@ def bootstrap(db):
         journal(db, [json.loads(r[0]) for r in db.execute("SELECT body FROM records WHERE collection='todos'")])
 
 
+def _device_todo(body):
+    # A todo-only device has no permission to enumerate archive references.
+    item = json.loads(body)
+    item.pop('reference_memory_ids', None)
+    return item
+
+
 def state(db, identity):
     row = db.execute('SELECT revision,body FROM todo_versions WHERE id=?', (identity,)).fetchone()
     return {'id': identity, 'revision': row[0] if row else 0,
-            'todo': json.loads(row[1]) if row and row[1] else None}
+            'todo': _device_todo(row[1]) if row and row[1] else None}
 
 
 def pull(store, after=0, limit=200):
@@ -52,7 +59,7 @@ def pull(store, after=0, limit=200):
             raise HTTPException(409, '同步游标不属于当前数据源，请重新配对，保留本地未同步修改')
         rows = list(db.execute('SELECT seq,id,body FROM todo_changes WHERE seq>? ORDER BY seq LIMIT ?', (after, limit)))
         cursor = rows[-1][0] if rows else after
-        return {'changes': [{'id': r[1], 'revision': r[0], 'todo': json.loads(r[2]) if r[2] else None} for r in rows],
+        return {'changes': [{'id': r[1], 'revision': r[0], 'todo': _device_todo(r[2]) if r[2] else None} for r in rows],
                 'cursor': cursor, 'has_more': cursor < high}
 
 

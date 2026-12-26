@@ -1,0 +1,94 @@
+name: personal-memory
+services:
+  app:
+    image: personal-memory-app:local
+    build:
+      context: ../..
+      dockerfile: deploy/cloud/Dockerfile
+    restart: unless-stopped
+    user: "10001:10001"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    environment:
+      PM_ENCRYPTED_STATE: "1"
+      PM_PLUGIN_STORE_URL: ${PM_PLUGIN_STORE_URL:-}
+      PM_SERVER_ORIGINS: https://${PM_DOMAIN:?Set PM_DOMAIN in .env}
+      PM_MODEL_ORIGINS: ${PM_MODEL_ORIGINS:-https://api.deepseek.com,https://api.siliconflow.cn,https://api.openai.com}
+    volumes:
+      - type: bind
+        source: /srv/pm-private/state
+        target: /state
+        bind: {create_host_path: false}
+    secrets: [master_key, volume_device]
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=268435456,uid=10001,gid=10001,mode=1770
+    pids_limit: 256
+    mem_limit: ${PM_APP_MEMORY_LIMIT:-1400m}
+    stop_grace_period: 45s
+    networks:
+      cloud:
+        ipv4_address: 172.29.17.3
+    healthcheck:
+      test: [CMD, python, -c, "import os,urllib.request; r=urllib.request.Request('http://127.0.0.1:8000/health',headers={'Host':os.environ['PM_SERVER_ORIGINS'][8:],'X-Forwarded-Proto':'https'}); urllib.request.urlopen(r,timeout=5).close()"]
+      interval: 30s
+      timeout: 8s
+      retries: 3
+      start_period: 40s
+    logging:
+      driver: json-file
+      options: {max-size: 10m, max-file: '3'}
+  snapshot:
+    image: personal-memory-app:local
+    profiles: [maintenance]
+    user: "10001:10001"
+    network_mode: none
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 512m
+    command: ["python", "-m", "backend.cloud_snapshot"]
+    volumes:
+      - {type: bind, source: /srv/pm-private/snapshot, target: /snapshot, read_only: true, bind: {create_host_path: false}}
+      - {type: bind, source: /srv/pm-private/scratch, target: /scratch, bind: {create_host_path: false}}
+      - {type: bind, source: /var/backups/personal-memory, target: /archives, bind: {create_host_path: false}}
+    secrets: [backup_key, volume_device]
+  gateway:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt: [no-new-privileges:true]
+    ports: ['80:80', '443:443', '443:443/udp']
+    environment:
+      PM_DOMAIN: ${PM_DOMAIN:?Set PM_DOMAIN in .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./public:/srv/mobile:ro
+      - certificates:/data
+      - caddy_config:/config
+    depends_on:
+      app:
+        condition: service_healthy
+    mem_limit: 192m
+    networks:
+      cloud:
+        ipv4_address: 172.29.17.2
+    logging:
+      driver: json-file
+      options: {max-size: 10m, max-file: '3'}
+secrets:
+  master_key:
+    file: /srv/pm-private/secrets/master.key
+  backup_key:
+    file: /srv/pm-private/secrets/backup.key
+  volume_device:
+    file: /srv/pm-private/secrets/volume-device
+volumes:
+  certificates:
+  caddy_config:
+networks:
+  cloud:
+    ipam:
+      config:
+        - subnet: 172.29.17.0/24

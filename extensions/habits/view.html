@@ -1,0 +1,19 @@
+<section id="view-habits" class="view" hidden>
+  <div class="pw pw-habits">
+    <header class="pw-hero">
+      <div><h1>习惯打卡</h1><p>按自己的节奏坚持，休息日不影响连续记录。</p></div>
+      <img src="/static/assets/library-reference/reading-cat.png" alt="">
+      <button class="pw-primary" data-act="new">＋ 新建习惯</button>
+    </header>
+    <div class="pw-bar pw-period">
+      <div><button data-act="prev" aria-label="上一周">‹</button>
+        <input type="date" aria-label="选择日期" min="1900-01-01">
+        <button data-act="next" aria-label="下一周">›</button>
+        <button data-act="today">今天</button>
+      </div>
+      <button data-act="refresh">刷新</button>
+    </div>
+    <div class="pw-totals"></div>
+    <div class="pw-content" aria-live="polite"></div>
+  </div>
+</section>

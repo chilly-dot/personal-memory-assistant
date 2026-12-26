@@ -15,7 +15,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from .job_agent import TaskStore
+from .agent_store import TaskStore
 from .memory.retrieval_index import terms
 
 CHUNK = 800
@@ -132,7 +132,7 @@ def record_task(db,task):
 def upgrade_task(task):
     """Freeze legacy ownership before Continue mutates answers/reply/status."""
     if task.get('kind')=='conversation' and not task.get('input',{}).get('team_space') and 'conversation_log' not in task:
-        from .job_agent import stamp
+        from .agent_store import stamp
         rows=originals(task)
         for row in rows:
             if not row['recorded_at']:

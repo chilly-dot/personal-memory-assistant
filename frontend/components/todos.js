@@ -6,6 +6,7 @@ import {filterTodoItems,todoEmptyState} from './todo-view-model.js';
 import {createTodoIntent} from './todo-create-intent.js';
 import {changedFields} from './editor-drafts.js';
 import {mountEditorDrafts} from './editor-draft-ui.js';
+import {showReferences} from './memory-todos.js';
 import {undoDelete} from './recycle-bin.js';
 
 const $ = (id) => document.getElementById(id);
@@ -179,17 +180,25 @@ function render() {
       <div class="todo-check">${item.status === 'pending' ? `<button type="button" data-action="complete" aria-label="完成 ${esc(item.title)}" title="标记完成">○</button>` : '<span title="已完成">✓</span>'}</div>
       <div class="todo-main"><h3>${esc(item.title)}</h3>${item.notes ? `<p>${esc(item.notes)}</p>` : ''}
         <div class="todo-meta"><span class="due${item.overdue ? ' late' : ''}">${item.overdue ? '逾期 · ' : ''}${esc(due)}</span><span class="priority ${esc(item.priority)}">${esc(labels[item.priority] || '普通')}</span><span>${item.priority_mode==='manual'?'手动锁定':item.priority_origin==='ai'?'AI判断':'本地自动判断'}</span>${item.urgency?`<span>${esc(item.urgency.label)}</span>`:''}${item.repeat !== 'none' ? `<span class="repeat">↻ ${esc(repeats[item.repeat])}</span>` : ''}${item.status === 'completed' ? '<span>已完成</span>' : ''}</div>
+        <button type="button" data-action="references">↗ ${item.memory_id||item.reference_memory_ids?.length?'查看记忆 · '+((item.reference_memory_ids?.length||0)+Number(!!item.memory_id)):'关联记忆'}</button>
         ${item.priority_reason?`<small class="todo-priority-reason">${esc(item.priority_reason)}</small>`:''}
         ${item.time_warnings?.length?`<ul class="todo-time-warnings">${item.time_warnings.map(w=>`<li>${esc(w)}</li>`).join('')}</ul>`:''}
         ${(item.time_points||[]).length?`<ul class="todo-key-times">${item.time_points.map(p=>`<li><b>${esc(p.label)}</b> · ${esc(p.at.replace('T',' '))}</li>`).join('')}</ul>`:''}
         <small class="todo-alarm-note">${item.alarm_enabled===false?'闹钟已关闭':!item.due_at&&!item.time_points?.length?'尚无明确时间，请补充后才会触发闹钟':item.priority==='critical'?'闹钟：提前7/3/1天、当天及到点；未确认每5分钟重复':'闹钟：按重要程度分阶段提醒'}</small>
         ${files.length ? `<div class="todo-files">${files.map(fileLinks).join('')}</div>` : ''}
-      </div><div class="todo-actions"><button type="button" data-action="edit" title="编辑">编辑</button><button type="button" data-action="delete" title="删除">删除</button></div>
+      </div><div class="todo-actions">${item.status==='pending'?'<button type="button" data-action="focus" title="为这项待办开始专注">专注</button>':''}<button type="button" data-action="edit" title="编辑">编辑</button><button type="button" data-action="delete" title="删除">删除</button></div>
     </article>`;
   }).join('');
 }
 
-export async function refreshTodos() {
+export async function refreshTodos(focusId='') {
+  if(typeof focusId!=='string')focusId='';
+  if(focusId){
+    clearTimeout(searchTimer);
+    $('todo-search').value='';
+    setStatus('all');
+    clearRefinements();
+  }
   if (!$('todo-list')) return;
   const request=++requestId;
   $('todo-list').setAttribute('aria-busy','true');
@@ -206,6 +215,13 @@ export async function refreshTodos() {
     $('todo-stat-completed').textContent = stats.completed;
     $('todo-pending-count').textContent = stats.pending;
     render();
+    if(focusId){
+      const card=Array.from($('todo-list').querySelectorAll('.todo-card')).find(c=>c.dataset.id===focusId);
+      if(!card)return toast('待办已变更，请刷新核对','warn');
+      card.tabIndex=-1;
+      card.focus({preventScroll:true});
+      card.scrollIntoView({block:'center',behavior:'instant'});
+    }
   } catch (error) {
     if(request!==requestId)return;
     $('todo-list').innerHTML = `<div class="todo-empty"><b>加载待办失败</b><small>${esc(error.message)}</small><button type="button" class="sb-btn primary" data-todo-empty="retry">重新加载</button></div>`;
@@ -257,7 +273,7 @@ export function initTodos() {
     }
     if(!event.target.closest('[data-todo-recover]'))return;
     saving=true;form.inert=true;form.setAttribute('aria-busy','true');
-    try{await createIntent.resume();toast('原保存已核对，请以当前列表为准','ok');await refreshTodos();window.dispatchEvent(new Event('todo-changed'));}
+    try{await createIntent.resume();toast('原保存已核对，请以当前列表为准','ok');await refreshTodos();window.dispatchEvent(new CustomEvent('todo-changed',{detail:{listUpdated:true}}));}
     catch(error){toast(error.message,'err');}
     finally{saving=false;form.inert=false;form.removeAttribute('aria-busy');showRecovery();}
   });
@@ -319,7 +335,7 @@ export function initTodos() {
       draftController.saved();
       resetForm();
       await refreshTodos();
-      window.dispatchEvent(new Event('todo-changed'));
+      window.dispatchEvent(new CustomEvent('todo-changed',{detail:{listUpdated:true}}));
     } catch (error) { if(id&&error.status===409&&error.current)showConflict(error.current);toast(error.message,'err'); }
     finally { saving = false; form.inert=false; form.removeAttribute('aria-busy'); $('todo-save').disabled = false; renderAttachments(); showRecovery(); }
   });
@@ -335,6 +351,8 @@ export function initTodos() {
     if (!button || !card) return;
     const item = items.find(row => row.id === card.dataset.id);
     if (!item) return;
+    if (button.dataset.action === 'references') return showReferences(item);
+    if (button.dataset.action === 'focus') return window.switchView('focus',item.id);
     if (button.dataset.action === 'edit') {
       if (uploading || saving) { toast('请等当前操作完成', 'warn'); return; }
       draftController.beforeChange();loadEditor(item);
@@ -342,7 +360,7 @@ export function initTodos() {
       window.pmMarkClean?.(form);
       return;
     }
-    if (button.dataset.action === 'delete' && !window.confirm(`将「${item.title}」及关联记忆移入回收站？附件会保留，可从回收站恢复。`)) return;
+    if (button.dataset.action === 'delete' && !window.confirm(`将「${item.title}」${item.memory_id?'及其同步副本':''}移入回收站？引用的原记忆会保留。`)) return;
     button.disabled = true;
     try {
       if (button.dataset.action === 'complete') {
@@ -356,10 +374,11 @@ export function initTodos() {
         if ($('todo-edit-id').value === item.id){draftController.beforeChange();resetForm();}
       }
       await refreshTodos();
-      window.dispatchEvent(new Event('todo-changed'));
+      window.dispatchEvent(new CustomEvent('todo-changed',{detail:{listUpdated:true}}));
     } catch (error) { button.disabled = false; toast(error.message, 'err'); }
   });
   renderAttachments();
-  refreshTodos();
-  window.addEventListener('todo-changed',()=>{if(document.body.dataset.view==='todos')void refreshTodos();});
+  window.addEventListener('todo-changed',e=>{
+    if(!e.detail?.listUpdated&&document.body.dataset.view==='todos')void refreshTodos();
+  });
 }

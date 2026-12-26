@@ -8,7 +8,7 @@ import { normalizeImageConfig } from './image-config.js?v=pm33';
 import { loadStartupSetting } from './desktop.js?v=desktop1';
 import { initRetrievalControls } from './retrieval-controls.js';
 import {initEmbeddingSettings} from './embedding-settings.js';
-import { initDevices } from './devices.js?v=devices1';
+import { initDevices } from './devices.js?v=devices3';
 import {initPreferences} from './preferences.js';
 
 let refreshRetrieval = async () => {};
@@ -304,6 +304,12 @@ function initBackupUI() {
   const embChk = document.getElementById('bk-emb');
   const pwdInput = document.getElementById('bk-password');
   const exportFormat = document.getElementById('bk-export-format');
+  if (window.pmCloudMode && exportFormat) {
+    exportFormat.value = 'encrypted';
+    exportFormat.disabled = true;
+    pwdInput.placeholder = '至少 12 位，建议使用独立的长密码';
+    document.getElementById('bk-format-hint').textContent = '云端加密保存文件内容和名称。请用新版助手恢复，单独保管备份密码。';
+  }
   const cancelExport = document.getElementById('bk-export-cancel');
   let activeExportJob = null;
   let exportController = null;
@@ -400,13 +406,16 @@ function initBackupUI() {
 
   // 导出
   document.getElementById('bk-export')?.addEventListener('click', async () => {
-    const categories = ['bk-memory', 'bk-todos', 'bk-resume', 'bk-ppt', 'bk-agent', 'bk-llm', 'bk-emb', 'bk-diet']
+    const categories = ['bk-memory', 'bk-todos', 'bk-resume', 'bk-ppt', 'bk-agent', 'bk-llm', 'bk-emb', 'bk-diet', 'bk-inbox', 'bk-ledger', 'bk-habits', 'bk-reviewcards', 'bk-minutes','bk-journal','bk-priorities','bk-focus','bk-playbooks','bk-quicknotes','bk-readinglist','bk-decisions']
       .map(id => document.getElementById(id)?.checked)
-      .map((on, i) => (on ? ['memory', 'todos', 'resumes', 'presentations', 'agents', 'llm_key', 'embedding', 'diet'][i] : null))
+      .map((on, i) => (on ? ['memory', 'todos', 'resumes', 'presentations', 'agents', 'llm_key', 'embedding', 'diet','inbox','ledger','habits','reviewcards','minutes','journal','priorities','focus','playbooks','quicknotes','readinglist','decisions'][i] : null))
       .filter(Boolean);
     if (!categories.length) { toast('请至少选择一类数据', 'err'); return; }
     const password = document.getElementById('bk-password')?.value || '';
     const archiveFormat = exportFormat?.value || 'encrypted';
+    if (window.pmCloudMode && password.trim().length < 12) {
+      toast('云端备份密码至少需要 12 位', 'err'); return;
+    }
     if (password.length < 4) {
       toast('账号备份需要设置至少 4 位备份密码', 'err'); return;
     }
@@ -561,8 +570,13 @@ function initBackupUI() {
       const r = await fetch('/api/backup/import', { method: 'POST', body: fd });
       const j = await r.json();
       if (!r.ok) throw new Error(j.detail || 'HTTP ' + r.status);
-      toast(`导入完成（${mode === 'merge' ? '合并去重' : '覆盖替换'}）✅`, 'ok');
-      importStatus.textContent = `导入完成（${mode === 'merge' ? '合并去重' : '覆盖替换'}）。`;
+      const reports = j.accounts ? Object.values(j.accounts) : [j];
+      const conflicts = reports.flatMap(r => Object.values(r.conflicts || {})).reduce((a,b) => a+b,0);
+      const message = conflicts ? `合并完成，有 ${conflicts} 条记录存在差异，已保留本机版本。请保留原备份以便核对。`
+        : `导入完成（${mode === 'merge' ? '合并去重' : '覆盖替换'}）。`;
+      toast(message, conflicts ? 'warn' : 'ok');
+      importStatus.textContent = message;
+      window.dispatchEvent(new Event('todo-changed'));
       refreshBackupSource();
       window.refreshLibrary?.();
       if (mode === 'replace') setTimeout(() => location.reload(), 1200);
@@ -732,8 +746,10 @@ function renderPreview(preview) {
   const icon = { memory: '🗂', todos: '✅', resumes: '📄', presentations: '🎓', agents: '🤖', llm_key: '🔑', embedding: '🧭' };
   box.innerHTML = preview.categories.map(c => {
     let detail = '';
-    if (c.key === 'memory') detail = `${c.semantic} 条档案 · ${c.episodic} 条摘要 · ${c.working || 0} 条对话 · ${c.attachments} 个附件`;
+    if (c.requires_plugin) detail = '请先在插件中心启用「'+c.requires_plugin+'」再恢复这项数据';
+    else if (c.key === 'memory') detail = `${c.semantic} 条档案 · ${c.episodic} 条摘要 · ${c.working || 0} 条对话 · ${c.attachments} 个附件`;
     else if (c.key === 'todos') detail = `${c.items} 条待办`;
+    else if (c.record_plugin) detail = c.items+' 条记录'+(c.conflicts ? ' · '+c.conflicts+' 条内容不同，合并将保留本机版本' : '');
     else if (c.key === 'diet') detail = `${c.items} 条饮食、目标与体重数据`;
     else if (c.key === 'resumes') detail = c.items ? '1 份简历数据' : '空数据';
     else if (c.key === 'presentations') detail = `${c.items} 份学术PPT作品${c.material_groups ? ` · ${c.material_groups} 组论文与截图素材` : ''}`;
@@ -747,7 +763,7 @@ function renderPreview(preview) {
   // 分类只显示一组勾选，直接用于导入请求。
   const cats = document.getElementById('bk-import-cats');
   cats.innerHTML = preview.categories.map(c =>
-    `<label class="bk-check"><input type="checkbox" value="${c.key}" checked> ${c.label}</label>`).join('');
+    `<label class="bk-check"><input type="checkbox" value="${c.key}" ${c.requires_plugin?'disabled':'checked'}> ${c.label}</label>`).join('');
   cats.hidden = false;
   box.hidden = false;
 }

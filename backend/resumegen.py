@@ -147,15 +147,7 @@ def fallback(project, note="已按原文分项，未调用模型"):
     return {"blocks": blocks, "role": str(project.get("role") or ""), "missing": missing, "warnings": [], "note": note}
 
 
-def parse_json(text):
-    text = re.sub(r"<think>[\s\S]*?</think>", "", text, flags=re.I).strip()
-    try:
-        return json.loads(text)
-    except ValueError:
-        match = re.search(r"\{[\s\S]*\}", text)
-        if match:
-            return json.loads(match[0])
-        raise ValueError("模型输出不是 JSON")
+from .model_json import parse_json
 
 
 def validate_suggestion(raw, project, block_key=None):
@@ -300,7 +292,7 @@ def render_html(data, variant=None):
         raise ValueError("未知专业版式")
     from .resume_layout import personal_fields, custom_sections, section_order, section_options, reference_blocks
     reference = variant == 'reference'
-    assets = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parents[1])) / "frontend" / "assets"
+    assets = Path(__file__).resolve().parents[1] / "frontend" / "assets"
     css = (assets / "resume-professional.css").read_text(encoding="utf-8")
     pads = {"standard": (46, 52), "project": (38, 48), "compact": (34, 44), "reference": (34, 26)}
     top, side = pads[variant]

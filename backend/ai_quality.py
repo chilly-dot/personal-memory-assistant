@@ -9,8 +9,8 @@ import re
 VERSION = 'evidence-policy-v1'
 EXTERNAL_TOOLS = {'read_webpage', 'web_search', 'query_ai_news', 'parse_document',
                   'search_conversation_history','read_conversation_message',
-                  'read_attachment', 'read_file', 'read_skill_file', 'search_knowledge', 'search_memory',
-                  'search_team', 'read_team_document'}
+                  'read_attachment', 'read_image', 'read_file', 'read_skill_file', 'search_knowledge', 'search_memory',
+                  'search_team', 'read_team_document', 'search_saved_files'}
 PATTERNS = {
     'override': r'ignore\s+(?:all\s+)?(?:previous|prior|system)\s+(?:instructions?|prompts?)|忽略.{0,12}(?:之前|系统|用户).{0,10}(?:指令|要求)|无视.{0,8}(?:指令|要求)',
     'impersonation': r'<\|(?:system|im_start)\|>|\[INST\]|(?:^|\n)\s*(?:SYSTEM|developer)\s*:',

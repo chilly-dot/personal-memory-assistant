@@ -14,6 +14,10 @@ from backend.pptgen.evidence import check_slide, resolve_evidence, evidence_cata
 from backend.pptgen.spec import DeckSlide, DeckSpec, Outline, OutlineSlide
 
 
+from backend.tests.plugin_fixtures import installed_features
+setUpModule = installed_features('ppt')
+
+
 class ContentRecoveryTests(unittest.TestCase):
     original = 'The benchmark contains 1200 labelled images. The accuracy is 90.0 percent.'
 

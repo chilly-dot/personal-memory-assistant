@@ -18,6 +18,10 @@ from backend.pptgen.figures import extract_pdf_figures
 from backend.pptgen.spec import DeckSlide, DeckSpec, _normalize_chart
 
 
+from backend.tests.plugin_fixtures import installed_features
+setUpModule = installed_features('ppt')
+
+
 class EvidenceTests(unittest.TestCase):
     def test_long_explanation_is_preserved_in_notes_without_cutting_a_sentence(self):
         long = '首先说明方法如何使用物理先验。' + '补充解释相关机制和适用条件。' * 6

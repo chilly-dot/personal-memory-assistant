@@ -52,17 +52,16 @@ class FileChatIntentTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(result.error)
         fake.assert_not_awaited()
 
-    async def test_ten_files_allowed_and_eleventh_rejected(self):
+    async def test_chat_accepts_more_than_ten_files(self):
         filenames = [f"材料-{index}.pdf" for index in range(10)]
         response = '{"action":"create_memory","memory":{"category":"other","title":"资料","text":"我的资料原件已存档"}}'
         fake = AsyncMock(return_value=response)
         with patch.object(file_chat.llm_client, "chat", fake):
             accepted = await file_chat.classify_file_chat("把这些资料存入记忆库", filenames, [])
-            rejected = await file_chat.classify_file_chat("把这些资料存入记忆库", filenames + ["多余.pdf"], [])
+            larger = await file_chat.classify_file_chat("把这些资料存入记忆库", filenames + ["更多.pdf"], [])
         self.assertEqual(accepted.action, "create_memory")
-        self.assertEqual(rejected.action, "none")
-        self.assertTrue(rejected.error)
-        fake.assert_awaited_once()
+        self.assertEqual(larger.action, "create_memory")
+        self.assertEqual(fake.await_count,2)
 
 
 if __name__ == "__main__":

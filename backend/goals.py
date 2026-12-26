@@ -106,6 +106,9 @@ class GoalService:
         return sorted([r for r in rows if include_archived or r['status']!='archived'],key=lambda r:(r['status']!='active',-r['updated_at']))
 
     def source(self,link,now=None):
+        from .plugins import available
+        pid={'diet_day':'diet','career':'career'}.get(link['kind'])
+        if pid and not available(pid):return None
         now=now or local_now();kind,identity=link['kind'],link['id'];row=None;state='current';facts={}
         if kind in ('memory','todo'):
             rows=self.db.read_ids('semantic.long' if kind=='memory' else 'todos',[identity]);row=rows[0] if rows else None
@@ -136,7 +139,7 @@ class GoalService:
                     quote+='\n已记录热量：'+(str(calorie)+' 千卡' if calorie is not None else '未填写')+f'；{missing} 项热量未填写。'
                 version=digest([entries,weights])
         else:
-            from .job_agent import TaskStore
+            from .agent_store import TaskStore
             # Explicit-root services are used in isolated data tests as well.
             row=TaskStore(self.db.root/'agents'/'tasks.sqlite3').get(identity)
             if row and row.get('kind')!='career':row=None
@@ -200,11 +203,13 @@ class GoalService:
                     'note':'仅依据手动关联记录；目标完成状态由你确认。候选建议不会自动执行。'}
 
     def candidates(self,identity,kind,query=''):
+        from .plugins import available
+        if kind in ('diet_day','career') and not available('career' if kind=='career' else 'diet'):return []
         self.required(identity)
         if kind in ('memory','todo'):ids=[r['id'] for r in self.db.read('semantic.long' if kind=='memory' else 'todos')]
         elif kind=='diet_day':ids=sorted({r['day'] for k in ('diet_entries','diet_weights') for r in self.db.read(k) if r.get('status','active')=='active'},reverse=True)
         else:
-            from .job_agent import TaskStore
+            from .agent_store import TaskStore
             ids=[r['id'] for r in TaskStore(self.db.root/'agents'/'tasks.sqlite3').all() if r.get('kind')=='career']
         result=[]
         for key in ids:

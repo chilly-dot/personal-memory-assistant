@@ -7,7 +7,8 @@ from fastapi.responses import Response
 from pydantic import Field
 from ..diet import (DietError, FoodInput, ProfileSave, DraftInput, DraftEdit, Revision, EntryEdit,
                     DayInput, WeightInput, diet_store, Input, MEALS, JournalDate)
-from .. import diet_ai
+from .. import diet_ai, diet_chat, diet_reconcile
+from ..diet import source_info, meal_detail
 
 router = APIRouter(prefix='/diet', tags=['diet'])
 
@@ -52,7 +53,17 @@ def save_profile(data: ProfileSave): return invoke(diet_store.save_profile, data
 
 
 @router.get('/day')
-def day(day: JournalDate = Query(default_factory=date.today)): return invoke(diet_store.summary, day)
+def day(day: JournalDate = Query(default_factory=date.today)):
+    result=invoke(diet_store.summary, day)
+    result['review']=invoke(diet_chat.review,result['entries'])
+    for row in result['entries']:
+        row['energy']=source_info(row)
+    return result
+
+
+@router.get('/review')
+def review():
+    return {'items':invoke(diet_chat.review)}
 
 
 @router.put('/days/{day}')
@@ -81,6 +92,16 @@ def confirm(identity: str, data: Revision): return invoke(diet_store.confirm, id
 
 @router.post('/drafts/{identity}/discard')
 def discard(identity: str, data: Revision): return invoke(diet_store.discard_draft, identity, data.expected_revision)
+
+
+@router.post('/corrections')
+def correct_calories(data: diet_reconcile.Correction):
+    return invoke(diet_reconcile.correct,data)
+
+
+@router.post('/corrections/{identity}/undo')
+def undo_calories(identity: str, data: Revision):
+    return invoke(diet_reconcile.undo,identity,data.expected_revision)
 
 
 @router.patch('/entries/{identity}')
@@ -121,7 +142,7 @@ def export(end: JournalDate = Query(default_factory=date.today), days: int = Que
     with diet_store.transaction() as db:
         rows = invoke(diet_store.rows, db, 'diet_entries', status='active', limit=50000, start=start, end=end)
     output = io.StringIO(newline=''); writer = csv.writer(output)
-    writer.writerow(['日期', '餐次', '食物', '品牌', '数量', '单位', '千卡', '蛋白质g', '碳水g', '脂肪g', '来源', '食物版本'])
+    writer.writerow(['日期', '餐次', '食物', '品牌', '数量', '单位', '千卡', '蛋白质g', '碳水g', '脂肪g', '来源', '食物版本', '热量范围', '热量依据', '餐食明细'])
     def safe(value):
         value = str(value)
         return "'" + value if value.lstrip().startswith(('=', '+', '-', '@', '\t', '\r')) else value
@@ -129,6 +150,9 @@ def export(end: JournalDate = Query(default_factory=date.today), days: int = Que
         if not start <= row['day'] <= str(end): continue
         writer.writerow([safe(row['day']), MEALS[row['meal']], safe(row['food']['name']), safe(row['food']['brand']),
                          row['amount'], row['unit'], *[row['totals'][key] if row['totals'][key] is not None else '' for key in ('kcal', 'protein_g', 'carb_g', 'fat_g')],
-                         row['food']['source'], row['food']['revision']])
+                         row['food']['source'], row['food']['revision'],
+                         '整餐' if meal_detail(row) is not None else '单项',
+                         {'personal':'个人历史估算','repeated':'沿用历史餐食','corrected':'手动修正','declared':'用户提供','ai':'AI 估算','fixed':'固定值','reference':'通用估算'}[source_info(row)['source']],
+                         safe(meal_detail(row) or '')])
     return Response('\ufeff' + output.getvalue(), media_type='text/csv; charset=utf-8',
                     headers={'Content-Disposition': f'attachment; filename="nutrition-{end}.csv"', 'Cache-Control': 'no-store'})

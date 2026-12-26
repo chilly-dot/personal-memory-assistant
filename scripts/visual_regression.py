@@ -45,7 +45,7 @@ with socket.socket() as sock:sock.bind(('127.0.0.1',0));port=sock.getsockname()[
 host=f'http://127.0.0.1:{port}'
 temporary=tempfile.TemporaryDirectory(prefix='visual-',dir=ROOT/'build')
 home=Path(temporary.name).resolve();assert home.is_relative_to((ROOT/'build').resolve())
-env={**os.environ,'PM_DATA_DIR':str(home/'data'),'PM_SKILLS_DIR':str(home/'skills'),'PM_APP_HOME':str(home)}
+env={**os.environ,'PM_DATA_DIR':str(home/'data'),'PM_SKILLS_DIR':str(home/'skills'),'PM_APP_HOME':str(home),'PM_QA_PPT':'1'}
 log=(OUT/'server.log').open('w',encoding='utf-8')
 server=subprocess.Popen([sys.executable,str(ROOT/'scripts/qa_server.py'),'--port',str(port)],cwd=ROOT,env=env,stdout=log,stderr=log,creationflags=subprocess.CREATE_NO_WINDOW)
 try:
@@ -63,11 +63,12 @@ try:
                 run('set','viewport',str(width),str(height))
                 open_app()
                 run('wait','--fn','!!window.pmAccount && !document.body.classList.contains("account-locked")')
+                if module=='ppt':run('wait','--fn','!!document.querySelector(\'[data-view="ppt"]:not([hidden])\')')
                 run('click',f'[data-view="{module}"]')
                 # Disable animation and hide time/SSE noise; preserve actual page styles/layout.
                 js('(()=>{const s=document.createElement("style");s.textContent="*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}.analog-clock,.event-list,.toast-root,#clock-time,#clock-date,canvas{visibility:hidden!important}";document.head.append(s);document.activeElement?.blur();return true})()')
                 if state not in ('loading',):
-                    condition={'stats':'document.querySelector("#stats-body").getAttribute("aria-busy")!=="true"','library':'!!document.querySelector("#lib-body").textContent.trim()','skills':'!!document.querySelector("#view-skills .view-load-status")&&(document.querySelector("#view-skills .view-load-status").hidden||document.querySelector("#view-skills .view-load-status button").hidden===false)','ppt':'!!document.querySelector("#ppt-scenario").options.length','chat':'document.querySelector("#chat-agent-mode")?.disabled===true'}[module]
+                    condition={'stats':'document.querySelector("#stats-body").getAttribute("aria-busy")!=="true"','library':'!!document.querySelector("#lib-body").textContent.trim()','skills':'!!document.querySelector("#view-skills .view-load-status")&&(document.querySelector("#view-skills .view-load-status").hidden||document.querySelector("#view-skills .view-load-status button").hidden===false)','ppt':'!!document.querySelector("#ppt-scenario")?.options.length','chat':'document.querySelector("#chat-agent-mode")?.disabled===true'}[module]
                     # Chat's checked/disabled toggle is initialized even on an API error.
                     if module=='chat' and state=='long':condition='!document.querySelector("#chat-agent-task").hidden'
                     if module=='chat' and state=='error':condition='document.querySelector("#chat-agent-unavailable")?.hidden===false'
@@ -227,6 +228,7 @@ try:
     urllib.request.urlopen(urllib.request.Request(host+'/qa/state',data=b'{"state":"recoverable"}',headers={'Content-Type':'application/json'})).close()
     open_app()
     run('wait','--fn','!!window.pmAccount && !document.body.classList.contains("account-locked")')
+    run('wait','--fn','!!document.querySelector(\'[data-view="ppt"]:not([hidden])\')')
     run('click','[data-view="ppt"]')
     run('wait','--fn','!!document.querySelector("[data-action=resume]")')
     check('PPT recoverable history has continue button', js('document.querySelector("[data-action=resume]").textContent.includes("继续生成")'))

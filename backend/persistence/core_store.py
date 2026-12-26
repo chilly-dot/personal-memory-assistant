@@ -148,6 +148,9 @@ class CoreStore:
             db.executemany('INSERT OR REPLACE INTO todo_revision_counters VALUES (?,?)',counters.items())
             rows=[dict(row) for row in rows]
             for row in rows:
+                # An absent optional field must not invalidate unrelated legacy revisions.
+                if not row.get('reference_memory_ids'):
+                    row.pop('reference_memory_ids', None)
                 before=old.get(row['id'])
                 if before:
                     a={k:v for k,v in before.items() if k!='revision'}

@@ -232,7 +232,9 @@ def authorize_accounts(ids, passwords):
 
 def matching_account(identity):
     record = next((a for a in accounts() if a['username'] == identity.get('username')), None)
-    if not record or not hmac.compare_digest(record['backup_verifier'], identity.get('backup_verifier', '')):
+    proof=identity.get('backup_verifier','')
+    known=([record['backup_verifier'],*record.get('backup_verifiers',[])[:10]] if record else [])
+    if not record or not isinstance(proof,str) or not any(isinstance(v,str) and hmac.compare_digest(v,proof) for v in known):
         raise HTTPException(403, '备份账号与本机账号不匹配，请先注册与备份相同的用户名和密码')
     return record
 
@@ -251,7 +253,7 @@ class AccountMiddleware:
         if path.startswith('/api/mobile/'):
             # Dedicated native-only protocol: never accept a browser cookie or
             # reuse a device bearer to authorize arbitrary APIs / execution tools.
-            from . import devices, server_mode
+            from . import devices
             from fastapi import HTTPException
             if not server_mode.enabled() and (request.url.hostname not in {'127.0.0.1', 'localhost', 'testserver'} or
                     (request.client and request.client.host not in {'127.0.0.1', '::1', 'testclient'})):
@@ -260,12 +262,16 @@ class AccountMiddleware:
                 return await JSONResponse({'detail': '移动接口仅接受已授权的原生客户端'}, 403)(scope, receive, send)
             if path == '/api/mobile/claim' and request.method == 'POST':
                 return await self.app(scope, receive, send)
-            allowed = {('/api/mobile/status', 'GET'), ('/api/mobile/todos/changes', 'GET'), ('/api/mobile/todos/operations', 'POST')}
+            allowed = {('/api/mobile/progress', 'POST'), ('/api/mobile/status', 'GET'), ('/api/mobile/todos/changes', 'GET'), ('/api/mobile/todos/operations', 'POST')}
+            workspace_paths = {('/api/mobile/workspace/records','GET'),('/api/mobile/workspace/operations','POST')}
+            allowed |= workspace_paths
             if (path, request.method) not in allowed:
                 return await JSONResponse({'detail': '设备权限不包含此操作'}, 403)(scope, receive, send)
             try:
                 header = request.headers.get('authorization', '')
                 record = devices.authenticate(header[7:] if header.startswith('Bearer ') else '', pending=path == '/api/mobile/status')
+                if (path,request.method) in workspace_paths and not record.get('workspace'):
+                    raise HTTPException(403,'请重新申请并批准资料同步权限；原待办授权不会自动扩大')
             except HTTPException as exc:
                 return await JSONResponse({'detail': exc.detail}, exc.status_code)(scope, receive, send)
             from . import desktop
@@ -283,7 +289,7 @@ class AccountMiddleware:
                 finally: guard.__exit__(None, None, None)
         with LOCK:
             record = authenticated(request.cookies.get(COOKIE))
-            legacy = getattr(self.owner.state, 'allow_legacy_test_access', False) and not getattr(sys, 'frozen', False)
+            legacy = not server_mode.enabled() and getattr(self.owner.state, 'allow_legacy_test_access', False) and not getattr(sys, 'frozen', False)
             if not record and not legacy:
                 return await JSONResponse({'detail': '请先登录本地账号'}, 401)(scope, receive, send)
             identity = record['id'] if record else ''

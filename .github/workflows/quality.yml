@@ -16,6 +16,14 @@ concurrency:
 jobs:
   quality:
     runs-on: windows-2025
+    # Independent runners report failures even if a different suite fails.
+    # Installer dispatch still requires one complete gate in the same workspace.
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: ${{ fromJSON(github.event_name == 'workflow_dispatch' && inputs.build_installer && '["all"]' || '["ui","backend-1","backend-2","backend-3","backend-4","evaluations","retrieval","ranking"]') }}
+    env:
+      PYTHONUTF8: '1'
     # Full local-model corpus checks plus Windows packaging can exceed 45 min.
     timeout-minutes: 150
     steps:
@@ -56,7 +64,7 @@ jobs:
       - name: Prepare verified public local reranker
         run: python scripts/prepare_team_reranker.py
       - name: Backend, frontend and reviewed visual gate
-        run: python scripts/quality_gate.py
+        run: python scripts/quality_gate.py --suite ${{ matrix.suite }}
       - name: Provision release tools
         if: github.event_name == 'workflow_dispatch' && inputs.build_installer
         shell: pwsh
@@ -74,7 +82,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: quality-evidence-${{ github.run_number }}
+          name: quality-evidence-${{ github.run_number }}-${{ matrix.suite }}
           path: build/quality/
           retention-days: 14
       - uses: actions/upload-artifact@v4

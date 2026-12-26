@@ -8,7 +8,7 @@ from typing import Annotated
 from .diet import (Input, PortionInput, DraftInput, DietError, diet_store, normalized,
                    NUTRIENTS, MEALS, JournalDate)
 from .llm.client import llm_client
-from .resumegen import parse_json
+from .model_json import parse_json
 from .config import config
 
 

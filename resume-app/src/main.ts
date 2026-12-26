@@ -4,7 +4,7 @@ import { createPinia } from 'pinia';
 import Antd from 'ant-design-vue';
 import App from './App.vue';
 import 'ant-design-vue/dist/reset.css';
-import 'virtual:svg-icons-register'
+import './registerIcons'
 import router from './router'; // 引入路由
 // 引入全局主题颜色
 import './assets/styles/theme.css';
@@ -18,7 +18,7 @@ import piniaPersist from 'pinia-plugin-persistedstate'
 import lazyLoad from './directives/lazyLoad';
 // import { ConfigProvider } from 'ant-design-vue';
 // svg插件配置代码
-// import 'virtual:svg-icons-register'
+// import './registerIcons'
 
 initAccountContext().then(() => {
 const pinia = createPinia()

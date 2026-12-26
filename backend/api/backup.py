@@ -18,6 +18,9 @@
 from __future__ import annotations
 
 import asyncio
+from ..component_registry import RECORD_BACKUPS, BACKUP_OWNERS
+import hashlib
+import os
 import io
 import json
 import re
@@ -40,6 +43,7 @@ from starlette.background import BackgroundTask
 from ..config import DATA_DIR, config
 from ..persistence.jsonl_store import JsonlStore
 from ..persistence.core_store import CoreStore
+from ..restore_merge import new_rows
 from ..todos import todo_store
 from ..runtime_paths import account_id, account_scope
 from .. import accounts
@@ -61,7 +65,7 @@ MEMORY_FILES = [
     "index.json",
     "memory-categories.json",
 ]
-VALID_CATEGORIES = {"memory", "todos", "diet", "llm_key", "embedding", "resumes", "presentations", "agents"}
+VALID_CATEGORIES = {*BACKUP_OWNERS, "memory", "todos", "llm_key", "embedding", "agents"}
 # 已压缩的媒体/压缩包再次 DEFLATE 通常收益很小；ZIP_STORED 仍会使用 AES 加密。
 STORED_SUFFIXES = {".mp4", ".mkv", ".mov", ".avi", ".webm", ".mp3", ".aac", ".ogg",
                    ".jpg", ".jpeg", ".png", ".webp", ".zip", ".7z", ".rar", ".gz",
@@ -74,7 +78,7 @@ class ExportCancelled(Exception):
 
 class ExportRequest(BaseModel):
     categories: list[str]
-    password: str = ""
+    password: str = Field(default="", repr=False)
     archive_format: Literal["encrypted", "compatible"] = "encrypted"
     account_ids: list[str] = Field(default_factory=list)
     account_passwords: dict[str, str] = Field(default_factory=dict, repr=False)
@@ -136,6 +140,8 @@ def _memory_backup_entries_locked() -> tuple[list[tuple[str, Path | bytes]], dic
     from ..routines import TEMPLATES
     entries.append(('memory/goals.json',json.dumps(CoreStore(DATA_DIR).read(GOALS),ensure_ascii=False).encode()))
     entries.append(('memory/routines.json',json.dumps(CoreStore(DATA_DIR).read(TEMPLATES),ensure_ascii=False).encode()))
+    from ..mobile_backup import export as mobile_export
+    entries.append(('memory/mobile-workspace.json',mobile_export(CoreStore(DATA_DIR))))
     from ..persistence.vector_store import vector_store
     raw, meta = vector_store.export_cache()
     if raw:
@@ -181,8 +187,63 @@ async def backup_source_info():
             "presentation_count": p_count}
 
 
+def _career_enabled():
+    from ..plugins import available
+    return available('career')
+
+
+def _extension_schema(pid):
+    from ..plugins import require
+    from importlib import import_module
+    if pid not in RECORD_BACKUPS:
+        raise ValueError('未知插件')
+    require(pid)
+    return import_module('backend.api.'+pid).BACKUP
+
+
+def _extension_rows(pid, raw):
+    schema=_extension_schema(pid)
+    try:
+        values=json.loads(raw)
+        # Never synthesize empty tables: replace leaves omitted collections intact.
+        if isinstance(values,list) and len(schema)==1:
+            values={next(iter(schema)):values}
+        if not isinstance(values,dict) or not values or not set(values)<=set(schema):
+            raise ValueError()
+        if set(values)!=set(schema) and (pid,tuple(values)) not in {
+                ('inbox',('inbox_manual',)), ('ledger',('ledger_entries',))}:
+            raise ValueError()
+        for key,rows in values.items():
+            model=schema[key]
+            if not isinstance(rows,list) or len(rows)>20000:
+                raise ValueError()
+            items=[model.model_validate(r,strict=True).model_dump(exclude_unset=True) for r in rows]
+            if len({r['id'] for r in items})!=len(rows):
+                raise ValueError()
+            if any(r.get('status')=='deleted' and not r.get('previous') for r in items):
+                raise ValueError()
+            values[key]=items
+        return values
+    except (ValueError,TypeError,AttributeError):
+        raise HTTPException(400,'插件备份格式无效') from None
+
+
+def _require_plugins(categories):
+    from ..plugins import require
+    for category,pid in BACKUP_OWNERS.items():
+        if category in categories:
+            require(pid)
+
+
 def _validate_export(req: ExportRequest) -> list[str]:
+    from .. import server_mode
+    if server_mode.enabled() and os.getenv('PM_CLOUD_SCHEDULER') == '1':
+        if req.archive_format != 'encrypted' or len(req.password.strip()) < 12:
+            raise HTTPException(400, '云端只允许整包加密导出，请设置至少 12 位备份密码')
     cats = [c for c in req.categories if c in VALID_CATEGORIES]
+    _require_plugins(cats)
+    if set(RECORD_BACKUPS).intersection(cats) and (req.archive_format!='encrypted' or not req.password.strip()):
+        raise HTTPException(400,'所选插件数据需要密码加密备份，请选择加密格式')
     if not cats:
         raise HTTPException(400, "至少选择一类数据")
     needs_password = bool(account_id.get()) or ("llm_key" in cats) or ("embedding" in cats)
@@ -229,6 +290,15 @@ def _export_entries(cats: list[str], password: str, archive_format: str = "encry
         from ..routines import RUNS
         entries.append(('agents/routine-runs.json',json.dumps(CoreStore(DATA_DIR).read(RUNS),ensure_ascii=False).encode()))
 
+    for pid in RECORD_BACKUPS:
+        if pid in cats:
+            schema=_extension_schema(pid)
+            store=CoreStore(DATA_DIR)
+            with store.transaction():
+                groups={key:store.read(key) for key in schema}
+            entries.append((pid+'/records.json',json.dumps(groups,ensure_ascii=False).encode()))
+            manifest['counts'][pid]={'items':sum(map(len,groups.values()))}
+
     if 'diet' in cats:
         from ..diet_backup import export_bytes
         data, count = export_bytes()
@@ -270,10 +340,12 @@ def _export_entries(cats: list[str], password: str, archive_format: str = "encry
         manifest["counts"]["presentations"] = {"items": n_pres}
 
     if 'agents' in cats:
-        from ..job_agent import TaskStore
+        from ..agent_store import TaskStore
         store = TaskStore()
         rows = store.all() if store.path.exists() else []
-        rows = [r for r in rows if not r.get('input', {}).get('team_space')]
+        include_career = _career_enabled()
+        rows = [r for r in rows if not r.get('input', {}).get('team_space')
+                and (include_career or r.get('kind') == 'conversation')]
         # Logical snapshot avoids copying an SQLite file during a write transaction.
         entries.append(('agents/tasks.json', json.dumps(rows, ensure_ascii=False).encode('utf-8')))
         manifest['counts']['agents'] = {'items': len(rows)}
@@ -340,7 +412,7 @@ def _write_export(req: ExportRequest, output, progress=None) -> None:
             identity = accounts.get_account(account_id.get())
             protected = io.BytesIO()
             with _open_for_write(protected, req.password) as z:
-                z.writestr('identity.json', json.dumps(identity).encode())
+                z.writestr('identity.json', json.dumps({k:identity[k] for k in ('username','backup_verifier')}).encode())
             entries.append(('protected-account.zip', protected.getvalue()))
     sizes = []
     for name, item in entries:
@@ -353,6 +425,9 @@ def _write_export(req: ExportRequest, output, progress=None) -> None:
         progress(done=done, total=total, phase="packing", stage="正在打包备份",
                  total_files=len(entries), scanned_files=len(entries), current_file="")
 
+    from .. import server_mode
+    hide_names = server_mode.enabled() and os.getenv('PM_CLOUD_SCHEDULER') == '1'
+    private_index = {}
     with _open_for_write(output, req.password if req.archive_format == "encrypted" else "") as zf:
         for index, ((name, item), size) in enumerate(zip(entries, sizes), 1):
             stored = Path(name).suffix.lower() in STORED_SUFFIXES
@@ -362,7 +437,9 @@ def _write_export(req: ExportRequest, output, progress=None) -> None:
                     progress(done=done, total=total, phase="packing", stage=stage,
                              file_index=index, current_file=name, packed_bytes=output.tell())
             report()
-            info = getattr(zf, "zipinfo_cls", zipfile.ZipInfo)(name, date_time=time.localtime()[:6])
+            public = str(index) if hide_names else name
+            digest = hashlib.sha256() if hide_names else None
+            info = getattr(zf, "zipinfo_cls", zipfile.ZipInfo)(public, date_time=time.localtime()[:6])
             info.compress_type = zipfile.ZIP_STORED if stored else zipfile.ZIP_DEFLATED
             info._compresslevel = 1
             info.file_size = size
@@ -371,10 +448,16 @@ def _write_export(req: ExportRequest, output, progress=None) -> None:
                 while chunk := source.read(1024 * 1024):
                     report()  # 写入前也检查取消，避免继续处理下一块。
                     target.write(chunk)
+                    if digest is not None:
+                        digest.update(chunk)
                     done += len(chunk)
                     report()
+            if digest is not None:
+                private_index[public] = [name, digest.hexdigest()]
             if progress:
                 progress(done=done, files_done=index, packed_bytes=output.tell())
+        if hide_names:
+            zf.writestr('private-index-v1', json.dumps(private_index).encode())
         if progress:
             progress(phase="finalizing", stage="正在完成 ZIP 文件目录", current_file="")
 
@@ -564,6 +647,23 @@ async def backup_export_download(job_id: str):
 # ---------------------------------------------------------------------------
 # 预览 / 导入
 # ---------------------------------------------------------------------------
+def _restore_names(entries):
+    if 'private-index-v1' not in entries:
+        return entries
+    try:
+        index = json.loads(entries.pop('private-index-v1'))
+        if not isinstance(index, dict) or set(index) != set(entries):
+            raise ValueError()
+        restored = {}
+        for key, (name, digest) in index.items():
+            if not isinstance(name, str) or name in restored or hashlib.sha256(entries[key]).hexdigest() != digest:
+                raise ValueError()
+            restored[name] = entries[key]
+        return restored
+    except (ValueError, TypeError, KeyError):
+        raise HTTPException(400, '备份文件清单不完整或内容不匹配') from None
+
+
 def _read_archive(data: bytes, password: str) -> dict[str, bytes]:
     if not data:
         raise HTTPException(400, "备份文件为空（0 字节），请等待导出完成后重新选择有效的 ZIP 文件")
@@ -572,6 +672,14 @@ def _read_archive(data: bytes, password: str) -> dict[str, bytes]:
         entries: dict[str, bytes] = {}
         with _open_for_read(data, password) as z:
             infos = z.infolist()
+            if len({i.filename for i in infos}) != len(infos):
+                raise HTTPException(400, '备份包含重复条目')
+            if 'private-index-v1' in z.namelist() and any(
+                    not i.flag_bits & 1 or getattr(i,'wz_aes_strength',None) != 3 for i in infos):
+                raise HTTPException(400, '私有备份的加密信息不完整')
+            from .. import server_mode
+            if server_mode.enabled() and (len(infos) > 50000 or sum(i.file_size for i in infos) > 256*1024**2):
+                raise HTTPException(413, '备份超出在线恢复容量，请分批导入或使用管理员离线恢复')
             if any(info.flag_bits & 1 for info in infos) and not password:
                 raise HTTPException(400, "该备份已加密，请填写导出时设置的备份密码")
             if pyzipper is None and any(info.compress_type == 99 for info in infos):
@@ -583,7 +691,7 @@ def _read_archive(data: bytes, password: str) -> dict[str, bytes]:
     except HTTPException:
         raise
     except bad_zip_errors as exc:
-        log.warning("备份 ZIP 结构或完整性检查失败：%s", exc)
+        log.warning("备份 ZIP 结构或完整性检查失败")
         raise HTTPException(400, "备份 ZIP 不完整或校验失败，请使用导出完成的原文件") from exc
     except NotImplementedError as exc:
         raise HTTPException(400, "该 ZIP 使用了当前应用不支持的压缩或加密格式") from exc
@@ -595,7 +703,7 @@ def _read_archive(data: bytes, password: str) -> dict[str, bytes]:
     except Exception as exc:
         log.exception("备份读取失败")
         raise HTTPException(500, "备份读取失败，请查看应用日志中的具体原因") from exc
-    return entries
+    return _restore_names(entries)
 
 
 def _read_zip(file: UploadFile, password: str) -> dict[str, bytes]:
@@ -686,7 +794,10 @@ async def backup_preview(file: UploadFile = File(...), password: str = Form(""),
         except Exception:
             n = 0
         preview["categories"].append({"key": "todos", "label": "待办事项", "items": n})
-    if 'diet' in declared or 'diet/journal.json' in entries:
+    from ..plugins import available
+    if ('diet' in declared or 'diet/journal.json' in entries) and not available('diet'):
+        preview['categories'].append({'key':'diet','label':'饮食与体重记录'})
+    elif 'diet' in declared or 'diet/journal.json' in entries:
         from ..diet_backup import validate
         try: data = validate(entries.get('diet/journal.json', b''))
         except (ValueError, TypeError, KeyError, AttributeError): raise HTTPException(400, '饮食备份格式无效') from None
@@ -716,6 +827,27 @@ async def backup_preview(file: UploadFile = File(...), password: str = Form(""),
         except (ValueError, TypeError):
             raise HTTPException(400, 'Agent 任务备份格式无效') from None
         preview['categories'].append({'key': 'agents', 'label': '对话、求职与面试 Agent 任务', 'items': len(rows)})
+    for pid,label in RECORD_BACKUPS.items():
+        name=pid+'/records.json'
+        if name in entries:
+            groups=_extension_rows(pid,entries[name]) if available(pid) else {}
+            report={}
+            if groups:
+                store=CoreStore(DATA_DIR)
+                with store.transaction():
+                    for key,items in groups.items():
+                        new_rows(store.read(key),items,pid,report)
+            preview['categories'].append({'key':pid,'label':label,'items':sum(map(len,groups.values())),
+                                          'record_plugin':True,'conflicts':report.get('conflicts',{}).get(pid,0)})
+    required = dict(BACKUP_OWNERS)
+    if any(c['key']=='agents' for c in preview['categories']) and any(
+            isinstance(row,dict) and row.get('kind')!='conversation' for row in rows):
+        required['agents']='career'
+    for category in preview['categories']:
+        pid = required.get(category['key'])
+        if pid and not available(pid):
+            from ..plugins import OFFICIAL
+            category['requires_plugin'] = OFFICIAL[pid][0]
     return preview
 
 
@@ -780,6 +912,14 @@ def _write_import_file(entries, key, target):
 
 
 async def _import_entries(entries, wanted, mode, *, rebuild_vectors=True, preserve_empty_vectors=False):
+    _require_plugins(wanted)
+    extensions={pid:_extension_rows(pid,entries[pid+'/records.json']) for pid in RECORD_BACKUPS
+                if pid in wanted and pid+'/records.json' in entries}
+    mobile_rows=None
+    if 'memory' in wanted and 'memory/mobile-workspace.json' in entries:
+        from ..mobile_backup import validate as validate_mobile
+        try:mobile_rows=validate_mobile(entries['memory/mobile-workspace.json'])
+        except (ValueError,TypeError,KeyError):raise HTTPException(400,'移动资料备份校验失败，尚未恢复数据') from None
     routine_rows={}
     from ..routines import validate_backup as validate_routines,TEMPLATES,RUNS
     for category,path,kind,key in [('memory','memory/routines.json','templates',TEMPLATES),('agents','agents/routine-runs.json','runs',RUNS)]:
@@ -807,7 +947,7 @@ async def _import_entries(entries, wanted, mode, *, rebuild_vectors=True, preser
             raise HTTPException(400, '记忆分类备份格式无效，尚未恢复数据') from None
     agent_rows = None
     if 'agents' in wanted and 'agents/tasks.json' in entries:
-        from ..job_agent import ACTIVE, TaskStore, prepare_restore
+        from ..agent_store import ACTIVE, TaskStore, prepare_restore
         store = TaskStore()
         if any(key[0] == str(store.path.resolve()) for key in ACTIVE):
             raise HTTPException(409, '请先完成或取消 Agent 任务，再恢复备份')
@@ -815,6 +955,9 @@ async def _import_entries(entries, wanted, mode, *, rebuild_vectors=True, preser
             agent_rows = json.loads(entries['agents/tasks.json'])
             if not isinstance(agent_rows, list):
                 raise ValueError()
+            if any(isinstance(r, dict) and r.get('kind') != 'conversation' for r in agent_rows):
+                from ..plugins import require
+                require('career')
             prepare_restore(agent_rows)
         except (ValueError, TypeError, KeyError, AttributeError):
             raise HTTPException(400, 'Agent 任务备份格式无效') from None
@@ -844,10 +987,39 @@ async def _import_entries(entries, wanted, mode, *, rebuild_vectors=True, preser
     database = CoreStore(DATA_DIR)
     try:
         with database.transaction() as db:
+            if mode=='replace' and account_id.get() and {'memory','todos'}.intersection(wanted):
+                from ..data_center import checkpoint
+                if (DATA_DIR/'record-recovery'/'daily.enabled').is_file():
+                    result['recovery_point']=checkpoint('guard')
+            for pid,groups in extensions.items():
+                added=0
+                for key,rows in groups.items():
+                    previous={r['id']:r for r in database.read(key)}
+                    current=list(previous.values()) if mode!='replace' else []
+                    fresh=new_rows(current,rows,pid,result)
+                    if len(current)+len(fresh)>20000:
+                        raise ValueError('合并后插件数据超过上限')
+                    if pid == 'readinglist':
+                        # Merge preserves annotations even for a URL saved on both devices.
+                        urls = {r['url'] for r in current if not r['archived']}
+                        for link in fresh:
+                            if not link['archived']:
+                                link['archived'] = link['url'] in urls
+                                urls.add(link['url'])
+                    for row in fresh:
+                        if 'revision' in row:
+                            row['revision']=max(row['revision'],previous.get(row['id'],{}).get('revision',0))+1
+                    if fresh or mode=='replace':
+                        database.replace(key,current+fresh)
+                    added+=len(fresh)
+                result['imported'][pid]=added
+            if mobile_rows is not None:
+                from ..mobile_backup import restore as restore_mobile
+                result['imported']['mobile_workspace']=restore_mobile(database,mobile_rows,mode,result)
             for key,incoming in routine_rows.items():
                 before={r['id']:r for r in database.read(key)}
                 existing=list(before.values()) if mode!='replace' else []
-                ids={r['id'] for r in existing};fresh=[dict(r) for r in incoming if r['id'] not in ids]
+                fresh=new_rows(existing,incoming,'routines',result)
                 if key==TEMPLATES:
                     for r in fresh:r['revision']=max(r['revision'],before.get(r['id'],{}).get('revision',0))+1
                 combined=[*existing,*fresh]
@@ -858,8 +1030,9 @@ async def _import_entries(entries, wanted, mode, *, rebuild_vectors=True, preser
                 from ..goals import COLLECTION as GOALS
                 previous={r['id']:r for r in database.read(GOALS)}
                 existing=list(previous.values()) if mode!='replace' else []
-                ids={r['id'] for r in existing}
-                fresh=[{**r,'revision':max(r['revision'],previous.get(r['id'],{}).get('revision',0))+1} for r in goal_rows if r['id'] not in ids]
+                fresh=new_rows(existing,goal_rows,'goals',result)
+                for r in fresh:
+                    r['revision']=max(r['revision'],previous.get(r['id'],{}).get('revision',0))+1
                 combined=[*existing,*fresh]
                 if len(combined)>100:raise ValueError('合并后目标数量超过100')
                 database.replace(GOALS,combined)
@@ -869,6 +1042,9 @@ async def _import_entries(entries, wanted, mode, *, rebuild_vectors=True, preser
                 restore_backup(database,json.loads(entries['recycle-bin/records.json']),wanted,mode)
             if diet_rows is not None:
                 from ..diet_backup import restore
+                if mode == 'merge':
+                    for key,rows in diet_rows.items():
+                        new_rows(database.read(key),rows,'diet',result)
                 result['imported']['diet'] = restore(db, diet_rows, mode)
             restore_vectors = False
             vector_meta = None
@@ -889,7 +1065,7 @@ async def _import_entries(entries, wanted, mode, *, rebuild_vectors=True, preser
                                (b'', json.dumps({'count':0,'dimension':0,'model':'','ids':[]})))
             if 'memory' in wanted:
                 from ..memory.schema import MemoryItem
-                counts = {}; skipped = 0
+                counts = {}
                 for collection in ('semantic.long', 'episodic.mid', 'working.short'):
                     key = 'memory/memories.' + collection + '.jsonl'
                     incoming = [MemoryItem.model_validate(row).model_dump(mode='json')
@@ -900,23 +1076,21 @@ async def _import_entries(entries, wanted, mode, *, rebuild_vectors=True, preser
                             row['vector_id'] = None  # Only a complete validated cache keeps exported row numbers.
                         row['category'] = category_remap.get(row.get('category'), row.get('category'))
                     current = database.read(collection) if mode != 'replace' else []
-                    ids = {row['id'] for row in current}
-                    fresh = [row for row in incoming if row['id'] not in ids]
+                    fresh = new_rows(current, incoming, 'memory', result)
                     database.replace(collection, current + fresh)
-                    counts[collection.split('.')[0]] = len(fresh); skipped += len(incoming) - len(fresh)
+                    counts[collection.split('.')[0]] = len(fresh)
                 if category_rows is not None: database.replace('categories', category_rows)
                 result['imported']['memory'] = 'replace' if mode == 'replace' else counts
-                result['skipped']['memory_duplicates'] = skipped
+                result['skipped']['memory_duplicates'] = result.get('duplicates',{}).get('memory',0)
             if 'todos' in wanted:
                 imported = json.loads(entries.get('todos/todos.json', b'[]'))
                 # Reject the complete transaction instead of silently dropping malformed items.
                 imported = database._validate('todos', imported)
                 current = database.read('todos') if mode != 'replace' else []
-                ids = {row['id'] for row in current}
-                fresh = [row for row in imported if row['id'] not in ids]
+                fresh = new_rows(current, imported, 'todos', result) if mode == 'merge' else imported
                 database.replace('todos', current + fresh)
                 result['imported']['todos'] = len(current) + len(fresh)
-                result['skipped']['todos_duplicates'] = len(imported) - len(fresh)
+                result['skipped']['todos_duplicates'] = result.get('duplicates',{}).get('todos',0)
     except (ValueError, TypeError, KeyError) as exc:
         raise HTTPException(400, '核心数据校验失败，记忆、分类、待办及饮食均未恢复') from exc
     if 'memory' in wanted:
@@ -1023,7 +1197,7 @@ async def _import_entries(entries, wanted, mode, *, rebuild_vectors=True, preser
 
     if agent_rows is not None:
         try:
-            result['imported']['agents'] = store.restore(agent_rows, mode)
+            result['imported']['agents'] = store.restore(agent_rows, mode, preserve_career=not _career_enabled())
         except (ValueError, KeyError, TypeError):
             raise HTTPException(400, 'Agent 任务记录无效') from None
 
@@ -1058,6 +1232,9 @@ async def __import_reload_notify(result):
 # ---------------------------------------------------------------------------
 def auto_backup() -> dict | None:
     """检查今天是否已备份，未备份则生成。返回结果 dict 或 None（今天已备份）。"""
+    from .. import server_mode
+    if server_mode.enabled():
+        return None  # Cloud snapshots are made outside the web service.
     import io as _io
     from datetime import datetime as _dt
     backups_dir = DATA_DIR / "backups"
@@ -1075,7 +1252,9 @@ def auto_backup() -> dict | None:
     except RuntimeError:
         loop = None
     # 在可能的异步环境中直接同步构建（复用导出逻辑的同步部分）
-    cats = req.categories
+    from ..plugins import available
+    cats = [c for c in req.categories if c not in ('diet','resumes','presentations') or
+            available({'diet':'diet','resumes':'career','presentations':'ppt'}[c])]
     entries: list[tuple[str, bytes]] = []
     counts = {}
     if "memory" in cats:
@@ -1122,10 +1301,12 @@ def auto_backup() -> dict | None:
     if "embedding" in cats:
         entries.append(("settings/embedding.json", json.dumps(config.get_embed_cfg(), ensure_ascii=False, indent=2).encode("utf-8")))
     if 'agents' in cats:
-        from ..job_agent import TaskStore
+        from ..agent_store import TaskStore
         store = TaskStore()
         rows = store.all() if store.path.exists() else []
-        rows = [r for r in rows if not r.get('input', {}).get('team_space')]
+        include_career = _career_enabled()
+        rows = [r for r in rows if not r.get('input', {}).get('team_space')
+                and (include_career or r.get('kind') == 'conversation')]
         entries.append(('agents/tasks.json', json.dumps(rows, ensure_ascii=False).encode('utf-8')))
         counts['agents'] = {'items': len(rows)}
         from ..routines import RUNS
@@ -1134,7 +1315,8 @@ def auto_backup() -> dict | None:
     manifest = {"app": "personal-memory", "version": 1, "type": "auto",
                 "created_at": _dt.now().isoformat(timespec="seconds"), "categories": cats, "counts": counts}
     if account_id.get():
-        entries.append(('identity.json', json.dumps(accounts.get_account(account_id.get())).encode()))
+        identity = accounts.get_account(account_id.get())
+        entries.append(('identity.json', json.dumps({k:identity[k] for k in ('username','backup_verifier')}).encode()))
     entries.append(("manifest.json", json.dumps(manifest, ensure_ascii=False, indent=2).encode("utf-8")))
     buf = _io.BytesIO()
     with _open_for_write(buf, "") as zf:

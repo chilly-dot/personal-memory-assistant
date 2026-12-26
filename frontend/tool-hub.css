@@ -1,0 +1,93 @@
+/* Keep the shell geometry independent of the selected workspace. */
+#life-nav[hidden],.tool-actions [hidden],.tool-hub [hidden],#plugin-center .hub-modes [hidden]{display:none!important}
+body[data-view] .status-float{gap:clamp(8px,1.3vw,24px);align-items:center}
+body[data-view] .status-float .status-bar,body[data-view] #shell-notifications{margin-top:0}
+body[data-view] .status-float .status-bar{container-type:inline-size;container-name:toolstatus}
+@container toolstatus (max-width:395px){
+ body[data-view] #status-bar .status-pill:nth-child(n+3){display:none}
+}
+@container toolstatus (max-width:260px){
+ body[data-view] #status-bar .status-pill:nth-child(n+2){display:none}
+}
+@media (min-width:761px) and (max-width:1240px){
+ body[data-view] #shell-notifications{display:grid;place-items:center;flex:0 0 38px;height:38px;padding:0}
+}
+.tool-hub .hub-status{display:flex;gap:6px 12px;flex-wrap:wrap;font-size:12px;color:#675544;margin:6px 0}
+.hub-status span::before{content:'●';color:#36a369;margin-right:4px}
+.hub-status .warn::before{color:#da9417}
+.tool-actions,.hub-modes,.hub-bundle header,.tool-hub header,.tool-hub footer{display:flex;align-items:center;gap:8px}
+.tool-actions{flex:none}
+.tool-actions button,.tool-hub button,.hub-modes button{font:inherit;cursor:pointer;color:#473325;background:#fffdfb;border:1px solid #efe1d3;border-radius:14px;min-height:38px;padding:8px 13px;font-size:14px;font-weight:600}
+.tool-actions button{display:flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap;border-radius:22px;box-shadow:0 3px 10px #a87e5320}
+.tool-actions #all-tools{background:linear-gradient(125deg,#fff7e7,#fffaf5);color:#84460c;border-color:#f5d8ab}
+.tool-actions svg{color:#ed8a0d}
+.tool-actions button:hover,.tool-hub button:hover,.hub-modes button:hover{border-color:#efad5b;background:#fff8e9}
+.tool-hub{width:min(800px,calc(100vw - 24px));height:min(730px,90dvh);max-width:none;max-height:none;padding:0;margin:auto;overflow:hidden;border:1px solid white;border-radius:25px;background:linear-gradient(150deg,#fff4e5,#fffdfa 34%,#f8fbf1);color:#37261a;box-shadow:0 20px 90px #48230635;font:15px/1.5 var(--font-body,sans-serif)}
+.tool-hub[open]{display:flex;flex-direction:column}
+.tool-hub::backdrop{background:#3d241736;backdrop-filter:blur(4px)}
+.tool-hub header,.tool-hub footer{padding:15px 22px;flex:none}
+.tool-hub footer{border-top:1px solid #f0e7db;justify-content:space-between}
+.tool-hub footer button{font-size:13px}
+.tool-hub [data-manage]{color:#416828;background:#f3f9e9;border-color:#cfe0b4}
+.tool-hub [data-close]{margin-left:auto;padding:2px 10px;border-radius:50%;font-size:22px}
+.tool-hub h2{font-size:22px;font-weight:750;margin:0}
+.tool-hub input{font:inherit;flex:none;min-height:43px;padding:10px 14px;margin:0 22px 6px;border-radius:14px;min-width:0;background:#fff;color:#271f19;border:1px solid #ead9c8}
+.tool-hub :focus-visible,.tool-actions :focus-visible,.hub-modes :focus-visible{outline:3px solid #f5b654;outline-offset:1px}
+.hub-results{flex:1;min-height:0;padding:0 22px 22px;overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
+.hub-results h3,.hub-category{margin:16px 0 9px;color:#805736;font-size:15px}
+.hub-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.hub-grid button{display:flex;gap:12px;align-items:center;text-align:left;padding:14px 12px;background:white;box-shadow:0 3px 8px #96704409}
+.hub-grid button[aria-current=page]{border-color:#eab768;background:#fff7e9}
+.hub-grid img{width:32px;height:32px}
+.hub-grid span{flex:1;min-width:0;overflow-wrap:anywhere}
+.hub-grid b{font-size:16px}
+.hub-grid small{font-size:12px;font-weight:400;color:#705e50;margin-top:3px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hub-grid em{font-style:normal;color:#965514;font-size:13px}
+.hub-modes{flex-wrap:wrap;margin-top:14px}
+.hub-modes button[aria-pressed=true]{background:#567c32;color:white;border-color:#567c32}
+.hub-modes [data-layout]{margin-left:auto;font-weight:500}
+.hub-bundle{margin-bottom:14px;border-radius:20px;background:#fffdf9;border:1px solid #f2dfcb;padding:14px 16px}
+.hub-bundle header{justify-content:space-between}
+.hub-bundle h3{font-size:18px;margin:0}
+.hub-bundle p{font-size:14px;color:#736151;margin:6px 0}
+.hub-bundle .plugin-card{padding:14px;margin:10px 0 0;box-shadow:none}
+@media(max-width:1240px){
+ body[data-view] .status-float{gap:8px}
+ .tool-actions button{padding:6px 10px;font-size:13px}
+ body[data-view] .status-float .status-pill{font-size:11px;padding-inline:7px}
+}
+@media(max-width:1160px){body[data-view] .status-float .status-clock{display:none}}
+@media(max-width:980px){
+ body[data-view] .status-float .status-bar{overflow:auto;flex-wrap:nowrap;scrollbar-width:none}
+ .tool-actions #all-tools span{display:none}
+}
+@media(max-width:760px){
+ body[data-view] .status-float{display:flex;justify-content:space-between;height:56px;min-height:56px;flex-wrap:nowrap;gap:5px;padding-bottom:6px}
+ body[data-view] .status-float #shell-notifications{display:grid;place-items:center;flex:0 0 35px;height:35px;width:35px;padding:0}
+ #shell-notifications svg{width:19px;height:19px}
+ .tool-actions{gap:5px}
+ .tool-actions button{min-height:35px;padding:5px 8px;font-size:12px}
+ body[data-view] .status-float .status-bar{min-width:0;flex:1 1 0;max-width:none;white-space:nowrap}
+ body[data-view] .status-float .status-pill{min-height:28px;padding:3px 6px;flex:none;font-size:10px}
+}
+@media(max-width:580px){
+ .hub-grid{grid-template-columns:minmax(0,1fr)}
+ .hub-results{padding:0 12px 16px}
+ .tool-hub input{margin:0 12px 6px}
+ .tool-hub header,.tool-hub footer{padding:12px}
+ .tool-hub footer button{padding:6px 9px;font-size:12px}
+ .tool-hub h2{font-size:19px}
+ .hub-grid button{padding:10px}
+ .hub-modes button{font-size:12px;padding:5px 8px}
+ .hub-modes [data-layout]{margin-left:0}
+ .hub-bundle{padding:10px}
+}
+@media(max-width:430px){
+ body[data-view] .status-float .account-tools{min-width:0}
+ body[data-view] .status-float .account-tools>summary{padding:2px 6px}
+ body[data-view] .status-float .account-tools>summary .account-name{display:none}
+}
+@media(max-width:360px){
+ body[data-view] .status-float .status-pill{font-size:9px}
+ body[data-view] .status-float .account-tools>summary .account-chevron{display:none}
+}

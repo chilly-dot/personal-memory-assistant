@@ -18,6 +18,10 @@ from backend.config import config
 from backend.api import backup
 
 
+from backend.tests.plugin_fixtures import installed_features
+setUpModule = installed_features('career', 'ppt')
+
+
 class AccountTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()

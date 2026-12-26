@@ -19,6 +19,10 @@ from backend.pptgen.spec import DeckSpec, Outline
 from backend.llm.client import llm_client
 
 
+from backend.tests.plugin_fixtures import installed_features
+setUpModule = installed_features('ppt')
+
+
 class MaterialManagementTests(unittest.TestCase):
     def setUp(self):
         self.client=TestClient(app)

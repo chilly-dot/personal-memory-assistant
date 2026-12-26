@@ -1,0 +1,51 @@
+/* Keep both workspaces in the existing top row. The tool menu retains service status. */
+#workspace-sections[hidden],body[data-view] .status-float:has(#workspace-sections:not([hidden])) #status-bar{display:none!important}
+#workspace-sections{min-width:0;flex:1 1 0;display:flex;align-items:center;gap:5px;container:worknav / inline-size}
+#workspace-sections :is(button,select),.mt-panel button,.mem-card [data-memory-tasks],.todo-card [data-action=references]{
+  font:600 13px/1.4 var(--font-body,sans-serif);border:1px solid #ecdcca;border-radius:12px;
+  background:#fffdfa;color:#784315;cursor:pointer;padding:7px 11px;min-height:34px;
+}
+#workspace-sections button{border-radius:20px;white-space:nowrap;box-shadow:0 2px 6px #8b4c0e0c;padding:8px 14px;font-size:14px}
+#workspace-sections button[aria-current=page],.mt-actions button:first-child{
+  border-color:#e47a04;color:white;background:linear-gradient(#ffab27,#ed7800);text-shadow:0 1px 2px #90480070;
+  box-shadow:inset 0 1px 0 #ffe7b6,0 3px 8px #f6a03635;
+}
+#workspace-sections select{display:none;max-width:100%;min-width:0;padding-inline:7px 3px}
+@container worknav (max-width:426px){
+  #workspace-sections button{display:none}
+  #workspace-sections select{display:block}
+}
+.mt-panel{font:14px/1.55 var(--font-body,sans-serif);color:#392818;background:linear-gradient(135deg,#fff5e6,#fffdf9);
+  border:1px solid #f4dfc4;border-radius:18px;padding:15px;margin:12px 0;overflow-wrap:anywhere}
+.mt-panel.mt-dialog{width:min(490px,calc(100vw - 26px));box-sizing:border-box;margin:auto;max-height:85dvh;overflow:auto;
+  overscroll-behavior:contain;box-shadow:0 24px 80px #62342033;padding:20px}
+.mt-dialog::backdrop{background:#4128134d;backdrop-filter:blur(3px)}
+.mt-panel header,.mt-panel .mt-row,.mt-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.mt-panel header strong{font-size:17px}
+.mt-panel header [data-refresh]{margin-left:auto}
+.mt-panel small{color:#83684e;font-size:12px;display:block}
+.mt-panel small.late,.mt-panel [role=alert]{color:#ac3822}
+.mt-panel button:disabled{opacity:.7;cursor:default}
+.mt-panel[aria-busy=true]{pointer-events:none;opacity:.8}
+.mt-panel .mt-list,.mt-actions,.mt-panel label,.mt-editor:not(:empty){display:block;margin-top:10px}
+.mt-panel .mt-actions{display:flex}
+.mt-list{max-height:34dvh;overflow:auto;overscroll-behavior:contain}
+.mt-row{border-bottom:1px solid #f4e5d5;padding-block:6px}
+.mt-panel [data-go]{flex:1 1 130px;border:0;background:none;text-align:left;min-width:0;overflow-wrap:anywhere;padding-left:1px}
+.mt-panel [data-go] strong{color:#663e19;font-size:14px}
+.mt-panel input{font:inherit;padding:9px;border:1px solid #e8d2b6;border-radius:10px;background:white;min-width:0;
+  width:100%;box-sizing:border-box;display:block;margin:5px 0 9px;color:#33271d}
+.mt-options{max-height:29dvh;overflow:auto;overscroll-behavior:contain}
+.mt-options button{display:flex;align-items:center;justify-content:space-between;text-align:left;width:100%;margin:4px 0;
+  overflow-wrap:anywhere;gap:8px;color:#453427}
+.mt-options b{flex:none;color:#417035}
+.mem-card [data-memory-tasks],.todo-card [data-action=references]{justify-self:start;align-self:flex-start;display:inline-flex;
+  width:fit-content;padding:4px 9px;margin:4px 0;min-height:28px;font-size:12px}
+.mem-card [data-memory-tasks].linked,.todo-card [data-action=references]{color:#356333;background:#f4fbec;border-color:#d1e7ba}
+.mt-panel button:hover,#workspace-sections button:hover,.mem-card [data-memory-tasks]:hover,.todo-card [data-action=references]:hover{border-color:#e59a37}
+.todo-card[tabindex="-1"]:focus,.mt-panel :focus-visible,#workspace-sections :focus-visible{outline:2px solid #ed932d;outline-offset:-2px}
+@media(max-width:480px){
+  .mt-panel.mt-dialog,.mt-panel{padding:12px}
+  .mt-panel button{font-size:12px;padding-inline:7px}
+  #workspace-sections select{font-size:12px}
+}

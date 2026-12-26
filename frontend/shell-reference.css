@@ -63,9 +63,22 @@ body[data-view] .view{box-sizing:border-box;width:100%;height:100%;min-height:0;
 body[data-view] .view[hidden]{display:none!important}
 body[data-view] :is(button,summary):focus-visible{outline:3px solid #d89136;outline-offset:3px}
 @media(max-width:1450px) and (min-width:761px){
-body[data-view] .app-shell{padding:14px 18px 16px 14px;gap:24px}body[data-view] .sidebar{flex-basis:228px;width:228px;padding-inline:10px}body[data-view] .sidebar .brand-mark,body[data-view] .sidebar .brand-mark img{width:62px;height:68px;flex-basis:62px}body[data-view] .sidebar .brand-text{font-size:21px}body[data-view] .sidebar .brand-ver{font-size:11px}body[data-view] .side-item,body[data-view] .side-item:is([data-view=settings],[data-view=help]){padding-inline:12px;gap:14px;font-size:18px}body[data-view] .status-float{gap:16px}body[data-view] .status-pill{font-size:12px;padding-inline:10px}body[data-view] .status-clock{width:185px;gap:8px;padding-inline:10px}body[data-view] .clock-time{font-size:24px}body[data-view] .account-tools{min-width:136px}.account-name{font-size:17px;max-width:85px}.shell-notifications{flex-basis:48px;width:48px}}
+body[data-view] .app-shell{padding:14px 18px 16px 14px;gap:24px}body[data-view] .sidebar{flex-basis:228px;width:228px;padding-inline:10px}body[data-view] .sidebar .brand-mark,body[data-view] .sidebar .brand-mark img{width:62px;height:68px;flex-basis:62px}body[data-view] .sidebar .brand-text{font-size:21px}body[data-view] .sidebar .brand-ver{font-size:11px}body[data-view] .side-item,body[data-view] .side-item:is([data-view=settings],[data-view=help]),body[data-view] .side-item.active{padding-inline:12px;gap:14px;font-size:18px}body[data-view] .status-float{gap:16px}body[data-view] .status-pill{font-size:12px;padding-inline:10px}body[data-view] .status-clock{width:185px;gap:8px;padding-inline:10px}body[data-view] .clock-time{font-size:24px}body[data-view] .account-tools{min-width:136px}.account-name{font-size:17px;max-width:85px}.shell-notifications{flex-basis:48px;width:48px}}
 @media(max-width:1100px) and (min-width:761px){
-body[data-view] .app-shell{gap:16px}body[data-view] .sidebar{flex-basis:190px;width:190px}body[data-view] .sidebar .brand-mark,body[data-view] .sidebar .brand-mark img{width:48px;flex-basis:48px}body[data-view] .sidebar .brand-text{font-size:17px}body[data-view] .sidebar .brand-ver{font-size:9px}body[data-view] .side-item,body[data-view] .side-item:is([data-view=settings],[data-view=help]){gap:10px;font-size:16px}body[data-view] .status-float{gap:10px}body[data-view] .status-pill{font-size:10px;padding-inline:7px}body[data-view] .status-clock{width:145px;padding-inline:8px}body[data-view] .status-clock .analog-clock{width:28px;height:28px;flex-basis:28px}body[data-view] .clock-time{font-size:19px}body[data-view] .clock-date{font-size:9px}.shell-notifications{display:none}}
+body[data-view] .app-shell{gap:16px}body[data-view] .sidebar{flex-basis:190px;width:190px}body[data-view] .sidebar .brand-mark,body[data-view] .sidebar .brand-mark img{width:48px;flex-basis:48px}body[data-view] .sidebar .brand-text{font-size:17px}body[data-view] .sidebar .brand-ver{font-size:9px}body[data-view] .side-item,body[data-view] .side-item:is([data-view=settings],[data-view=help]),body[data-view] .side-item.active{gap:10px;font-size:16px}body[data-view] .status-float{gap:10px}body[data-view] .status-pill{font-size:10px;padding-inline:7px}body[data-view] .status-clock{width:145px;padding-inline:8px}body[data-view] .status-clock .analog-clock{width:28px;height:28px;flex-basis:28px}body[data-view] .clock-time{font-size:19px}body[data-view] .clock-date{font-size:9px}.shell-notifications{display:none}}
+/* Keep five-character labels visible when the narrow navigation needs a scrollbar. */
+@media(min-width:761px) and (max-width:1100px){
+  body[data-view] .side-nav .side-item{padding-inline:7px;gap:6px}
+}
+@media(min-width:761px) and (max-width:930px){
+  body[data-view] .status-clock{display:none}
+  body[data-view] .status-bar{gap:6px}
+  body[data-view] .status-pill{flex-shrink:0}
+  body[data-view] .account-tools{min-width:108px}
+  body[data-view] .account-tools>summary{padding-inline:8px;gap:6px}
+  body[data-view] .account-name{font-size:14px;max-width:66px}
+  body[data-view] .sidebar-motto{font-size:14px}
+}
 /* Reserve space for all navigation rows before growing the decorative artwork. */
 @media(min-width:761px){
 body[data-view] .side-nav{scrollbar-width:thin;scrollbar-color:#e4b77d transparent;overscroll-behavior-y:contain}

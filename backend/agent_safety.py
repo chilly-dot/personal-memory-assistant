@@ -19,7 +19,7 @@ def ensure(task):
 
 
 def pause(task,reason):
-    from . import job_agent as jobs
+    from . import agent_store as jobs
     task.update(status='paused',phase='paused',safety_exhausted=reason,
                 error='达到最大规划步数，进度已保存，点击继续可获得新预算' if reason=='steps'
                 else '达到总运行时间上限，进度已保存；请先检查工具是否部分完成，再继续')

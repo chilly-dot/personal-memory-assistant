@@ -17,6 +17,10 @@ from backend.tests import test_conversation_agent as fixtures
 from backend.tests.test_conversation_agent import task, decision
 
 
+from backend.tests.plugin_fixtures import installed_features
+setUpModule = installed_features('career', 'ppt', 'diet')
+
+
 class AutomaticAgentTests(unittest.IsolatedAsyncioTestCase):
     setUp = fixtures.ExecutionTests.setUp
     tearDown = fixtures.ExecutionTests.tearDown

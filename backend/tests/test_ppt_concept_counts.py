@@ -17,6 +17,10 @@ from backend.pptgen.planning import add_auto_concept
 from backend.pptgen.spec import Outline, OutlineSlide, DeckSpec, DeckSlide
 
 
+from backend.tests.plugin_fixtures import installed_features
+setUpModule = installed_features('ppt')
+
+
 class ConceptCountTests(unittest.TestCase):
     def outline(self, slides):
         return Outline(scenario='literature', illustration_mode='auto', illustration_limit=10, slides=slides)

@@ -108,7 +108,7 @@ class TodoPatch(BaseModel):
     time_points: list[TodoTimePoint] | None = Field(default=None,max_length=20)
     alarm_enabled: bool | None = None
     repeat: Repeat | None = None
-    attachments: list[Attachment] | None = Field(default=None, max_length=MAX_ATTACHMENTS)
+    attachments: list[Attachment] | None = None
 
 
 class TodoBatch(BaseModel):
@@ -125,6 +125,8 @@ class TodoBatch(BaseModel):
 
 
 class TodoItem(TodoInput):
+    # A chat-created item may hold more files than a manual entry form.
+    attachments: list[Attachment] = Field(default_factory=list)
     revision: int = Field(default=1,ge=1)
     id: str = Field(default_factory=lambda: uuid.uuid4().hex)
     status: Status = "pending"
@@ -133,6 +135,8 @@ class TodoItem(TodoInput):
     series_id: str | None = None
     anchor_day: int | None = None
     memory_id: str | None = None
+    # References never confer ownership. Only memory_id is a writable todo mirror.
+    reference_memory_ids: list[str] = Field(default_factory=list, max_length=50)
     created_at: int = Field(default_factory=lambda: int(local_now().timestamp() * 1000))
     updated_at: int = Field(default_factory=lambda: int(local_now().timestamp() * 1000))
     completed_at: int | None = None
@@ -244,7 +248,7 @@ class TodoStore:
         with self.lock, self.database.transaction():
             return next((it for it in self._read() if it.id == item_id), None)
 
-    def create(self, data: TodoInput, *, source: str = "manual", source_id: str | None = None, judgement='local') -> TodoItem:
+    def create(self, data: TodoInput, *, source: str = "manual", source_id: str | None = None, judgement='local', reference_id=None) -> TodoItem:
         with self.lock, self.database.transaction():
             items = self._read()
             if source_id:
@@ -252,6 +256,8 @@ class TodoStore:
                 if existing:
                     return existing
             item = TodoItem(**data.model_dump(), source=source, source_id=source_id)
+            if reference_id:
+                item.reference_memory_ids = [reference_id]
             self._enrich_new(item,data,ai=judgement=='ai' or source=='chat')
             item.series_id = item.id if item.repeat != "none" else None
             item.anchor_day = int(item.due_at[8:10]) if item.repeat == "monthly" and item.due_at else None
@@ -340,12 +346,14 @@ class TodoStore:
                     return item
         return None
 
-    def complete(self, item_id: str) -> tuple[TodoItem, TodoItem | None] | None:
+    def complete(self, item_id: str, *, expected_revision=None) -> tuple[TodoItem, TodoItem | None] | None:
         with self.lock, self.database.transaction():
             items = self._read()
             item = next((it for it in items if it.id == item_id), None)
             if not item:
                 return None
+            if expected_revision is not None and item.revision != expected_revision:
+                raise TodoConflict(item)
             if item.status == "completed":
                 return item, next((it for it in items if it.source_id == item.id), None)
             stamp = int(local_now().timestamp() * 1000)
@@ -359,7 +367,7 @@ class TodoStore:
                     due_at=next_due(item.due_at, item.repeat, anchor_day=item.anchor_day),
                     priority=item.priority, repeat=item.repeat,
                     priority_mode=item.priority_mode,priority_reason=item.priority_reason,priority_origin=item.priority_origin,
-                    attachments=item.attachments,
+                    attachments=item.attachments, reference_memory_ids=list(item.reference_memory_ids),
                     source="repeat", source_id=item.id, series_id=item.series_id or item.id,
                     anchor_day=item.anchor_day,
                 )

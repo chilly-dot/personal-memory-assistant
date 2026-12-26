@@ -28,6 +28,23 @@ proactive_module.local_now=reminder_module.local_now
 account=accounts.register('视觉验收账号','synthetic-qa-password')
 asyncio.run(accounts.activate(account))
 with account_scope(account['id']):
+    # The visual suite exercises PPT as an installed extension. Only populate
+    # this disposable test account, without depending on dist/ or Office.
+    if os.environ.get('PM_QA_PPT') == '1':
+        import shutil
+        from backend import plugins
+        from build_plugins import web_files, owner
+        target = plugins.package_root('ppt')
+        assert target.resolve().is_relative_to(directory)
+        target.mkdir(parents=True,exist_ok=True)
+        shutil.copyfile(ROOT/'extensions/ppt/view.html',target/'view.html')
+        for path,rel in web_files():
+            if owner(rel)=='ppt':
+                dest = target/'frontend'/rel
+                dest.parent.mkdir(parents=True,exist_ok=True)
+                shutil.copyfile(path,dest)
+        plugins.save({'ppt':dict(enabled=True,agent=False,sha256=plugins.CATALOG['ppt']['sha256'])})
+        plugins.update_navigation(plugins.Navigation(pinned=['ppt']))
     snap=daily_reminders.snapshot();daily_reminders.acknowledge(snap['date'],snap['review_id'])
 state='empty'
 TEXT='合成研究项目：雷达数据处理、数据核验与实验复现。'

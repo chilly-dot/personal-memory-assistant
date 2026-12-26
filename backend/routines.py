@@ -129,14 +129,18 @@ class RoutineService:
         if end>today:raise ValueError('复盘截止日期不能晚于今天')
         start=end-timedelta(days=6);a,b=start.isoformat(),end.isoformat()
         with self.db.transaction():
-            todos=self.db.read('todos');meals=[r for r in self.db.read('diet_entries') if r.get('status')=='active' and a<=r.get('day','')<=b]
-            weights=sorted([r for r in self.db.read('diet_weights') if a<=r.get('day','')<=b],key=lambda r:r['day'])
+            from .plugins import available
+            diet_ready=available('diet')
+            todos=self.db.read('todos');meals=[r for r in self.db.read('diet_entries') if r.get('status')=='active' and a<=r.get('day','')<=b] if diet_ready else []
+            weights=sorted([r for r in self.db.read('diet_weights') if a<=r.get('day','')<=b],key=lambda r:r['day']) if diet_ready else []
             goals=self.db.read('assistant.goals')
             completed=[r for r in todos if r.get('status')=='completed' and a<=stamp_day(r.get('completed_at'))<=b]
             pending=[r for r in todos if r.get('status')=='pending']
             days=sorted({r['day'] for r in meals})
-            from .diet import totals
-            nutrition=totals(meals) if meals else None
+            nutrition=None
+            if meals:
+                from .diet import totals
+                nutrition=totals(meals)
             memory=[r for r in self.db.read('semantic.long') if not r.get('metadata',{}).get('merged_into') and not r.get('metadata',{}).get('preference') and a<=stamp_day(r.get('created_at'))<=b]
             result={'period':{'start':a,'end':b,'days':7,'timezone':'Asia/Shanghai'},'completed_todos':len(completed),
                 'completed_examples':[{'id':r['id'],'title':r['title'],'completed_at':r.get('completed_at')} for r in completed[:30]],
@@ -157,6 +161,8 @@ class RoutineService:
             for key in ('due_today','due_tomorrow','overdue','undated'):result[key]=[{k:v for k,v in r.items() if k!='notes'} for r in result[key][:30]]
             result['note']='当前待办投影，不会自动完成、改期或创建提醒；每组最多展示30项。';return result
         if kind=='nutrition':
+            from .plugins import require
+            require('diet')
             from .diet import totals
             entries=[r for r in self.db.read('diet_entries') if r.get('status')=='active' and r.get('day')==context.day.isoformat()]
             weights=self.db.read_ids('diet_weights',[context.day.isoformat()])
@@ -209,7 +215,7 @@ class RoutineService:
     def observe(self,identity):
         row=self.required_run(identity);step=next((s for s in row['steps'] if s['kind']=='assistant'),None)
         if not step or row.get('restored'):return row
-        from .job_agent import TaskStore,recovered
+        from .agent_store import TaskStore,recovered
         from .agent_start_requests import lookup,locks
         if not step.get('child_task_id') and step['status']=='starting' and locks.instance().locked():return row
         store=TaskStore(self.db.root/'agents'/'tasks.sqlite3')
@@ -234,7 +240,7 @@ class RoutineService:
 service=ScopedProxy(RoutineService)
 
 async def start_assistant(identity):
-    from . import conversation_agent as agent,job_agent as jobs,ai_governance
+    from . import conversation_agent as agent,agent_store as jobs,ai_governance
     from .agent_start_requests import locks,lookup,digest as request_digest
     from .config import config
     async with locks.instance():

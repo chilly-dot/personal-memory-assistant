@@ -22,7 +22,6 @@ provide("resumeProject", resumeProject);
 provide("jd", jd);
 
 //引导开始
-const left = ref(null);
 const right = ref(null);
 const aiChatRef = ref<InstanceType<typeof AIChat> | null>(null);
 const inputRef = ref<InstanceType<typeof userInput> | null>(null);
@@ -73,7 +72,7 @@ provide("beginTour", beginTour);
 
 <template>
   <div class="main-box">
-    <div class="left" ref="left">
+    <div class="left">
       <AIChat ref="aiChatRef" />
     </div>
     <div class="right" ref="right">

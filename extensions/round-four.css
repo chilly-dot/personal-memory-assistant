@@ -1,0 +1,32 @@
+.view:is(#view-atlas,#view-minutes,#view-roadmap){min-height:0;min-width:0;overflow:auto;scrollbar-gutter:stable;padding:0 2px 12px}
+.pw-atlas{--tint:#e9f1ff;--accent:#375495;--start:#648ade;--end:#405bb3}
+.pw-roadmap{--tint:#e8f8d9;--accent:#357027;--start:#71b633;--end:#377b24}
+.pw-minutes{--tint:#fff1d9;--accent:#955415;--start:#ffb431;--end:#da6907}
+.pw .pw-step{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:8px 0;background:linear-gradient(108deg,var(--tint),#fffcf9);padding:12px;border-radius:14px;font-size:14px}
+.pw-step span{flex:1 1 140px;overflow-wrap:anywhere}
+.pw-step small{display:block;margin-top:4px}
+.pw-step b{color:var(--accent);font-size:13px}
+.pw .pw-step button{font-size:13px;min-height:34px;padding:5px 10px}
+.pw-roadmap progress{width:100%;accent-color:var(--end);height:12px}
+.pw-modal .pw-entries,.pw-modal .pw-entries fieldset{display:grid;gap:10px}
+.pw-modal .pw-entries fieldset{border:1px solid #ecdccd;background:#fff;border-radius:16px;padding:14px;margin:0}
+.pw-modal .pw-entries button{justify-self:end}
+.pw-atlas .pw-excerpt{max-height:7em;overflow:auto;white-space:pre-wrap}
+.pw-network{position:relative;height:clamp(345px,43cqw,475px);background:radial-gradient(ellipse,#e3edff99,transparent 74%);margin:12px 0}
+.pw-network svg{position:absolute;width:100%;height:100%;inset:0;stroke:#9db8eb;stroke-width:.36}
+.pw-network>div,.pw-network>strong{position:absolute;transform:translate(-50%,-50%);width:26%;text-align:center}
+.pw-network>strong{left:50%;top:50%;border-radius:20px;color:white;background:linear-gradient(145deg,#618ae3,#435ba5);padding:12px}
+.pw-network:is([data-count="1"],[data-count="2"]){height:190px}
+.pw-atlas .pw-network button,.pw-atlas .pw-path button{display:grid;width:100%;gap:3px;box-shadow:0 3px 15px #293c6720;border-color:#dae5f6;padding:8px;font-size:14px}
+.pw-network :is(span,strong){overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pw-path{display:grid;gap:20px}
+.pw-path button{position:relative;overflow-wrap:anywhere}
+.pw-path button+button:before{content:'';position:absolute;height:20px;bottom:100%;left:50%;border-left:2px dashed #98b2e8}
+@container (max-width:660px){
+  .pw-collection:is(.pw-minutes,.pw-roadmap,.pw-atlas) .pw-hero>div{max-width:100%}
+  .pw-atlas .pw-network{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;height:auto}
+  .pw-atlas .pw-network button{height:100%}
+  .pw-network>div,.pw-network>strong{position:static;transform:none;width:auto}
+  .pw-network>strong{grid-column:1/-1}
+  .pw-network svg{display:none}
+}

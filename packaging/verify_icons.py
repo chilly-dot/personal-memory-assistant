@@ -79,6 +79,6 @@ if __name__ == "__main__":
               **verify_rounding(),
               "source_sha256": hashlib.sha256((ROOT / "packaging/branding/app-source.png").read_bytes()).hexdigest(),
               "executables": [verify_executable(ROOT / "dist/PersonalMemory/PersonalMemory.exe"),
-                              verify_executable(ROOT / f"dist/installer/PersonalMemory-Setup-{VERSION}.exe")]}
+                              verify_executable(ROOT / f"dist/installer/PersonalMemory-Setup-{VERSION}-R24-win64.exe")]}
     (ROOT / f"build/icon-audit-{VERSION}.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
     print(json.dumps(report))

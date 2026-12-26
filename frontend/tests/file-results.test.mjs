@@ -1,10 +1,6 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
-const dataUrl=text=>'data:text/javascript;base64,'+Buffer.from(text).toString('base64');
-const ui=dataUrl(await readFile(new URL('../components/ui.js',import.meta.url),'utf8'));
-const source=(await readFile(new URL('../components/file-results.js',import.meta.url),'utf8')).replace("'./ui.js'",JSON.stringify(ui));
-const {fileResults}=await import(dataUrl(source));
+import {fileResults} from '../components/file-results.js';
 
 test('shows a named original download even if model reply is only a local path',()=>{
   const html=fileResults({reply:'D:/资料/雷达.pdf',file_results:{one:{filename:'雷达 #1.pdf',size:75.6*1048576,download:'/api/attachments/abc12345'}}});

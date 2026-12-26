@@ -49,6 +49,10 @@ def analysis(draft=None):
             'gaps': ['请补充真实实验室安全管理经历（如有）。']}
 
 
+from backend.tests.plugin_fixtures import installed_features
+setUpModule = installed_features('career')
+
+
 class RoleTests(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
         self.temp = tempfile.TemporaryDirectory()

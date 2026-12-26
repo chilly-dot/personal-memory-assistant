@@ -1,0 +1,146 @@
+{
+  "diet": {
+    "sha256": "72dad96e8a787d973ecd0dcb4fbdba10c2036897fd6a94033e14ed52f26b8ee6",
+    "size": 4143982,
+    "version": "1.7.0",
+    "file": "diet.pmplugin"
+  },
+  "career": {
+    "sha256": "db5e2d006b3ede24ae286141ce71e2702eed5077491a8ebeeff1046b01438fa8",
+    "size": 7811370,
+    "version": "1.0.0",
+    "file": "career.pmplugin"
+  },
+  "ppt": {
+    "sha256": "b3f4211539edea0ee4da69557dbb73e18040585be4df8d4177487c0df6c78b06",
+    "size": 551225643,
+    "version": "1.0.0",
+    "file": "ppt.pmplugin",
+    "linux": {
+      "sha256": "043d5f4431c27e530f5a3ec13972743c0ae13571f656430b3265456b049e913e",
+      "size": 2677450,
+      "version": "1.0.0",
+      "file": "ppt-linux.pmplugin"
+    }
+  },
+  "inbox": {
+    "sha256": "9dedc6e06a1d6d26b673492cebed52947de9ecfb4a499d0228f3f55cc742f51d",
+    "size": 13627,
+    "version": "1.1.0",
+    "file": "inbox.pmplugin"
+  },
+  "ledger": {
+    "sha256": "9411b8a3b536c7240b7bdf7eaed90267f11085d1d2d5e15eced8b6e3600a1aaf",
+    "size": 16456,
+    "version": "1.1.0",
+    "file": "ledger.pmplugin"
+  },
+  "habits": {
+    "sha256": "3fd1b385546ddd37db0056c4a6bdee5c22560caab638cd533ced4c228e9dcce7",
+    "size": 9152,
+    "version": "1.0.0",
+    "file": "habits.pmplugin"
+  },
+  "agenda": {
+    "sha256": "59400664eceeb5e0462e1fa16db3b02fd0f41759f9e99a377ffdf96c406f8fa3",
+    "size": 7782,
+    "version": "1.0.0",
+    "file": "agenda.pmplugin"
+  },
+  "weekly": {
+    "sha256": "d181a7e33874f56fe971aa8a6477ef9f0d72a1bb217b369e1712b3f31539ecce",
+    "size": 10103,
+    "version": "1.1.0",
+    "file": "weekly.pmplugin"
+  },
+  "filedesk": {
+    "sha256": "6d58b9ae7958c74b663a9ad6319f48522f448dd7d263f495279a7d8b41eb3dde",
+    "size": 8778,
+    "version": "1.0.0",
+    "file": "filedesk.pmplugin"
+  },
+  "organizer": {
+    "sha256": "358d10bca071d2ec65b17cb1e07c00bbd481ddcc8fcb7198b7b73d96aa885900",
+    "size": 9172,
+    "version": "1.0.0",
+    "file": "organizer.pmplugin"
+  },
+  "reviewcards": {
+    "sha256": "53ce0779a6c582e3e9d20ac039d1c34e586a198dd7d5dbf6b90c0b9ffed07c76",
+    "size": 9557,
+    "version": "1.0.0",
+    "file": "reviewcards.pmplugin"
+  },
+  "atlas": {
+    "sha256": "454398761e15ecb494e5986d57d5fb2059336aca0be0065f2cee1d9bd752efa3",
+    "size": 9044,
+    "version": "1.0.0",
+    "file": "atlas.pmplugin"
+  },
+  "minutes": {
+    "sha256": "192a22cca7e84dd5f80552286fefbfea9fb3298d2c42d90e609737a5ae4b599f",
+    "size": 13685,
+    "version": "1.1.0",
+    "file": "minutes.pmplugin"
+  },
+  "roadmap": {
+    "sha256": "0af5f5266878b116b7ff4d3a11bc3ca406b23677aeccdfcb23ca91ddfa61de7f",
+    "size": 10349,
+    "version": "1.0.0",
+    "file": "roadmap.pmplugin"
+  },
+  "timeline": {
+    "sha256": "c41ab0a1454fce1ef1622507a88063f36bb6d2a9a5529e3bbad64df2f9900517",
+    "size": 7755,
+    "version": "1.0.0",
+    "file": "timeline.pmplugin"
+  },
+  "expiry": {
+    "sha256": "02560cd4a12bff228650bc7a42e5bf0302e6a607010027f858154d5e2c3100c8",
+    "size": 9514,
+    "version": "1.0.0",
+    "file": "expiry.pmplugin"
+  },
+  "journal": {
+    "sha256": "00bda94133587ebb739c6700a3c53b8ae8006bf9f63cddcd13081be58c1bd470",
+    "size": 9139,
+    "version": "1.0.0",
+    "file": "journal.pmplugin"
+  },
+  "priorities": {
+    "sha256": "6d831deb2a6b389632eb438f77117b45d8293716c91b7f5fb57b8ff33e92d547",
+    "size": 8712,
+    "version": "1.0.0",
+    "file": "priorities.pmplugin"
+  },
+  "focus": {
+    "sha256": "be0325d035a389422534fef9b7edd9251048b9aa70fa3f67dccab892697e366f",
+    "size": 9866,
+    "version": "1.0.0",
+    "file": "focus.pmplugin"
+  },
+  "playbooks": {
+    "sha256": "e63558a909760a451d9e93f49d8a23244bc859d8a76e4bc567c13bf2b56ada36",
+    "size": 9414,
+    "version": "1.0.0",
+    "file": "playbooks.pmplugin"
+  },
+  "quicknotes": {
+    "sha256": "8f3a8bb435d50820f1b4d53dedb05d5479a7cb5736651d11cdb8b735aebcb11d",
+    "size": 5536,
+    "version": "1.0.0",
+    "file": "quicknotes.pmplugin"
+  },
+  "readinglist": {
+    "sha256": "bfde1f31e97009ece94ed0fa4b8096a937c8003b382458af399cb1630499c79c",
+    "size": 6748,
+    "version": "1.0.0",
+    "file": "readinglist.pmplugin"
+  },
+  "decisions": {
+    "sha256": "6d62a97d0d4de6b213558b5cf261e13bc3c67bccd73cd208928089c1d20c7ff7",
+    "size": 6122,
+    "version": "1.0.0",
+    "file": "decisions.pmplugin"
+  }
+}

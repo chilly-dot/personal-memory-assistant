@@ -9,7 +9,7 @@ from typing import Literal
 
 from .llm.client import llm_client
 from .llm.prompts import FILE_CHAT_INTENT_PROMPT
-from .memory.schema import CATEGORIES, MAX_ATTACHMENTS
+from .memory.schema import CATEGORIES
 from .todos import TodoInput, TodoItem, local_now
 
 
@@ -59,8 +59,8 @@ async def classify_file_chat(
     LLM 返回的待办目标 ID 必须精确命中候选列表。任何解析或校验失败
     都返回 action=none、error=True，调用方应保留用户已选择的文件。
     """
-    if not 1 <= len(filenames) <= MAX_ATTACHMENTS:
-        return _unresolved(f"一次对话须附带 1～{MAX_ATTACHMENTS} 个文件")
+    if not filenames:
+        return _unresolved("请添加附件")
     message = (text or "").strip()
     if not message:
         return _unresolved("请说明要把文件存为待办附件还是记忆")
@@ -72,7 +72,8 @@ async def classify_file_chat(
     payload = {
         "now": local_now().strftime("%Y-%m-%d %H:%M %z"),
         "message": message,
-        "filenames": [str(name)[:255] for name in filenames],
+        "file_count":len(filenames),
+        "filenames": [str(name)[:255] for name in filenames[:40]],
         "pending_todos": [
             {"id": item.id, "title": item.title, "due_at": item.due_at or ""}
             for item in pending

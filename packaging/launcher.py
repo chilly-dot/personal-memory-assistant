@@ -220,7 +220,7 @@ def _smoke_memory_workspace(client, identity: str) -> None:
     """Verify recent features in the frozen executable, without a model call."""
     from uuid import uuid4
     from datetime import datetime,timedelta,timezone
-    from backend import job_agent,conversation_agent
+    from backend import agent_store as job_agent,conversation_agent
     from backend.runtime_paths import account_scope
     original='安装包原话：周三晚上七点力量训练，膝盖不舒服时改成散步。'
     with account_scope(identity):
@@ -265,7 +265,39 @@ def _smoke_backup(port: int) -> None:
             raise RuntimeError('个人数据响应缺少账号隔离缓存控制')
         client.post('/api/todos',json={'title':'Packaged isolated task'}).raise_for_status()
         _smoke_assistant_features(client)
+        plugins = client.get('/api/plugins').json()['plugins']
+        if {p["id"] for p in plugins}!={"diet","career","ppt","inbox","ledger","habits","agenda","weekly","filedesk","reviewcards","organizer","atlas","minutes","roadmap","timeline","expiry","journal","priorities","focus","playbooks",'quicknotes','readinglist','decisions'} or any(p['enabled'] for p in plugins):
+            raise RuntimeError('核心版首次启动必须没有启用的插件')
+        if client.get('/api/diet/foods').status_code!=403:
+            raise RuntimeError('未授权的插件接口可访问')
+        for plugin in plugins:
+            if plugin['id'] in {'diet','ledger','career','ppt'}:
+                path = Path(os.environ['PM_SMOKE_PLUGINS'])/(plugin['id']+'.pmplugin')
+                with path.open('rb') as stream:
+                    client.post('/api/plugins/import',files={'file':(path.name,stream)},timeout=300).raise_for_status()
+            else:
+                if plugin['source']!='builtin':
+                    raise RuntimeError('缺少内置工具 '+plugin['id'])
+                client.post('/api/plugins/'+plugin['id']+'/install').raise_for_status()
+            client.put('/api/plugins/'+plugin['id'],json=dict(enabled=True,agent=True,permissions=plugin['permissions'])).raise_for_status()
         _smoke_diet(client)
+        for path in ('/api/priorities','/static/components/priorities.js','/static/priorities.css',
+                     '/api/focus','/static/components/focus.js','/static/focus.css',
+                     '/api/quicknotes','/static/components/quicknotes.js','/static/quicknotes.css',
+                     '/api/readinglist','/static/components/readinglist.js','/static/readinglist.css',
+                     '/api/decisions','/static/components/decisions.js','/static/decisions.css',
+                     '/api/playbooks','/static/components/playbooks.js','/static/playbooks.css',
+                     '/api/timeline','/api/expiry','/api/journal',
+                     '/static/components/timeline.js','/static/components/expiry.js','/static/components/journal.js',
+                     '/static/timeline.css','/static/expiry.css','/static/journal.css','/api/atlas','/api/minutes','/api/roadmap','/static/components/atlas.js',
+                     '/static/components/minutes.js','/static/components/roadmap.js',
+                     '/static/atlas.css','/static/minutes.css','/static/roadmap.css','/api/filedesk','/api/reviewcards','/api/organizer','/static/components/filedesk.js',
+                     '/static/components/reviewcards.js','/static/components/organizer.js',
+                     '/static/filedesk.css','/static/reviewcards.css','/static/organizer.css','/api/habits','/api/agenda','/api/weekly','/static/components/habits.js',
+                     '/static/components/agenda.js','/static/components/weekly.js',
+                     '/static/habits.css','/static/agenda.css','/static/weekly.css','/api/inbox','/api/ledger','/static/components/inbox.js','/static/components/ledger.js',
+                     '/static/inbox.css','/static/ledger.css','/static/components/plugin-workspace.js'):
+            client.get(path).raise_for_status()
         _smoke_memory_workspace(client,alice)
         capabilities = client.get('/api/conversation-agent/capabilities'); capabilities.raise_for_status()
         if capabilities.json().get('version', 0) < 3 or not {'query_ai_news','create_todos'}.issubset(capabilities.json()['tools']):
@@ -341,6 +373,11 @@ def _smoke_backup(port: int) -> None:
         client.post('/api/auth/register',json={'username':'Packaging QA Bob','password':password}).raise_for_status()
         if client.get('/api/todos').json():
             raise RuntimeError('新账号读取到了其他账号的数据')
+        if client.get('/api/diet/foods').status_code!=403:
+            raise RuntimeError('新账号继承了其他账号的授权')
+        with (Path(os.environ['PM_SMOKE_PLUGINS'])/'diet.pmplugin').open('rb') as stream:
+            meta=client.post('/api/plugins/import',files={'file':('diet.pmplugin',stream)}).json()
+        client.put('/api/plugins/diet',json=dict(enabled=True,permissions=meta['permissions'])).raise_for_status()
         bob_foods = client.get('/api/diet/foods'); bob_foods.raise_for_status()
         # Public reference foods are intentionally shared, custom foods are not.
         if any(not food.get('reference') for food in bob_foods.json()['items']):
@@ -384,7 +421,8 @@ def _smoke_backup(port: int) -> None:
         raise RuntimeError('缺少PPT预览工具链')
     runtime = Path(getattr(sys,'_MEIPASS',Path(__file__).resolve().parents[1]))
     node = runtime / 'tools' / 'node' / 'node.exe'
-    assets = runtime / 'backend' / 'pptgen' / 'assets'
+    from backend.plugins import package_root
+    assets = package_root('ppt') / 'backend' / 'pptgen' / 'assets'
     from backend.external_programs import run_program
     result = run_program([str(node),'-e',"require('pptxgenjs'); console.log('ready')"],cwd=str(assets),capture_output=True,timeout=30,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
     if result.returncode or b'ready' not in result.stdout:

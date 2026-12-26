@@ -1,0 +1,25 @@
+<section id="view-ledger" class="view" hidden>
+  <div class="pw pw-ledger">
+    <header class="pw-hero"><div><h1>智能记账</h1><p>看看钱花在哪里，按月安排自己的预算。</p></div>
+      <img src="/static/assets/stats-reference/header-cat.png" alt="">
+      <button class="pw-primary" data-act="new">＋ 记一笔</button>
+    </header>
+    <div class="pw-bar pw-period">
+      <div><button data-act="prev" aria-label="上个月">‹</button><input aria-label="记账月份" type="month" min="1900-01" max="2099-12"><button data-act="next" aria-label="下个月">›</button><button data-act="today">本月</button></div>
+      <div><button data-act="import">导入账单</button><input type="file" accept=".csv" hidden><a class="pw-export" download>导出 CSV</a></div>
+    </div>
+    <div class="pw-totals"></div>
+    <div class="pw-grid">
+      <main class="pw-panel"><div class="pw-bar"><h2>收支明细</h2><nav aria-label="账目状态"></nav></div>
+        <input type="search" aria-label="搜索账目" placeholder="搜索商户、分类或备注">
+        <div class="pw-items" aria-live="polite"></div>
+      </main>
+      <aside>
+        <section class="pw-panel pw-budget"></section>
+        <section class="pw-panel"><h2>支出去向</h2><div class="pw-groups"></div></section>
+        <section class="pw-panel"><h2>近半年支出</h2><div class="pw-trend"></div></section>
+        <div class="pw-link"></div>
+      </aside>
+    </div>
+  </div>
+</section>

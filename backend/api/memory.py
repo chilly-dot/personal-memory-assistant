@@ -127,7 +127,9 @@ async def list_entries(
         items.sort(key=lambda it: -(it.importance or 0))
     else:
         items.sort(key=lambda it: -it.created_at)
-    return [it.model_dump() for it in items]
+    import asyncio
+    from .attachments import display_items
+    return await asyncio.to_thread(display_items,[it.model_dump() for it in items])
 
 
 @router.get("/memory/episodes")
@@ -206,7 +208,7 @@ class EntryPatch(BaseModel):
     text: Optional[str] = None
     event_time: Optional[str] = None
     tags: Optional[list[str]] = None
-    attachments: Optional[list[Attachment]] = Field(default=None, max_length=MAX_ATTACHMENTS)
+    attachments: Optional[list[Attachment]] = None
     confidence: float | None=Field(default=None,ge=0,le=1)
     sources: list[dict] | None=Field(default=None,max_length=1000)
     resolve_conflicts: bool=False
@@ -250,7 +252,7 @@ async def _update_entry(item_id: str, req: EntryPatch):
     removed_attachments = []
     if "attachments" in patch:
         try:
-            patch["attachments"] = [a.model_dump() for a in canonicalize_attachments(req.attachments or [])]
+            patch["attachments"] = [a.model_dump() for a in canonicalize_attachments(req.attachments or [],limit=max(MAX_ATTACHMENTS,len(before.attachments)))]
         except ValueError as exc:
             raise HTTPException(422, str(exc)) from exc
         before = next((x for x in await semantic_memory.list_all() if x.id == item_id), None)

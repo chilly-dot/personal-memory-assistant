@@ -41,6 +41,8 @@ def register(kind, locator, path, filename=None, *, sha256=None):
     stat = path.stat()
     if not path.is_file():
         raise ValueError('只能登记真实文件')
+    from .file_metadata import display_name
+    filename=display_name(kind,locator,filename or path.name)
     snapshot = {'size':stat.st_size, 'mtime_ns':stat.st_mtime_ns,
                 'filename':filename or path.name}
     if kind=='attachment':
@@ -51,7 +53,12 @@ def register(kind, locator, path, filename=None, *, sha256=None):
         db.execute('BEGIN IMMEDIATE')
         old = db.execute('SELECT body FROM resources WHERE kind=? AND locator=?', (kind,locator)).fetchone()
         row = json.loads(old['body']) if old else {'id':uuid4().hex, 'kind':kind, 'locator':locator, 'version':0}
+        if 'created_at' not in row:
+            first=db.execute('SELECT body FROM revisions WHERE id=? ORDER BY version LIMIT 1',(row['id'],)).fetchone()
+            row['created_at']=json.loads(first['body']).get('recorded_at',int(time.time()*1000)) if first else int(time.time()*1000)
         changed = any(row.get(k) != v for k,v in snapshot.items())
+        if old and not changed and (not sha256 or row.get('sha256')==sha256):
+            return row
         if changed:
             row.update(snapshot, version=row['version']+1, recorded_at=int(time.time()*1000), sha256=None)
         if sha256:
@@ -89,9 +96,9 @@ def resolve(row):
         server_mode.local_only()
         path = general_tools.safe_path(locator)
     elif kind in ('output','resume'):
-        from . import job_agent, conversation_agent, skills
+        from . import agent_store, conversation_agent, skills
         identity, name = locator.split('/',1)
-        task = job_agent.TaskStore().get(identity)
+        task = agent_store.TaskStore().get(identity)
         if not task or task.get('kind') != 'conversation':
             raise ValueError('文件所属对话不存在')
         server_mode.task_access(task)
@@ -102,6 +109,9 @@ def resolve(row):
                 raise ValueError('简历文件不可用')
             path = skills.safe_path(conversation_agent.artifact_dir(task),name)
     elif kind == 'ppt':
+        from .plugins import available
+        if not available('ppt'):
+            raise ValueError('请先启用学术 PPT')
         from .api import ppt
         path = ppt._pres_dir(locator)/'deck.pptx'
         if not path.resolve().is_relative_to(ppt._ppt_root().resolve()):
@@ -130,8 +140,22 @@ def status(row):
 
 def public(row):
     state = status(row)
+    from . import file_metadata
+    try:
+        metadata=file_metadata.current(row) if state=='available' else {}
+    except (ValueError,OSError):
+        metadata={}
+    image=metadata.get('is_image',False)
     return {key:row[key] for key in ('id','kind','version','filename','size','recorded_at','sha256')} | {
         'resource_id':row['id'], 'status':state,
+        'created_at':row.get('created_at',row['recorded_at']),
+        'is_image':image,'captured_at':metadata.get('captured_at'),
+        'date_source':'exif' if metadata.get('captured_at') else None,
+        'description':str(metadata.get('visual_description') or metadata.get('title') or '')[:500],
+        'description_source':metadata.get('description_source'),
+        'aliases':metadata.get('aliases',[]),
+        'naming':file_metadata.naming(row,metadata) if state=='available' else None,
+        'thumbnail':f'/api/file-resources/{row["id"]}/thumbnail?version={row["version"]}' if image and state=='available' else None,
         'download':f'/api/file-resources/{row["id"]}/download?version={row["version"]}' if state == 'available' else None}
 
 
@@ -180,7 +204,7 @@ def fingerprint(identity):
             'note':'仅与已核对哈希的文件比较；内容一致不代表用途相同，不会自动删除或合并'}
 
 
-def refresh_attachments():
+def refresh_attachments(*, attachments_only=False):
     from .api.attachments import ATTACH_DIR
     count = 0
     skipped = 0
@@ -191,6 +215,9 @@ def refresh_attachments():
                     register_attachment(path.name.split('_',1)[0],path=path); count += 1
                 except (ValueError,OSError):
                     skipped += 1
+    from .plugins import available
+    if attachments_only or not available('ppt'):
+        return {'indexed':count, 'presentations':0, 'skipped':skipped, 'scope':'当前账号已上传的附件'}
     from .api import ppt
     presentations = 0
     root = ppt._ppt_root()

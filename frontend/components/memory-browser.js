@@ -13,6 +13,8 @@ import { organizeMemories } from './memory-organize.js?v=memory1';
 import { initCardMerge } from './memory-card-merge.js?v=garden1';
 import {versionBadge} from './memory-correction.js';
 
+import {refreshProgress} from './memory-todos.js';
+
 const state = {
   mode: 'archive',       // archive | episodes
   category: 'all',
@@ -31,8 +33,16 @@ export function initLibrary() {
   cardMerge = initCardMerge({ getItems: () => state.items, enabled: () => state.mode === 'archive' && !selecting, refresh: refreshLibrary });
   cardMerge.sync();
   initCategories();
+  window.addEventListener('todo-changed',refreshProgress);
   for (const mode of ['archive', 'episodes', 'graph']) document.getElementById('lib-mode-' + mode)?.setAttribute('aria-pressed', String(state.mode === mode));
   document.getElementById('lib-body').addEventListener('click', async event => {
+    const task=event.target.closest('[data-memory-tasks]');
+    if(task){
+      window.openMemoryDrawer?.(state.items.find(it=>it.id===task.dataset.memoryTasks));
+      const root=document.querySelector('#memory-drawer [data-task-panel]');
+      if(!task.classList.contains('linked'))root?.querySelector('[data-new]')?.click();
+      return;
+    }
     const action = event.target.closest('[data-library-action]')?.dataset.libraryAction;
     if (action === 'add') window.openEntryForm?.();
     if (action === 'chat') window.switchView?.('chat');
@@ -245,6 +255,7 @@ function renderItems() {
     ? '<div class="episode-list">' + state.items.map(renderEpisodeRow).join('') + '</div>'
     : '<div class="mem-grid">' + state.items.map(renderCard).join('') + '</div>';
 
+  if(state.mode==='archive')void refreshProgress();
   body.querySelectorAll('[data-id]').forEach(card => {
     card.addEventListener('click', (e) => {
       if (e.target.closest('button,input,label')) return;
@@ -281,6 +292,7 @@ function renderCard(it) {
         <span class="mc-src" title="来源：${src.zh}">${src.icon}</span>
       </header>
       <h3 class="mc-title">${esc(title)}</h3>
+      ${!selecting?`<button type="button" data-memory-tasks="${esc(it.id)}">＋ 待办</button>`:''}
       ${versionBadge(it)}
       ${it.metadata?.auto_semantic ? '<span class="memory-origin">自主记忆 · '+(it.metadata.confidence==null?'置信度未标注':Math.round(it.metadata.confidence*100)+'% 来源支持度')+'</span>' : ''}
       ${it.metadata?.conflicts?.some(c=>c.status==='pending') ? '<span class="memory-conflict">有待核对的说法</span>' : ''}

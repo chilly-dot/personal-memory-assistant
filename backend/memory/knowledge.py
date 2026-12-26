@@ -13,7 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from ..config import config
 from ..llm.client import llm_client
-from ..resumegen import parse_json
+from ..model_json import parse_json
 from ..runtime_paths import DATA_DIR, ScopedProxy
 from .schema import CATEGORIES, MAX_ATTACHMENTS, MemoryItem, now_ms
 from .semantic import semantic_memory

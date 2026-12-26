@@ -9,6 +9,7 @@ import { TYPE_META, CATEGORY_META, SOURCE_META, esc, fmtFull, fmtRel, fmtSize, f
 import { provenanceHTML, bindProvenance } from './memory-provenance.js?v=memory1';
 import {correctionHTML,bindCorrection} from './memory-correction.js';
 
+import {mountTasks} from './memory-todos.js';
 let currentItem = null;
 
 // 供其他组件（记忆库卡片 / chat 固化提示）跨模块调用
@@ -17,7 +18,7 @@ window.openMemoryDrawer = (item) => openDrawer(item);
 export function initDrawer() {
   document.getElementById('drawer-backdrop')?.addEventListener('click', closeDrawer);
   window.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') closeDrawer();
+    if (e.key === 'Escape'&&!document.querySelector('dialog[open]')) closeDrawer();
   });
 }
 
@@ -36,6 +37,8 @@ export function openDrawer(item) {
 
   drawer.innerHTML = renderDetail(item);
   bindActions(drawer, item);
+  mountTasks(drawer.querySelector('[data-task-panel]'),item,closeDrawer);
+  drawer.querySelector('.drawer-body').scrollTop=0;
 
   drawer.classList.add('open');
   drawer.setAttribute('aria-hidden', 'false');
@@ -139,7 +142,7 @@ function renderDetail(it) {
       <div class="drawer-badges">${badges}</div>
     </header>
     <div class="drawer-body">
-      ${titleSec}${contentSec}${timeSec}${attachSec}${tagSec}${isArchive?correctionHTML(it)+provenanceHTML(it):''}${meterSec}${kvSec}${lifeSec}
+      ${titleSec}${isArchive?'<section class="mt-panel" data-task-panel></section>':''}${contentSec}${timeSec}${attachSec}${tagSec}${isArchive?correctionHTML(it)+provenanceHTML(it):''}${meterSec}${kvSec}${lifeSec}
     </div>
     <footer class="drawer-foot">
       ${isArchive ? '<button class="d-action" type="button" data-act="edit">✏️ 编辑</button>' : ''}

@@ -30,6 +30,10 @@ def graph(kind='hierarchy'):
             'edges': [{'from': 'a', 'to': 'b'}, {'from': 'a', 'to': 'c'}]}
 
 
+from backend.tests.plugin_fixtures import installed_features
+setUpModule = installed_features('ppt')
+
+
 class DiagramTests(unittest.TestCase):
     def test_geometry_ignores_model_coordinates_and_code(self):
         g = graph(); g['nodes'][0].update(x=-99, w=99, html='<script>')

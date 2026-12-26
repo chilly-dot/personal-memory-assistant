@@ -13,7 +13,7 @@ from ..events.bus import bus
 from ..llm.client import llm_client
 from ..persistence.jsonl_store import JsonlStore
 from ..persistence.vector_store import vector_store
-from ..resumegen import parse_json
+from ..model_json import parse_json
 from ..runtime_paths import ScopedProxy
 from .categories import resolve
 from .importance import score_item

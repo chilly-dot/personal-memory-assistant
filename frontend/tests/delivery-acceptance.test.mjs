@@ -1,12 +1,8 @@
 import assert from 'node:assert/strict';
-import {readFile} from 'node:fs/promises';
 import {test} from 'node:test';
-const dataUrl=s=>'data:text/javascript;base64,'+Buffer.from(s).toString('base64');
-const ui=dataUrl(await readFile(new URL('../components/ui.js',import.meta.url),'utf8'));
-async function module(name){return import(dataUrl((await readFile(new URL('../components/'+name,import.meta.url),'utf8')).replace(/'\.\/ui.js'/g,JSON.stringify(ui))));}
-const {deliveryAcceptance,completionLabel,taskChecklist}=await module('delivery-acceptance.js');
-const {resourceRows}=await module('file-library.js');
-const {fileResults}=await module('file-results.js');
+import {deliveryAcceptance,completionLabel,taskChecklist} from '../components/delivery-acceptance.js';
+import {resourceRows} from '../components/file-library.js';
+import {fileResults} from '../components/file-results.js';
 
 test('failed business delivery is never labelled completed and all messages are escaped',()=>{
   const task={status:'completed',acceptance:{status:'needs_attention',passed:0,failed:1,checks:[{passed:false,label:'<script>','message':'文件已经删除'}]}};

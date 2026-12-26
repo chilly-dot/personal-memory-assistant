@@ -111,6 +111,11 @@ export function mdToHtml(src) {
 /** 行内语法：粗体 / 斜体 / 删除线 / 链接（仅 http(s) 白名单） */
 function inline(t) {
   return t
+    // Only account-authorized thumbnail endpoints may render inline images.
+    .replace(/!\[([^\]\n]*)\]\((\/api\/file-resources\/[a-f0-9]{32}\/thumbnail\?version=\d+)\)/g,
+      '<img class="file-reply-thumbnail" src="$2" alt="$1" loading="lazy" decoding="async">')
+    .replace(/\[([^\]\n]+)\]\((\/api\/(?:file-resources\/[a-f0-9]{32}\/download\?version=\d+|attachments\/[a-f0-9]{8,32}))\)/g,
+      '<a class="md-a file-original-link" href="$2" download>$1</a>')
     .replace(/\*\*([^*]+?)\*\*/g, '<strong>$1</strong>')
     .replace(/\*([^*\n]+?)\*/g, '<em>$1</em>')
     .replace(/~~([^~]+?)~~/g, '<del>$1</del>')

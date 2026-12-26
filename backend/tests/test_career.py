@@ -14,6 +14,10 @@ from backend.tests.test_interview_agent import task as interview_task, turn
 from backend.tests.test_job_agent import task as job_task
 
 
+from backend.tests.plugin_fixtures import installed_features
+setUpModule = installed_features('career')
+
+
 class CareerTests(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
         self.temp = tempfile.TemporaryDirectory()

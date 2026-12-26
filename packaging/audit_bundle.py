@@ -1,4 +1,5 @@
 """Fail closed if private/runtime data were accidentally staged for distribution."""
+import argparse
 import hashlib
 import json
 import re
@@ -7,7 +8,9 @@ from pathlib import Path
 from verify_icons import VERSION, verify_executable, verify_rounding
 
 root = Path(__file__).resolve().parents[1]
-bundle = root / 'dist' / 'PersonalMemory'
+parser = argparse.ArgumentParser()
+parser.add_argument('--bundle', type=Path, default=root/'dist/PersonalMemory')
+bundle = parser.parse_args().bundle.resolve()
 private = {'accounts.json', 'local-session.json', 'legacy-claims.json', 'settings.json', 'todos.json', 'vectors.npy', 'agents.sqlite3', 'tasks.sqlite3', 'core.sqlite3', 'todo-alarms.sqlite3', 'ai-usage.sqlite3', 'working-cursors.json', '.env'}
 files = [p for p in bundle.rglob('*') if p.is_file()]
 bad = [p.relative_to(bundle).as_posix() for p in files
@@ -16,51 +19,43 @@ bad = [p.relative_to(bundle).as_posix() for p in files
        or '/backend/data/' in '/' + p.relative_to(bundle).as_posix()]
 if bad:
     raise SystemExit('Private data found in bundle: ' + ', '.join(bad))
-runtime = bundle / '_internal'
+runtime = bundle / f'pm-{VERSION}-r24'
 tls = json.loads((root/'build/python-tls.json').read_text(encoding='utf-8-sig'))
 for source in tls.values():
     original = Path(source)
     target = runtime/original.name
     if not target.exists() or hashlib.sha256(original.read_bytes()).digest() != hashlib.sha256(target.read_bytes()).digest():
         raise SystemExit('Python TLS DLL was overwritten by a tool dependency')
-required = ['frontend/components/accounts.js', 'frontend/components/legacy-migration.js', 'frontend/resume/index.html',
-            'frontend/conversation-history.css','frontend/components/conversation-history.js',
-            'frontend/components/goals.js','frontend/goals.css','frontend/components/routines.js','frontend/routines.css',
-            'frontend/career.css', 'frontend/responsive.css', 'frontend/memory.css', 'frontend/components/career.js',
-            'frontend/ppt-reference.css', 'frontend/skill-reference.css', 'frontend/assets/skill-icons.svg', 'frontend/components/ppt.js',
-            'frontend/app-shell.css', 'frontend/chat-reference.css', 'frontend/todo-alarms.css', 'frontend/proactive.css',
-            'frontend/components/proactive.js', 'frontend/components/todo-alarms.js',
-            'frontend/components/assistant-animation.js','frontend/assets/chat-reference/robot-speaking.gif',
-            'frontend/components/ppt-presentation.js', 'frontend/assets/ppt-icons.svg',
-            'frontend/components/desktop.js', 'webview/lib/WebBrowserInterop.x64.dll',
-            'frontend/components/conversation-agent.js', 'frontend/components/skill-manager.js',
-            'frontend/assets/desktop-icon.png', 'packaging/assets/app.png',
-            'tools/node/node.exe', 'tools/LibreOffice/program/soffice.exe',
-            'tools/poppler-24.08.0/Library/bin/pdftoppm.exe',
-            'backend/pptgen/assets/deck_renderer.js',
-            'backend/pptgen/assets/node_modules/pptxgenjs/package.json']
+import sys
+sys.path.insert(0,str(root/'scripts'))
+from build_plugins import web_files, owner, BUILTINS
+required=['backend/plugin_catalog.json','frontend/components/plugins.js','frontend/plugins.css',
+          'frontend/index.html','frontend/app.js','tools/node/node.exe','webview/lib/WebBrowserInterop.x64.dll']
 for name in required:
-    if not (runtime / name).is_file():
-        raise SystemExit('Missing functional resource: ' + name)
-for path in (root/'frontend').glob('*.css'):
-    if not (runtime/'frontend'/path.name).is_file() or (runtime/'frontend'/path.name).read_bytes()!=path.read_bytes():
-        raise SystemExit('Missing or stale frontend stylesheet: '+path.name)
-for path in (root/'frontend/components').glob('*.js'):
-    shipped=runtime/'frontend/components'/path.name
-    if not shipped.is_file() or shipped.read_bytes()!=path.read_bytes():raise SystemExit('Missing or stale frontend module: '+path.name)
-
-# Every supplied illustration and nested module must match the current working
-# tree too: checking only legacy assets silently shipped stale redesigned pages.
-frontend_files = []
-for folder in ('components', 'assets'):
-    for path in (root/'frontend'/folder).rglob('*'):
-        if not path.is_file():
-            continue
-        relative = path.relative_to(root/'frontend')
-        shipped = runtime/'frontend'/relative
-        if not shipped.is_file() or shipped.read_bytes() != path.read_bytes():
-            raise SystemExit('Missing or stale frontend resource: '+relative.as_posix())
-        frontend_files.append(relative.as_posix())
+    if not (runtime/name).is_file():
+        raise SystemExit('Missing core resource: '+name)
+if any((runtime/name).exists() for name in ('frontend/resume','backend/pptgen/assets','tools/LibreOffice','tools/poppler-24.08.0')):
+    raise SystemExit('Optional resources in core')
+frontend_files=[]
+for path,relative in web_files():
+    shipped=runtime/'frontend'/relative
+    if owner(relative):
+        if shipped.exists():raise SystemExit('Plugin resource included: '+str(relative))
+        continue
+    if not shipped.is_file() or shipped.read_bytes()!=path.read_bytes():
+        raise SystemExit('Missing or stale core resource: '+str(relative))
+    frontend_files.append(relative.as_posix())
+catalog=json.loads((runtime/'backend/plugin_catalog.json').read_text())
+tools = runtime/'backend/builtin_tools'
+if {p.name for p in tools.iterdir()} != {pid+'.pmplugin' for pid in BUILTINS}:
+    raise SystemExit('Unexpected built-in tool set')
+for pid in BUILTINS:
+    if hashlib.sha256((tools/(pid+'.pmplugin')).read_bytes()).hexdigest()!=catalog[pid]['sha256']:
+        raise SystemExit('Built-in digest mismatch: '+pid)
+for item in [*catalog.values(), catalog['ppt']['linux']]:
+    with (root/'dist/plugins'/item['file']).open('rb') as stream:
+        if hashlib.file_digest(stream,'sha256').hexdigest()!=item['sha256']:
+            raise SystemExit('Plugin digest mismatch')
 gif=runtime/'frontend/assets/chat-reference/robot-speaking.gif'
 if gif.read_bytes()!=(root/'frontend/assets/chat-reference/robot-speaking.gif').read_bytes():raise SystemExit('Stale assistant animation staged')
 from PIL import Image
@@ -68,13 +63,6 @@ with Image.open(gif) as animation:
     if animation.n_frames<2:raise SystemExit('Assistant GIF is not animated')
 for name in re.findall(r'href="/static/([^"?]+\.css)(?:\?[^\"]*)?"',(runtime/'frontend/index.html').read_text('utf-8')):
     if not (runtime/'frontend'/name).is_file():raise SystemExit('Broken stylesheet reference: '+name)
-if (runtime/'frontend/resume/index.html').read_bytes() != (root/'resume-app/dist/index.html').read_bytes():
-    raise SystemExit('Stale resume build staged')
-for name in ('index.html','app.js','styles.css','career.css','responsive.css','memory.css',
-             'ppt-reference.css','skill-reference.css','components/skill-manager.js','assets/skill-icons.svg','components/ppt.js','components/ppt-presentation.js','assets/ppt-icons.svg',
-             'components/chat.js','components/conversation-agent.js'):
-    if (runtime/'frontend'/name).read_bytes() != (root/'frontend'/name).read_bytes():
-        raise SystemExit('Stale frontend resource staged: ' + name)
 icon = (root/'packaging/assets/app.png').read_bytes()
 for name in ('packaging/assets/app.png', 'frontend/assets/desktop-icon.png'):
     if (runtime/name).read_bytes() != icon:
@@ -95,7 +83,7 @@ for path in files:
             raise SystemExit('Local model secret detected in shipped resource')
 report = {'ok':True, 'version':VERSION, 'files':len(files),
           'private_data_excluded':True, 'local_secrets_excluded':True,
-          'fresh_resume_build':True, 'desktop_icons_verified':True, 'required_resources':required,
+          'optional_plugins_excluded':True, 'builtin_tools':len(BUILTINS), 'desktop_icons_verified':True, 'required_resources':required,
           'verified_frontend_resources':len(frontend_files),
           'total_bytes':sum(p.stat().st_size for p in files)}
 (root/f'build/bundle-audit-{VERSION}.json').write_text(json.dumps(report,indent=2),encoding='utf-8')

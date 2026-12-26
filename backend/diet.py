@@ -103,6 +103,23 @@ class PortionInput(Input):
     notes: str = Field(default='', max_length=300)
 
 
+class ReportedMeasure(Input):
+    count: Amount
+    label: str = Field(pattern=r'^(克|个|枚|碗|份|杯|盒|根|片|瓶|盘|只|袋)$')
+
+
+class ChatPortion(PortionInput):
+    """Internal only. The public draft schema cannot override a linked food."""
+    restaurant: str = Field(default='', max_length=80)
+    declared: bool = False
+    reported: ReportedMeasure | None = None
+    personal: bool = False
+    repeat_id: str | None = None
+    repeat_revision: int | None = None
+    estimated_grams: Amount | None = None  # Total weight across the reported servings.
+    serving_label: str = Field(default='份', min_length=1, max_length=15)
+
+
 class DraftInput(Input):
     day: JournalDate
     meal: Meal = 'lunch'
@@ -187,13 +204,21 @@ _ESTIMATES = [
     ('broccoli', '西兰花', [], 34, 2.8, 6.6, .4),
     ('tofu', '豆腐', [], 81, 8.1, 4.2, 3.7),
     ('oil', '食用油', [], 900, 0, 0, 100),
+    # USDA SR28, boiled/drained, NDB 11423, 11117 (pak choi proxy), 11136.
+    ('pumpkin', '南瓜', ['熟南瓜','水煮南瓜'], 20, .72, 4.90, .07),
+    ('greens', '青菜', ['小青菜','小白菜','上海青','油菜','水煮青菜'], 12, 1.56, 1.78, .16),
+    ('cauliflower', '花菜', ['菜花','花椰菜','白花菜','水煮花菜'], 23, 1.84, 4.11, .45),
 ]
+VEGETABLE_PORTIONS = {'ref:pumpkin', 'ref:greens', 'ref:cauliflower'}
 REFERENCE_FOODS = {
     'ref:' + key: {'id': 'ref:' + key, 'name': name, 'brand': '', 'aliases': aliases, 'basis': '100g',
         'serving_label': '份', 'serving_grams': None, 'kcal': kcal, 'protein_g': protein,
         'carb_g': carbs, 'fat_g': fat, 'source': 'estimate', 'source_note': '通用食物估算；实际数值随品种和烹饪变化，可用自己的标签或数据新建常吃食物。',
         'pinned': False, 'revision': 1, 'status': 'active', 'reference': True}
     for key, name, aliases, kcal, protein, carbs, fat in _ESTIMATES}
+for _key in VEGETABLE_PORTIONS:
+    REFERENCE_FOODS[_key].update(serving_grams=100,
+        source_note='按水煮熟重估算，每份暂按 100 克，未计额外用油和调料。青菜以小白菜为参考。')
 
 
 def portion_totals(food, amount, unit):
@@ -209,6 +234,81 @@ def portion_totals(food, amount, unit):
             raise DietError('该餐品按份固定热量，尚未设置每份克重，请按份记录')
         scale = Decimal(str(amount)) if unit == 'serving' else Decimal(str(amount)) / Decimal(str(food['serving_grams']))
     return {key: None if food.get(key) is None else rounded(Decimal(str(food[key])) * scale) for key in NUTRIENTS}
+
+
+def meal_detail(item):
+    if item['food']['name'] not in ('整餐','套餐') or '合计热量' not in item.get('notes',''):
+        return None
+    return item['notes'].partition(' · ')[2]
+
+
+def detail_foods(detail):
+    """Rebuild comparable dish names from older snapshots as well as current records."""
+    from . import diet_chat as parser
+    result=set()
+    for piece in parser.words(detail,[]):
+        text=parser.strip_qualifiers(parser.CAL.sub('',piece))
+        name=normalized(parser.chat.QTY.sub('',text).strip('的 ：:（）()'))
+        if not name or parser.modifier_only(name):continue
+        # Old note trimming could leave the final 熟 marker without its closing parenthesis.
+        name=re.sub(r'\(熟\)?$','',name)
+        name=parser.FOOD_ALIAS.get(name,name)
+        ref=next((f for f in REFERENCE_FOODS.values()
+                  if name in {normalized(f['name']),*map(normalized,f['aliases'])}),None)
+        result.add(normalized(ref['name']) if ref else name)
+    return frozenset(result)
+
+
+def covers(detail,food):
+    names={normalized(n) for n in (food['name'],*food.get('aliases',[])) if n}
+    dishes=detail_foods(detail)
+    return bool(names & dishes) or any(dishes & detail_foods(name) for name in names)
+
+
+def source_info(item):
+    f=item['food']
+    scope='meal' if meal_detail(item) is not None else 'item'
+    if item.get('replaces'):source='corrected'
+    elif item.get('repeated'):source='repeated'
+    elif f.get('source_note')=='个人历史估算':source='personal'
+    elif f.get('reference'):source='reference'
+    elif f.get('id'):source='fixed'
+    elif f['source']=='estimate':source='ai'
+    else:source='declared'
+    return dict(scope=scope,source=source,approximate=source in ('reference','ai','personal') or
+                (source=='repeated' and f['source']=='estimate') or '沿用常吃份量' in item.get('notes','') or
+                '（约）' in item.get('notes','') or '估算份量' in item.get('notes',''))
+
+
+def portion_identity(item):
+    """Match actual food snapshots across chat, manual drafts and restored data."""
+    food=item['food']
+    brand=normalized(food.get('brand',''))
+    names={normalized(n) for n in (food['name'],*food.get('aliases',[])) if n}
+    names|={n[len(brand):] for n in names if brand and n.startswith(brand) and len(n)>len(brand)}
+    names|={n.removesuffix('(熟)') for n in names}
+    for key in ('米饭','鸡蛋','鸡胸肉'):
+        if names & {key,'熟'+key,'白'+key,'水煮'+key}:
+            names.add(key)
+    detail=meal_detail(item)
+    if detail is not None:
+        names={'整餐|'+ '|'.join(sorted(detail_foods(detail)))}
+        brand=''
+    grams=item['amount'] if item['unit']=='g' else (
+        item['amount']*food['serving_grams'] if food.get('serving_grams') else None)
+    amount=('g',round(grams,5)) if grams is not None else (item['unit'],item['amount'])
+    # AI weight can vary between two concurrent estimates of the same serving.
+    serving=(food.get('serving_label','份'),item['amount']) if item['unit']=='serving' else None
+    return brand,names,amount,item['totals']['kcal'],serving
+
+
+def same_portion(a,b):
+    brand,names,amount,kcal,serving=a
+    other,aliases,qty,energy,prior_serving=b
+    if brand and other and brand!=other:return False
+    if not names.intersection(aliases):return False
+    if serving and prior_serving:return serving==prior_serving
+    return amount==qty or (amount[0]!=qty[0] and kcal and kcal==energy)
 
 
 def totals(items):
@@ -332,7 +432,28 @@ class DietStore:
             return result
 
     def resolve(self, db, item: PortionInput, origin):
-        if item.food_id:
+        if isinstance(item,ChatPortion) and item.repeat_id and origin=='ai':
+            original=self.one(db,'diet_entries',item.repeat_id)
+            if not original or original['status']!='active' or original['revision']!=item.repeat_revision:
+                raise DietError('原餐食已有变化，请核对后再试。',409)
+            return dict(item_id=uuid4().hex,repeated=True,
+                        **{k:original[k] for k in ('food','amount','unit','totals','notes')})
+        if isinstance(item, ChatPortion) and (item.declared or item.personal):
+            # A one-off report is an independent snapshot, never an edit to a preset.
+            food = FoodInput(name=item.name, brand=item.restaurant, kcal=item.kcal,
+                             basis='100g' if item.unit=='g' else 'serving',
+                             serving_label=item.serving_label,
+                             source='estimate' if item.personal else 'user',
+                             source_note='个人历史估算' if item.personal else '本次用户提供').model_dump()
+            food.update(id=None, revision=1)
+        elif isinstance(item, ChatPortion) and item.estimated_grams is not None and origin=='ai':
+            # Internal estimate only. Do not create or replace a saved favorite.
+            per_serving=item.estimated_grams/item.amount if item.unit=='serving' else None
+            food=FoodInput(name=item.name,brand=item.restaurant,kcal=item.kcal,basis='100g',
+                           serving_label=item.serving_label,serving_grams=per_serving,pinned=False,
+                           source='estimate',source_note='AI 根据菜名和做法估算，实际用油和份量可能不同。').model_dump()
+            food.update(id=None,revision=1)
+        elif item.food_id:
             food = self.food(db, item.food_id)
         else:
             names = normalized(item.name)
@@ -350,8 +471,11 @@ class DietStore:
                 try:
                     FoodInput.model_validate({**{k:v for k,v in food.items() if k in FoodInput.model_fields},'kcal': food['kcal'] if food['kcal'] is not None else 0})
                 except ValueError: raise DietError('食物的营养值与计量基准不匹配，请核对每份或每100克的数据') from None
-        # Linked custom values always win, even if an AI supplied different nutrients.
-        return {'item_id': uuid4().hex, 'food': json.loads(json.dumps(food)), 'amount': item.amount, 'unit': item.unit,
+        if isinstance(item, ChatPortion) and item.restaurant:
+            food = {**food, 'brand': item.restaurant}
+        # A model's nutrient guess never overrides a linked food.
+        observed={'reported':item.reported.model_dump()} if isinstance(item,ChatPortion) and item.reported else {}
+        return {**observed,'item_id': uuid4().hex, 'food': json.loads(json.dumps(food)), 'amount': item.amount, 'unit': item.unit,
                 'notes': item.notes, 'totals': portion_totals(food, item.amount, item.unit)}
 
     def make_draft(self, data: DraftInput, *, origin='manual', raw_text='', identity=None, expected=None):
@@ -383,7 +507,26 @@ class DietStore:
             self.put(db, 'diet_drafts', row); self.audit(db, 'draft.saved', row['id'], old, row)
             return row
 
-    def confirm(self, identity, expected):
+    @staticmethod
+    def check_meal_overlap(items, existing):
+        seen=list(existing)
+        for new in items:
+            for old in seen:
+                a,b=meal_detail(new),meal_detail(old)
+                if a is None and b is None:continue
+                if a is not None and b is not None:
+                    first,second=detail_foods(a),detail_foods(b)
+                    if first==second and new['totals']['kcal']==old['totals']['kcal']:
+                        continue
+                    overlap=not first or not second or bool(first & second)
+                else:
+                    detail,other=(a,old) if a is not None else (b,new)
+                    overlap=not detail or covers(detail,other['food'])
+                if overlap:
+                    raise DietError('这餐的合计与已有内容可能重叠。请在饮食记录中使用「修正热量」核对，避免重复计算。',409)
+            seen.append(new)
+
+    def confirm(self, identity, expected, *, separate=False):
         with self.transaction() as db:
             draft = self.one(db, 'diet_drafts', identity)
             if not draft: raise DietError('草稿不存在或不属于当前账号', 404)
@@ -392,6 +535,11 @@ class DietStore:
             if draft['status'] != 'draft': raise DietError('草稿已丢弃，请重新添加', 409)
             self.check_revision(draft, expected)
             entries = []
+            skipped = []
+            existing=[] if separate else [r for r in self.rows(db,'diet_entries',day=draft['day'],status='active')
+                                          if r['meal']==draft['meal']]
+            self.check_meal_overlap(draft['items'],existing)
+            prior=[portion_identity(r) for r in existing]
             for item in draft['items']:
                 if item['amount'] is None or item['food'].get('kcal') is None:
                     raise DietError('请先补充每项食物的用量和热量，再确认入账')
@@ -399,25 +547,46 @@ class DietStore:
                 if food['id'] and not food.get('reference'):
                     current = self.food(db, food['id'])
                     if current['revision'] != food['revision']: raise DietError('常吃食物已更新，请刷新草稿并核对新数值', 409)
+                key=portion_identity(item)
+                match=next((old for old in prior if same_portion(key,old)),None)
+                if match is not None:
+                    if source_info(item)['source']=='declared' and key[3]!=match[3]:
+                        raise DietError('同一道菜已记录不同热量，请在饮食记录中使用「修正热量」核对。',409)
+                    skipped.append(food['name'])
+                    continue
+                prior.append(key)
                 row = {'id': 'entry_' + uuid4().hex, 'day': draft['day'], 'meal': draft['meal'], **item,
                        'note': draft['note'], 'draft_id': identity, 'revision': 1, 'status': 'active', 'created_at': now(), 'updated_at': now()}
                 self.put(db, 'diet_entries', row); entries.append(row)
-            self.day_plan(db, draft['day'], save=True)
+            if entries:self.day_plan(db, draft['day'], save=True)
             draft.update(status='confirmed', entry_ids=[entry['id'] for entry in entries], revision=draft['revision'] + 1, updated_at=now())
             self.put(db, 'diet_drafts', draft); self.audit(db, 'draft.confirmed', identity, after=draft)
-            return {'entries': entries, 'already_confirmed': False}
+            return {'entries': entries, 'already_confirmed': False, 'skipped':skipped}
 
     def entry(self, identity, patch=None, expected=None, deleted=None):
         with self.transaction() as db:
             row = self.one(db, 'diet_entries', identity)
             if not row: raise DietError('饮食记录不存在或不属于当前账号', 404)
             self.check_revision(row, expected)
+            if row.get('superseded_by') or row.get('correction_undone'):
+                raise DietError('这是热量修正保留的原记录，请使用撤销修正',409)
+            if patch and (row.get('replaces') or meal_detail(row) is not None):
+                raise DietError('请使用修正热量调整合计或修正记录',409)
             before = dict(row)
             if patch:
                 if row['status'] != 'active': raise DietError('请先恢复这条记录', 409)
+                if (row['amount'],row['unit'])!=(patch.amount,patch.unit):
+                    row.pop('reported',None)
                 row.update(amount=patch.amount, unit=patch.unit, meal=patch.meal, note=patch.note)
                 row['totals'] = portion_totals(row['food'], patch.amount, patch.unit)
             if deleted is not None: row['status'] = 'deleted' if deleted else 'active'
+            if row['status']=='active' and any(before[k]!=row[k] for k in ('meal','unit','amount','status')):
+                others=[r for r in self.rows(db,'diet_entries',day=row['day'],status='active')
+                        if r['meal']==row['meal'] and r['id']!=identity]
+                self.check_meal_overlap([row],others)
+                key=portion_identity(row)
+                if any(same_portion(key,portion_identity(old)) for old in others):
+                    raise DietError('这一餐已有相同食物和份量，未重复添加。',409)
             row.update(revision=row['revision'] + 1, updated_at=now())
             self.put(db, 'diet_entries', row); self.audit(db, 'entry.deleted' if deleted else 'entry.updated', identity, before, row)
             return row
@@ -435,7 +604,8 @@ class DietStore:
         day = str(day)
         with self.transaction() as db:
             entries = self.rows(db, 'diet_entries', day=day, status='active')
-            deleted = self.rows(db, 'diet_entries', day=day, status='deleted')
+            deleted = [r for r in self.rows(db, 'diet_entries', day=day, status='deleted')
+                       if not r.get('superseded_by') and not r.get('correction_undone')]
             drafts = self.rows(db, 'diet_drafts', day=day, status='draft', newest=True)
             plan = self.day_plan(db, day)
             weight = self.one(db, 'diet_weights', day)

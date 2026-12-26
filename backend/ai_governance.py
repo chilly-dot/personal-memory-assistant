@@ -12,6 +12,7 @@ from datetime import datetime, timezone
 import hashlib
 import json
 import sqlite3
+from urllib.parse import urlsplit
 from uuid import uuid4
 
 from pydantic import BaseModel, Field, ConfigDict
@@ -85,6 +86,42 @@ def task_scope(task):
         CURRENT.reset(token)
 
 
+def bounded_vision_material(payload, endpoint, material):
+    """Official DeepSeek Flash documents <=1024 input tokens per image.
+
+    Restrict this estimate to verified inline-image blocks and the official
+    HTTPS endpoint. Other models/providers retain the unknown-cost stop.
+    Source checked 2026-12-18: api-docs.deepseek.com/guides/vision/.
+    """
+    try:
+        address=urlsplit(endpoint or '')
+        port=address.port
+    except ValueError:return None
+    if (address.scheme!='https' or address.hostname!='api.deepseek.com' or port not in (None,443)
+            or address.username or address.password or address.path not in ('/chat/completions','/v1/chat/completions')
+            or address.query or address.fragment or payload.get('tools')
+            or payload.get('model') not in {'deepseek-flash','deepseek-v4-flash','deepseek-v4-flash-vision-exp'}):
+        return None
+    import copy
+    text=copy.deepcopy(material)
+    count=0
+    for message in text.get('messages',[]):
+        content=message.get('content')
+        if not isinstance(content,list):continue
+        for part in content:
+            if not isinstance(part,dict):return None
+            if part.get('type')=='image_url':
+                image=part.get('image_url')
+                if not isinstance(image,dict) or not isinstance(image.get('url'),str) or not image['url'].startswith(('data:image/jpeg;base64,','data:image/png;base64,','data:image/gif;base64,','data:image/webp;base64,')):
+                    return None
+                image['url']='[inline image]'
+                count+=1
+            elif part.get('type') not in ('text',):
+                return None
+    if not count:return None
+    return len(json.dumps(text,ensure_ascii=False).encode())+256+1024*count
+
+
 def reserve(payload, *, endpoint=None):
     ctx = CURRENT.get()
     limits = ctx['budget']['limits'] if ctx else controls()
@@ -97,6 +134,10 @@ def reserve(payload, *, endpoint=None):
     output_count = max(0, int(payload.get('max_tokens', 0))) if kind == 'chat' else 0
     # Vision image tokenization and implicit output limits cannot be bounded accurately.
     uncertain = kind == 'image' or (kind == 'chat' and (not output_count or 'image_url' in json.dumps(material)))
+    bounded=bounded_vision_material(payload,endpoint,material) if kind=='chat' and output_count else None
+    if bounded is not None:
+        input_count=bounded
+        uncertain=False
     in_price = limits['embedding_price'] if kind == 'embedding' else limits['input_price']
     out_price = limits['output_price']
     configured = config.get_embed_cfg() if kind == 'embedding' else config.get_llm_cfg()

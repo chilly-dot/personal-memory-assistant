@@ -13,6 +13,10 @@ from backend.diet import (diet_store as store, FoodInput, DraftInput, DraftEdit,
 from backend import diet_ai, diet_backup
 
 TODAY=date.today()
+from backend.tests.plugin_fixtures import installed_features
+setUpModule = installed_features('diet')
+
+
 class DietTests(unittest.TestCase):
     def setUp(self):
         self.temp=tempfile.TemporaryDirectory();self.root=Path(self.temp.name)

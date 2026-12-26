@@ -1,6 +1,6 @@
 <template>
   <div class="resume-preview-workbench">
-  <div class="setting" ref="toolbar">
+  <div class="setting">
     <h3 v-if="embedded" class="preview-title">实时预览</h3><div v-if="!embedded" class="preview-controls">
     <a-select v-model:value="currentTemplate" class="template-quick-select" aria-label="预览版式"><a-select-option v-for="item in templates" :key="item.id" :value="item.id" :disabled="resumeStore.career.pageMode === 'single' && !isProfessional(item.id)">{{ item.name }}</a-select-option></a-select>
     <a-button @click="compareOpen = true" aria-label="比较专业版式" title="同时预览专业版式">版式对比</a-button>
@@ -90,7 +90,6 @@ import TemplateComparison from './TemplateComparison.vue';
 import { isProfessional } from '../../../utils/projectStructure';
 const compareOpen = ref(false), pageCheck = ref('预计 1 页'), overflowAdvice = ref('');
 const exportingPdf = ref(false);
-const toolbar = ref<HTMLElement | null>(null);
 function focusProject(id: number) { window.dispatchEvent(new CustomEvent('resume:focus-project', { detail: id })); }
 // 主题色部分功能
 const resumeStore = useResumeStore();

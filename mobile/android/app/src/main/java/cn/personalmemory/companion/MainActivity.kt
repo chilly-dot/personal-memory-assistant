@@ -65,14 +65,18 @@ class MainActivity : Activity() {
         if(linked == null) {
             content.addView(label("连接你的协调服务",20f,true))
             content.addView(label("在电脑端「设置 → 设备互联」生成配对码。正式连接必须使用受信任的 HTTPS 地址。"))
-            val endpoint=field("HTTPS 服务地址，例如 https://my-pc.example.ts.net")
+            val endpoint=field("HTTPS 服务地址，例如 https://memory.example.com",getSharedPreferences("repair",MODE_PRIVATE).getString("endpoint","").orEmpty())
             endpoint.inputType=android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_URI
             val name=field("设备名称",android.os.Build.MODEL.take(64)); val code=field("32位一次性配对码")
             code.inputType=android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
             content.addView(endpoint);content.addView(name);content.addView(code)
+            button("打开完整云端工作台（先登录云端账号）") {
+                try {startActivity(android.content.Intent(this,CloudActivity::class.java).putExtra("endpoint",Protocol.endpoint(endpoint.text.toString(),BuildConfig.DEBUG)))}
+                catch(_:Exception){status.text="请填写有效的HTTPS服务地址"}
+            }
             button("申请配对") {
                 try {
-                    check(local.rows().isEmpty()) { "本机有离线资料，请先恢复原连接或清除本机副本，避免跨账号混合" }
+                    check(local.rows().isEmpty()||getSharedPreferences("repair",MODE_PRIVATE).getBoolean("enabled",false)) { "本机有离线资料，请选择保留资料重新配对，或明确清除本机副本" }
                     val address=Protocol.endpoint(endpoint.text.toString(),BuildConfig.DEBUG)
                     require(Regex("[a-fA-F0-9]{32}").matches(code.text.toString().trim())) { "请填写电脑生成的32位配对码" }
                     require(name.text.toString().trim().isNotEmpty()) { "请填写设备名称" }
@@ -90,7 +94,10 @@ class MainActivity : Activity() {
             content.addView(label("配对核对码：${linked.getString("verification")}",18f,true))
             syncButton=button("立即同步") { sync() }; syncButton.isEnabled=!working
             button("新增待办（可离线）") { if(!working) edit(null) }
+            button("完整云端工作台 · 与PC共享资料") {startActivity(android.content.Intent(this,CloudActivity::class.java))}
         }
+        button("离线记忆、饮食与打卡提醒") {startActivity(android.content.Intent(this,WorkspaceActivity::class.java))}
+        button("重新配对（保留本机记录）") {repair()}
         button("清除连接与本机副本") { disconnect() }
         list=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL }; content.addView(list)
         refreshRows()
@@ -99,7 +106,9 @@ class MainActivity : Activity() {
         list.removeAllViews()
         val rows=local.rows()
         if(rows.isEmpty()) list.addView(label("还没有待办。批准配对后点击同步，或先在手机添加。"))
-        for(row in rows) {
+        val unresolved=rows.count{it.conflict!=null}
+        if(unresolved>0)list.addView(label("待核对 $unresolved 项 · 冲突已置顶",18f,true))
+        for(row in rows.sortedBy{it.conflict==null}) {
             val visible=row.visible
             if(visible == null && row.operation == null) continue
             val card=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; setPadding(dp(12),dp(12),dp(12),dp(12)); setBackgroundColor(Color.WHITE) }
@@ -150,26 +159,60 @@ class MainActivity : Activity() {
         val response=row.conflict!!
         val server=if(response.has("conflict"))response.getJSONObject("conflict").optJSONObject("todo") else row.server
         val message="手机内容：\n${row.visible?.optString("title") ?: "删除记录"}\n${row.visible?.optString("notes").orEmpty()}\n\n电脑当前内容：\n${server?.optString("title") ?: "已删除"}\n${server?.optString("notes").orEmpty()}\n\n${response.optString("detail", "请确认保留哪一份。选择手机修改后仍会再次检查电脑版本。") }"
-        val dialog=AlertDialog.Builder(this).setTitle("处理同步冲突").setMessage(message)
+        val op=row.operation!!
+        val review=if(server!=null && response.has("conflict") && op.getString("action") in listOf("create","update"))
+            ConflictReview(this,op.getJSONObject("values"),server) else null
+        val dialog=AlertDialog.Builder(this).setTitle("处理同步冲突").apply{if(review!=null)setView(review.view) else setMessage(message)}
             .setNegativeButton("稍后处理",null)
-            .setNeutralButton("保留电脑版本") {_,_->local.discard(row);notice="已保留电脑版本。";render()}
-        if(response.has("conflict"))dialog.setPositiveButton("提交手机修改") {_,_->
-            try {local.resolve(row);notice="已创建新的同步操作，点击同步提交。";render()}catch(error:Exception){status.text=error.message}
+            .setNeutralButton("保留共享端") {_,_->runCatching{local.discard(row)};render()}
+        if(response.has("conflict"))dialog.setPositiveButton(if(review!=null)"保存选择" else "提交手机修改") {_,_->
+            try {local.resolve(row,review?.values());notice="已创建新的同步操作，点击同步提交。";render()}catch(error:Exception){status.text=error.message}
         }
         dialog.show()
     }
     private fun disconnect() {
         if(working) {status.text="正在同步，请稍后清除。";return}
-        val count=local.rows().count {it.operation!=null}
+        val count=local.rows().count {it.operation!=null}+WorkspaceStore(this).use{it.pending().size}
         AlertDialog.Builder(this).setTitle("清除连接与本机副本？")
             .setMessage("将清除本机设备凭据和所有缓存，其中有 $count 项未同步操作。此操作无法撤销；不会删除电脑上的记录。设备授权还需到电脑端撤销。")
             .setNegativeButton("取消",null).setPositiveButton("确认清除") {_,_->
-                try {vault.clear();local.clear();credential=null;notice="连接和本机副本已清除。";render()}catch(error:Exception){status.text=error.message}
+                runWork {synchronized(WorkspaceSync.lock) {
+                    getSharedPreferences("capture",MODE_PRIVATE).edit().putBoolean("enabled",false).putStringSet("packages",emptySet()).commit()
+                    BackgroundSync.cancel(this);vault.clear();local.clear();WorkspaceStore(this).use{it.clear()};credential=null;Reminders.schedule(this)
+                    getSharedPreferences("repair",MODE_PRIVATE).edit().clear().commit()
+                    android.webkit.CookieManager.getInstance().removeAllCookies(null)
+                    "连接和本机副本已清除。"
+                }}
             }.show()
+    }
+    private fun repair() {
+        if(working)return
+        AlertDialog.Builder(this).setTitle("保留记录并重新配对？")
+            .setMessage("本机记录与未同步修改将保留，只能重新连接同一HTTPS服务的原账号。请在云端生成新配对码并批准；旧设备授权可在云端设置中撤销。")
+            .setNegativeButton("取消",null).setPositiveButton("保留资料重新配对"){_,_->runWork {
+                synchronized(WorkspaceSync.lock) {
+                    val old=credential?.optString("endpoint").orEmpty()
+                    getSharedPreferences("repair",MODE_PRIVATE).edit().putBoolean("enabled",true).putString("endpoint",old).commit()
+                    getSharedPreferences("capture",MODE_PRIVATE).edit().putBoolean("enabled",false).commit()
+                    BackgroundSync.cancel(this);vault.clear();credential=null
+                    "本机资料已保留，请使用原服务和原账号重新配对。"
+                }
+            }}.show()
     }
     private fun sync() {
         val linked=credential ?:return
-        runWork { val result=Sync(local,linked).run();vault.save(linked);result }
+        runWork { synchronized(WorkspaceSync.lock) {
+            val sync=Sync(local,linked)
+            val result=sync.run()
+            vault.save(linked)
+            BackgroundSync.schedule(this)
+            val workspace=sync.workspaceStatus
+            if(workspace==null) result else {
+                val shared=WorkspaceSync(this).run(workspace)
+                Reminders.catchUp(this)
+                "待办 · $result\n资料 · $shared"
+            }
+        } }
     }
     private fun runWork(action:()->String) {
         if(working||closing)return
@@ -186,7 +229,7 @@ class MainActivity : Activity() {
             handler.post {working=false;notice=result;if(!closing)render()}
         }
     }
-    override fun onResume() {super.onResume();resumed=true;handler.postDelayed(tick,1000)}
+    override fun onResume() {super.onResume();runCatching{Reminders.schedule(this);BackgroundSync.schedule(this)};resumed=true;handler.postDelayed(tick,1000)}
     override fun onPause() {resumed=false;handler.removeCallbacks(tick);super.onPause()}
     override fun onDestroy() {closing=true;worker.execute {local.close()};worker.shutdown();super.onDestroy()}
 }

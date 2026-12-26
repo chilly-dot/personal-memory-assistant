@@ -8,6 +8,25 @@ import os
 
 PREFIX = 'dpapi:v1:'
 SECTIONS = ('llm', 'embedding', 'image_gen', 'vision')
+CLOUD_PREFIX = 'aesgcm:v1:'
+
+def _cloud_crypt(raw, decrypt=False):
+    from pathlib import Path
+    from Cryptodome.Cipher import AES
+    key_path=os.environ.get('PM_SECRET_KEY_FILE','')
+    if not key_path:raise RuntimeError('云端需配置独立主密钥文件 PM_SECRET_KEY_FILE')
+    path=Path(key_path)
+    if os.name!='nt' and path.stat().st_mode & 0o077:
+        raise RuntimeError('云端主密钥文件不得向其他用户开放读取权限')
+    key=path.read_bytes()
+    if len(key)!=32:raise RuntimeError('云端主密钥必须为32字节')
+    if decrypt:
+        if len(raw)<32:raise ValueError('密文不完整')
+        cipher=AES.new(key,AES.MODE_GCM,nonce=raw[:16])
+        return cipher.decrypt_and_verify(raw[32:],raw[16:32])
+    cipher=AES.new(key,AES.MODE_GCM)
+    encrypted,tag=cipher.encrypt_and_digest(raw)
+    return cipher.nonce+tag+encrypted
 
 
 def _crypt(raw, decrypt=False):
@@ -50,7 +69,12 @@ def transform(settings, *, decrypt=False):
         key = cfg.get('api_key')
         if not isinstance(key, str) or not key:
             continue
-        if decrypt and key.startswith(PREFIX):
+        if decrypt and key.startswith(CLOUD_PREFIX):
+            try:
+                cfg['api_key']=_cloud_crypt(base64.b64decode(key[len(CLOUD_PREFIX):],validate=True),True).decode('utf-8')
+            except (OSError,ValueError,UnicodeError,RuntimeError):
+                cfg['api_key']='';cfg['key_protection_error']=True
+        elif decrypt and key.startswith(PREFIX):
             try:
                 if os.name != 'nt':
                     raise RuntimeError('Windows-only key')
@@ -60,6 +84,10 @@ def transform(settings, *, decrypt=False):
                 # different-Windows-user key; do not rewrite its original file.
                 cfg['api_key'] = ''
                 cfg['key_protection_error'] = True
+        elif not decrypt and os.getenv('PM_SECRET_KEY_FILE'):
+            cfg['api_key']=CLOUD_PREFIX+base64.b64encode(_cloud_crypt(key.encode())).decode('ascii')
         elif not decrypt and os.name == 'nt':
             cfg['api_key'] = PREFIX + base64.b64encode(_crypt(key.encode())).decode('ascii')
+        elif not decrypt and (os.getenv('PM_SECRET_KEY_FILE') or os.getenv('PM_SERVER_MODE')=='1'):
+            cfg['api_key']=CLOUD_PREFIX+base64.b64encode(_cloud_crypt(key.encode())).decode('ascii')
     return value

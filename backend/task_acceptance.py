@@ -78,7 +78,7 @@ def capture(task, tool, args, result):
         if isinstance(value,list):
             for item in value: visit(item)
         elif isinstance(value,dict):
-            if value.get('resource_id'):
+            if value.get('resource_id') and value.get('file_match')!='excluded':
                 current[value['resource_id']]=value.get('version')
             for key in ('outputs','items','attachments'): visit(value.get(key))
     visit(result)
@@ -97,7 +97,7 @@ def capture(task, tool, args, result):
         requirements['file:'+identity] = requirement
     if tool in {'create_document','export_resume','generate_ppt'} and not current:
         errors[tool] = '没有找到可交付的原文件'
-    if tool in ('list_files','search_files'):
+    if tool in ('list_files','search_files','search_saved_files'):
         task['file_search_performed'] = True
 
 

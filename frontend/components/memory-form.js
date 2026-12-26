@@ -20,7 +20,7 @@ function applyFields(v){for(const key of ['category','title','text','event_time'
 function payloadFields(){const v=rawFields();return {...v,title:v.title.trim(),text:v.text.trim(),event_time:v.event_time.trim(),tags:v.tags.split(/[,，]/).map(x=>x.trim()).filter(Boolean)};}
 
 // 供其他组件（记忆库「＋添加记忆」/ 卡片编辑 / 详情抽屉编辑）跨模块调用
-window.openEntryForm = (item = null) => openForm(item);
+window.openEntryForm = (item = null, draft = null) => openForm(item, draft);
 
 export function initEntryForm() {
   const wrap = document.getElementById('entry-modal');
@@ -70,7 +70,7 @@ export function initEntryForm() {
 }
 
 /** 打开表单。item 为空 = 新建；传入条目 = 编辑。 */
-export async function openForm(item = null) {
+export async function openForm(item = null, draft = null) {
   if(saving||uploading){toast('请先等待当前保存或上传完成','warn');return;}
   try { await loadCategories(); } catch (e) { toast(e.message, 'err'); return; }
   const wrap = document.getElementById('entry-modal');
@@ -86,6 +86,11 @@ export async function openForm(item = null) {
   document.getElementById('ef-text').value = item?.text || '';
   document.getElementById('ef-event-time').value = item?.event_time || '';
   document.getElementById('ef-tags').value = (item?.tags || []).join(', ');
+  if (!item && draft) {
+    document.getElementById('ef-title').value = draft.title || '';
+    document.getElementById('ef-text').value = draft.text || '';
+    document.getElementById('ef-tags').value = draft.tags.join(', ');
+  }
   basePayload=item?payloadFields():null;
 
   renderAttachments();

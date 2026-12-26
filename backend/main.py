@@ -24,22 +24,16 @@ from .api.events import router as events_router
 from .api.importer import router as importer_router
 from .api.memory import router as memory_router
 from .api.knowledge import router as knowledge_router
-from .api.ppt import router as ppt_router
-from .api.resume import router as resume_router
 from .api.settings import router as settings_router
 from .api.todos import router as todos_router
 from .api.recycle_bin import router as recycle_bin_router
 from .api.mobile import router as mobile_router
-from .api.diet import router as diet_router
 from .api.suggestions import router as suggestions_router
 from .api.goals import router as goals_router
 from .api.routines import router as routines_router
 from .api.conversation_history import router as conversation_history_router
-from .api.job_agent import router as job_agent_router
-from .api.interview_agent import router as interview_agent_router
 from .api.conversation_agent import router as conversation_agent_router
 from .api.skills import router as skills_router
-from .api.career import router as career_router
 from .version import VERSION,BUILD
 from . import server_mode
 from .api.desktop import router as desktop_router
@@ -62,8 +56,15 @@ async def app_lifespan(app):
     if server_mode.enabled():
         server_mode.validate_configuration()
         team_semantic_warmup.start(root)
+    from . import cloud_scheduler
+    scheduler=cloud_scheduler.start() if server_mode.enabled() else None
     try:yield
-    finally:await asyncio.to_thread(team_semantic_warmup.stop,root)
+    finally:
+        if scheduler:
+            scheduler.cancel()
+            try:await scheduler
+            except asyncio.CancelledError:pass
+        await asyncio.to_thread(team_semantic_warmup.stop,root)
 
 
 app = FastAPI(
@@ -72,6 +73,17 @@ app = FastAPI(
     version=VERSION,
     description="个人记忆系统 · DeepSeek + 本地向量检索 · FastAPI + 原生前端（含 AI 简历、学术PPT 子应用）",
 )
+
+from fastapi.exceptions import RequestValidationError
+from fastapi.exception_handlers import request_validation_exception_handler
+
+
+@app.exception_handler(RequestValidationError)
+async def private_validation_error(request: Request, exc: RequestValidationError):
+    if request.url.path.startswith(('/api/auth/', '/api/backup/', '/api/settings', '/api/mobile/')) or server_mode.enabled():
+        return JSONResponse({'detail': '提交内容格式不正确，请检查必填项和长度'}, status_code=422)
+    return await request_validation_exception_handler(request, exc)
+
 
 @app.middleware("http")
 async def same_origin_writes(request: Request, call_next):
@@ -111,6 +123,16 @@ async def no_cache_static(request, call_next):
     if p.startswith('/api/'):
         response.headers['Cache-Control'] = 'no-store'
         response.headers['Vary'] = 'Cookie'
+        identity = request.scope.get('pm_account_id')
+        if server_mode.enabled() and identity and 200 <= response.status_code < 300:
+            from . import server_sessions
+            route = getattr(request.scope.get('route'), 'path', '')
+            event = server_sessions.ACCOUNT_EVENTS.get((request.method, route))
+            if event:
+                try:
+                    await asyncio.to_thread(server_sessions.record_action, identity, event, server_sessions.browser(request))
+                except Exception:
+                    log.error('账号操作审计写入失败，请检查存储状态')
     if p == "/" or p.startswith("/static") or p.startswith("/resume"):
         response.headers["Cache-Control"] = "no-cache"
     return response
@@ -149,23 +171,17 @@ app.include_router(settings_router, prefix="/api")
 app.include_router(todos_router, prefix="/api")
 app.include_router(recycle_bin_router, prefix="/api")
 app.include_router(mobile_router, prefix="/api")
-app.include_router(diet_router, prefix="/api")
 app.include_router(suggestions_router, prefix='/api')
 app.include_router(goals_router, prefix='/api')
 app.include_router(routines_router, prefix='/api')
 app.include_router(conversation_history_router,prefix='/api')
-app.include_router(resume_router, prefix="/api")
-app.include_router(ppt_router, prefix="/api")
-app.include_router(job_agent_router, prefix="/api")
-app.include_router(interview_agent_router, prefix="/api")
 app.include_router(conversation_agent_router, prefix="/api")
 app.include_router(skills_router, prefix="/api")
-app.include_router(career_router, prefix="/api")
 
 
 @app.get("/health")
 async def health():
-    return {"status": "ok", "version": app.version,"build_id":BUILD['id']}
+    return {"status": "ok", "version": app.version,"build_id":BUILD['id'],'mobile_protocol':2}
 
 
 if os.environ.get("PM_ENABLE_PROMO_UPLOAD") == "1" and not server_mode.enabled():
@@ -194,6 +210,10 @@ async def system_info():
     }
 
 
+from .plugins import router as plugins_router, PluginRoutes
+app.include_router(plugins_router, prefix='/api')
+app.router.routes.append(PluginRoutes())
+
 # 静态前端
 if FRONTEND_DIR.exists():
     @app.get("/")
@@ -210,32 +230,4 @@ else:
         return {"message": app.title, "docs": "/docs"}
 
 
-# ---------------------------------------------------------------------------
-# AI 简历子应用（resume-app 的 Vue 构建产物，输出到 frontend/resume/）。
-# 不用 StaticFiles 挂载：/resume/aiDeep 等 SPA 路由需要回退到 index.html。
-# ---------------------------------------------------------------------------
-RESUME_DIST = FRONTEND_DIR / "resume"
 
-_RESUME_NOT_BUILT = """<!doctype html><meta charset="utf-8">
-<body style="font-family:sans-serif;padding:48px;text-align:center;color:#8a6d3b">
-<h2>AI 简历子应用尚未构建</h2>
-<p>在项目根目录执行：</p>
-<pre style="display:inline-block;text-align:left;background:#FFF5DE;padding:12px 20px;border-radius:8px">cd resume-app
-npm install
-npm run build</pre>
-<p>构建产物会输出到 frontend/resume/，然后刷新本页。</p>
-</body>"""
-
-
-@app.get("/resume")
-@app.get("/resume/{full_path:path}")
-async def resume_app(full_path: str = ""):
-    if not RESUME_DIST.exists() or not (RESUME_DIST / "index.html").exists():
-        from fastapi.responses import HTMLResponse
-        return HTMLResponse(_RESUME_NOT_BUILT, status_code=503)
-    if full_path:
-        candidate = (RESUME_DIST / full_path).resolve()
-        dist_root = str(RESUME_DIST.resolve()) + os.sep
-        if candidate.is_file() and str(candidate).startswith(dist_root):
-            return FileResponse(str(candidate))
-    return FileResponse(str(RESUME_DIST / "index.html"))

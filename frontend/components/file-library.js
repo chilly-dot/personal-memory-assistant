@@ -1,11 +1,13 @@
 import {esc,fmtSize,toast} from './ui.js';
+import {reviewFileName,fileMatchDetails} from './file-naming.js';
 const kinds={attachment:'上传附件',local:'本地文件',output:'对话输出',ppt:'学术PPT',resume:'简历输出'};
 const states={available:'可下载',changed:'文件已变化，请重新查找',missing:'原文件已删除或移动',unavailable:'当前无法访问，请检查授权'};
 const uses={memory:'记忆',todo:'待办',conversation:'对话'};
 let dialog,offset=0,next=null,sequence=0,detailSequence=0;
+let rows=new Map(),indexRun=0;
 
-async function api(path='',method='GET') {
-  const response=await fetch('/api/file-resources'+path,{method});
+async function api(path='',method='GET',body) {
+  const response=await fetch('/api/file-resources'+path,{method,...(body?{headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})});
   let data;
   try {data=await response.json();}catch {throw new Error('文件资料服务暂不可用，请稍后重试');}
   if(!response.ok)throw new Error(typeof data.detail==='string'?data.detail:'文件资料暂时无法读取');
@@ -13,19 +15,24 @@ async function api(path='',method='GET') {
 }
 
 export function resourceRows(items) {
-  return items.length?items.map(f=>`<article class="agent-point file-library-row"><div><strong>${esc(f.filename)}</strong><p>${esc(kinds[f.kind]||'文件')} · ${esc(fmtSize(f.size))} · 版本 ${Number(f.version)} · ${esc(states[f.status]||'待核对')}</p></div><div class="agent-actions">${f.status==='available'&&typeof f.download==='string'&&f.download.startsWith('/api/')?`<a class="sb-btn" href="${esc(f.download)}" download>下载原文件</a>`:''}<button class="sb-btn" type="button" data-resource-detail="${esc(f.id)}">来源与关联</button></div></article>`).join(''):'<p class="agent-notice">没有匹配的已登记文件。可以更新附件与PPT目录，或在对话中查找授权目录内的文件。</p>';
+  return items.length?items.map(f=>`<article class="agent-point file-library-row"><div class="file-library-info"><strong>${esc(f.filename)}</strong><p>${esc(kinds[f.kind]||'文件')} · ${esc(fmtSize(f.size))} · 版本 ${Number(f.version)} · ${esc(states[f.status]||'待核对')}</p>${fileMatchDetails(f)}</div><div class="agent-actions">${f.status==='available'&&typeof f.download==='string'&&f.download.startsWith('/api/')?`<a class="sb-btn" href="${esc(f.download)}" download>下载原文件</a><button class="sb-btn" type="button" data-resource-name="${esc(f.id)}">${f.naming?.needs_review?'命名建议':'核对名称'}</button>`:''}<button class="sb-btn" type="button" data-resource-detail="${esc(f.id)}">来源与关联</button></div></article>`).join(''):'<p class="agent-notice">没有严格匹配的已登记文件。请调整条件；历史照片可先在下方建立本地索引，再通过「核对名称」分析照片内容。未读取到拍摄日期的照片不会混入拍摄日期筛选结果。</p>';
 }
 
 async function load() {
   const current=++sequence;
+  detailSequence++;
+  dialog.querySelector('[data-resource-detail-view]').hidden=true;
   const output=dialog.querySelector('[data-resource-list]');
   output.setAttribute('aria-busy','true');
   try {
-    const q=dialog.querySelector('input').value.trim();
-    const data=await api(`?q=${encodeURIComponent(q)}&offset=${offset}&limit=20`);
+    const form=new FormData(dialog.querySelector('form'));
+    const query={query:form.get('query').trim(),file_type:form.get('file_type'),date_from:form.get('date_from')||null,date_to:form.get('date_to')||null,date_basis:form.get('date_basis'),offset,limit:20};
+    if(query.date_from&&query.date_to&&query.date_from>query.date_to)throw new Error('开始日期不能晚于结束日期');
+    const filtering=query.query||query.file_type!=='any'||query.date_from||query.date_to;
+    const data=filtering?await api('/search','POST',query):await api(`?offset=${offset}&limit=20`);
     if(current!==sequence)return;
-    next=data.next_offset;output.innerHTML=resourceRows(data.items);
-    dialog.querySelector('[data-resource-count]').textContent=`共 ${data.total} 个文件 · 每页最多 20 个`;
+    rows=new Map(data.items.map(f=>[f.id,f]));next=data.next_offset;output.innerHTML=resourceRows(data.items);
+    dialog.querySelector('[data-resource-count]').textContent=`共 ${data.total} 个${filtering?'严格匹配的':''}文件 · 每页最多 20 个${data.message?' · '+data.message:''}`;
     dialog.querySelector('[data-resource-prev]').disabled=offset===0;
     dialog.querySelector('[data-resource-next]').disabled=next===null;
   } catch(error){if(current===sequence)output.innerHTML=`<p class="agent-notice" role="alert">${esc(error.message)}</p>`;}
@@ -48,7 +55,14 @@ export function initFileLibrary() {
   opener.dataset.initialized='true';
   dialog=document.createElement('dialog');dialog.className='agent-tool-dialog file-library-dialog';
   dialog.setAttribute('aria-labelledby','file-library-title');
-  dialog.innerHTML='<header class="agent-section-heading"><h2 id="file-library-title">文件资料</h2><button type="button" class="sb-btn" data-resource-close>关闭</button></header><p>统一查看当前账号的附件、找到的本地文件和落盘成果；文件变更后请重新查找核对版本。</p><form class="agent-actions"><label>文件名<input type="search" placeholder="搜索已登记文件" maxlength="300"></label><button class="sb-btn" type="submit">搜索</button><button class="sb-btn" type="button" data-resource-refresh>更新附件与PPT目录</button></form><p data-resource-count role="status"></p><section class="agent-sources" data-resource-detail-view hidden></section><div data-resource-list aria-live="polite"></div><footer class="agent-actions"><button type="button" class="sb-btn" data-resource-prev disabled>上一页</button><button type="button" class="sb-btn" data-resource-next disabled>下一页</button></footer>';
+  dialog.innerHTML=`<header class="agent-section-heading"><h2 id="file-library-title">文件资料</h2><div class="agent-actions"><button type="button" class="sb-btn" data-workspace-go="filedesk">重名与重复检查</button><button type="button" class="sb-btn" data-resource-close>关闭</button></div></header><p>搜索名称、原名和已索引内容；所有关键词同时匹配。照片内容需分析后才可检索，AI描述请结合原图核对。</p>
+    <form class="file-search-form"><label class="file-search-query">名称或内容<input name="query" type="search" placeholder="例如：海边 合照" maxlength="400"></label>
+    <label>类型<select name="file_type"><option value="any">全部文件</option><option value="image">照片与图片</option><option value="document">文档</option></select></label>
+    <label>日期依据<select name="date_basis"><option value="auto">自动选择</option><option value="captured">拍摄日期</option><option value="uploaded">登记日期</option></select></label>
+    <label>开始日期<input type="date" name="date_from"></label><label>结束日期<input type="date" name="date_to"></label>
+    <div class="agent-actions"><button class="sb-btn primary" type="submit">搜索</button><button class="sb-btn" type="button" data-resource-clear>清空筛选</button></div></form>
+    <div class="agent-actions file-index-actions"><button class="sb-btn" type="button" data-resource-refresh>更新附件与PPT目录</button><button class="sb-btn" type="button" data-resource-index>建立历史文件本地索引</button><small>自动选择时，照片按拍摄日期，其他文件按登记日期。本地索引免费。</small></div><p data-resource-index-status role="status"></p>
+    <p data-resource-count role="status"></p><section class="agent-sources" data-resource-detail-view hidden></section><div data-resource-list aria-live="polite"></div><footer class="agent-actions"><button type="button" class="sb-btn" data-resource-prev disabled>上一页</button><button type="button" class="sb-btn" data-resource-next disabled>下一页</button></footer>`;
   document.body.append(dialog);
   dialog.querySelector('[data-resource-close]').onclick=()=>dialog.close();
   dialog.querySelector('form').onsubmit=e=>{e.preventDefault();offset=0;void load();};
@@ -57,6 +71,29 @@ export function initFileLibrary() {
     if(button.hasAttribute('data-resource-prev')){offset=Math.max(0,offset-20);void load();}
     if(button.hasAttribute('data-resource-next')&&next!==null){offset=next;void load();}
     if(button.dataset.resourceDetail)void detail(button.dataset.resourceDetail);
+    if(button.hasAttribute('data-resource-clear')){dialog.querySelector('form').reset();offset=0;void load();}
+    if(button.dataset.resourceName){
+      const file=rows.get(button.dataset.resourceName);if(!file)return;
+      button.disabled=true;
+      try {await reviewFileName(file,{force:true});await load();}catch(error){toast(error.message,'err');}
+      finally {if(button.isConnected)button.disabled=false;}
+    }
+    if(button.hasAttribute('data-resource-index')){
+      const run=++indexRun;button.disabled=true;let start=0,total=0;
+      const status=dialog.querySelector('[data-resource-index-status]');
+      try {
+        await api('/refresh','POST');
+        do {
+          if(run!==indexRun)return;
+          const result=await api('/index','POST',{offset:start,limit:20});
+          total+=result.indexed;start=result.next_offset;
+          if(run!==indexRun)return;
+          status.textContent=`已核对 ${total} 个历史文件；未调用模型。`;
+        }while(start!==null);
+        offset=0;await load();
+      }catch(error){status.textContent=error.message;}
+      finally{button.disabled=false;}
+    }
     if(button.hasAttribute('data-resource-refresh')){
       button.disabled=true;
       try {await api('/refresh','POST');offset=0;await load();toast('目录已更新','ok');}
@@ -70,5 +107,6 @@ export function initFileLibrary() {
     }
   });
   opener.onclick=()=>{dialog.showModal();offset=0;dialog.querySelector('input').focus();void load();};
-  dialog.addEventListener('close',()=>{sequence++;detailSequence++;opener.focus();});
+  dialog.addEventListener('close',()=>{sequence++;detailSequence++;indexRun++;opener.focus();});
+  window.addEventListener('file-resource-updated',()=>{if(dialog.open)void load();});
 }

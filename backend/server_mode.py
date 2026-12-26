@@ -21,6 +21,13 @@ def hosts():
 def validate_configuration():
     if not enabled():return
     if not origins():raise ValueError('局域网模式必须配置 PM_SERVER_ORIGINS')
+    if os.getenv('PM_CLOUD_SCHEDULER')=='1':
+        if os.getenv('PM_ENCRYPTED_STATE') == '1':
+            from pathlib import Path
+            from .cloud_snapshot import check_volume
+            check_volume(Path('/state'))
+        from .secret_protection import _cloud_crypt
+        _cloud_crypt(b'')  # Fail startup before accepting model keys if the master key is unavailable.
     values=list(origins())+[v.strip() for v in os.getenv('PM_MODEL_ORIGINS','https://api.deepseek.com,https://api.siliconflow.cn,https://api.openai.com').split(',') if v.strip()]
     for value in values:
         try:

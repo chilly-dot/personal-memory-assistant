@@ -11,7 +11,8 @@
 import { uiIcon } from './icons.js';
 import { esc, fmtHM, fmtSize, toast, fileIcon, CATEGORY_META } from './ui.js';
 import { mdToHtml, linkMaterialTables } from './markdown.js?v=table1';
-import { MAX_ATTACHED_FILES, chooseAttachmentReplacement, uploadAttachment, uploadProgressHTML } from './file-upload.js?v=pm13';
+import { chooseAttachmentReplacement, uploadAttachment, uploadProgressHTML } from './file-upload.js?v=pm13';
+import { reviewFileName } from './file-naming.js';
 import { initConversationAgent } from './conversation-agent.js?v=ai-controls1';
 import { initFileLibrary } from './file-library.js';
 import {setAssistantActivity} from './assistant-animation.js';
@@ -55,7 +56,9 @@ export function initChat() {
   let uploading = false;
   let uploadController = null;
   let uploadProgress = null;
+  const uploadQueue = [];
   let sending = false;
+  const isImage = file => /\.(png|jpe?g|webp|gif|bmp|tiff?)$/i.test(file.filename);
 
   function renderAttachments() {
     if (!fileList || !fileInput) return;
@@ -64,45 +67,56 @@ export function initChat() {
       <a href="/api/attachments/${encodeURIComponent(a.file_id)}" target="_blank" rel="noopener" title="${esc(a.filename)} · ${fmtSize(a.size)}">${fileIcon(a.filename, a.mime)} ${esc(a.filename)}</a>
       <button type="button" data-file-id="${esc(a.file_id)}" aria-label="移除 ${esc(a.filename)}" ${sending || uploading ? 'disabled' : ''}>×</button>
     </span>`).join('') + (uploadProgress ? uploadProgressHTML(uploadProgress.name, uploadProgress.percent, uploadProgress.loaded, uploadProgress.total) : '');
-    const disabled = sending || uploading;
+    const disabled = sending;
+    if (attachments.some(isImage) && !uploading) {
+      const hint = document.createElement('small');
+      hint.className = 'chat-image-hint';
+      hint.textContent = '发送后将结合你的说明整理名称。识别会把图片副本发给模型。已授权饮食插件时，单张餐食照片可自动记餐。只想存图可输入“只保存原图”。';
+      fileList.append(hint);
+    }
     fileInput.disabled = disabled;
     fileInput.closest('label')?.classList.toggle('disabled', disabled);
+    if(uploadProgress)fileList.scrollTop=fileList.scrollHeight;
   }
 
   async function addFiles(files) {
     if (!files.length) return;
-    if (sending || uploading) { toast('请等当前操作完成', 'warn'); return; }
+    if (sending) { toast('请等当前操作完成', 'warn'); return; }
+    for(const file of files)uploadQueue.push(file);
+    if(uploading)return;
     uploading = true;
     try {
-      for (const file of files) {
-        let replaceIndex = null;
-        if (attachments.length >= MAX_ATTACHED_FILES) {
-          replaceIndex = await chooseAttachmentReplacement(attachments, file.name);
-          if (replaceIndex === null) continue;
-        }
+      for (let index=0;index<uploadQueue.length;index++) {
+        const file=uploadQueue[index];
+        const label = uploadQueue.length>1 ? `${index+1}/${uploadQueue.length} · ${file.name}` : file.name;
         uploadController = new AbortController();
-        uploadProgress = { name: file.name, percent: 0, loaded: 0, total: file.size };
-        renderAttachments();
+        uploadProgress = { name: label, percent: 0, loaded: 0, total: file.size };
+        // Refresh the full chip list once per batch, not once per progress event.
+        const progress=fileList.querySelector('.upload-progress');
+        if(index%12===0||!progress)renderAttachments();
+        else progress.outerHTML=uploadProgressHTML(label,0,0,file.size);
         try {
           const saved = await uploadAttachment(file, {
+            deferNaming: true,
             signal: uploadController.signal,
             onProgress: (percent, loaded, total) => {
-              uploadProgress = { name: file.name, percent, loaded, total: total || file.size };
-              renderAttachments();
+              uploadProgress = { name: label, percent, loaded, total: total || file.size };
+              const progress=fileList.querySelector('.upload-progress');
+              if(progress)progress.outerHTML=uploadProgressHTML(label,percent,loaded,total);
             },
           });
-          if (replaceIndex === null) attachments.push(saved);
-          else attachments.splice(replaceIndex, 1, saved);
+          attachments.push(saved);
           window.pmMarkDirty?.(form);
         } catch (error) {
-          if (error.name === 'AbortError') { toast('上传已取消', 'warn'); break; }
-          toast(`附件上传失败：${error.message}`, 'err');
+          if (error.name === 'AbortError') { toast('已取消剩余上传，已上传的附件继续保留', 'warn'); break; }
+          toast(`${file.name} 上传失败，${error.message}`, 'err');
         } finally {
           uploadController = null;
           uploadProgress = null;
         }
       }
     } finally {
+      uploadQueue.length=0;
       uploading = false;
       renderAttachments();
     }
@@ -116,7 +130,7 @@ export function initChat() {
   chatPanel?.addEventListener('dragover', event => {
     if ([...event.dataTransfer?.types || []].includes('Files')) {
       event.preventDefault();
-      event.dataTransfer.dropEffect = sending || uploading ? 'none' : 'copy';
+      event.dataTransfer.dropEffect = sending ? 'none' : 'copy';
     }
   });
   chatPanel?.addEventListener('drop', event => {
@@ -135,7 +149,7 @@ export function initChat() {
     if (!files.length) return;
     event.preventDefault();
     const text = clipboard.getData('text/plain');
-    if (text && !sending && !uploading) input.setRangeText(text, input.selectionStart ?? input.value.length, input.selectionEnd ?? input.value.length, 'end');
+    if (text && !sending) input.setRangeText(text, input.selectionStart ?? input.value.length, input.selectionEnd ?? input.value.length, 'end');
     const stamp = new Date().toISOString().replace(/[:.]/g, '-');
     void addFiles(files.map((file, index) => file.name === 'image.png'
       ? new File([file], `粘贴图片-${stamp}-${index + 1}.png`, { type: file.type, lastModified: file.lastModified }) : file));
@@ -149,6 +163,41 @@ export function initChat() {
   });
 
   renderEmpty(log);
+  function updateNames(entries) {
+    const byId=new Map(entries.map(item=>[item.file_id,item]));
+    for(const chip of log.querySelectorAll('[data-chat-file]')){
+      const file=byId.get(chip.dataset.chatFile);
+      if(!file||Number(chip.dataset.nameVersion||0)>Number(file.version||0))continue;
+      chip.dataset.nameVersion=file.version;
+      chip.dataset.resource=file.resource_id;
+      const link=chip.querySelector('a'), button=chip.querySelector('button');
+      link.textContent=file.filename;
+      link.title=file.filename;
+      button.textContent=file.reason?'核对名称':'改名';
+      button.title=file.reason||'修改名称或恢复原名';
+      button.classList.toggle('needs-review',Boolean(file.reason));
+      button.setAttribute('aria-label',button.textContent+' '+file.filename);
+    }
+  }
+  window.addEventListener('chat-file-names',event=>updateNames(event.detail));
+  window.addEventListener('file-resource-updated',event=>{
+    const file=event.detail;
+    const matches=[...log.querySelectorAll('[data-chat-file]')].filter(c=>c.dataset.resource===file.resource_id);
+    updateNames(matches.map(c=>({...file,file_id:c.dataset.chatFile})));
+  });
+  log.addEventListener('click',async event=>{
+    const button=event.target.closest('[data-chat-rename]');
+    if(!button||button.disabled)return;
+    const chip=button.closest('[data-chat-file]');
+    button.disabled=true;
+    try {
+      const response=await fetch('/api/attachments/'+encodeURIComponent(chip.dataset.chatFile)+'/name');
+      if(!response.ok)throw Error('未能读取附件，请刷新后重试');
+      const file=await response.json();
+      chip.dataset.resource=file.resource_id;
+      await reviewFileName(file,{force:true});
+    }catch(error){toast(error.message,'err');}finally{button.disabled=false;}
+  });
   renderSuggestions();
   const conversationAgent = initConversationAgent({input,button:btn,appendMsg,historyReady});
 
@@ -179,6 +228,9 @@ export function initChat() {
   async function send(text) {
     if (btn.disabled) return;
     if (uploading) { toast('附件还在上传中，请稍等', 'warn'); return; }
+    if (!text && attachments.length && attachments.every(isImage) && conversationAgent.enabled()) {
+      text = '请逐张识别我上传的图片，描述实际画面并读出关键文字。';
+    }
     if (!text) {
       if (attachments.length) toast('请写一句话说明要用这些文件做什么', 'warn');
       return;
@@ -315,7 +367,7 @@ function appendMsg(role, text, isErr = false, attachments = []) {
   div.className = `msg ${role}` + (isErr ? ' err' : '');
   const isMd = role === 'assistant' && !isErr;
   const body = isMd ? mdToHtml(text) : esc(text).replace(/\n/g, '<br>');
-  const files = attachments.length ? `<div class="chat-message-files">${attachments.map(a => `<a href="/api/attachments/${encodeURIComponent(a.file_id)}" target="_blank" rel="noopener" title="${esc(a.filename)}">${fileIcon(a.filename, a.mime)} ${esc(a.filename)}</a>`).join('')}</div>` : '';
+  const files = attachments.length ? `<div class="chat-message-files">${attachments.map(a => `<span data-chat-file="${esc(a.file_id)}" data-resource="${esc(a.resource_id||'')}"><a href="/api/attachments/${encodeURIComponent(a.file_id)}" target="_blank" rel="noopener" title="${esc(a.filename)}">${fileIcon(a.filename, a.mime)} ${esc(a.filename)}</a><button type="button" data-chat-rename aria-label="改名 ${esc(a.filename)}">改名</button></span>`).join('')}</div>` : '';
   div.innerHTML = `
     <span class="avatar" aria-hidden="true">${uiIcon(role === 'user' ? 'user' : 'assistant')}</span>
     <div class="bubble-wrap">

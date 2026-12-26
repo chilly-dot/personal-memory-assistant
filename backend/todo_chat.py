@@ -7,7 +7,7 @@ import re
 from .llm.client import llm_client
 from .llm.prompts import TODO_CAPTURE_PROMPT
 from .todos import TodoBatch, TodoItem, is_overdue, local_now, todo_store
-from .resumegen import parse_json
+from .model_json import parse_json
 
 
 log = logging.getLogger(__name__)

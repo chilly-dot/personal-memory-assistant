@@ -5,21 +5,15 @@ import { initStatusBar, initClock } from './components/status-bar.js';
 import { initEventStream } from './components/event-stream.js?v=lifecycle1';
 import { initChat } from './components/chat.js?v=font1';
 import { initLibrary, refreshLibrary, refreshStats } from './components/memory-browser.js?v=garden1';
-import { initEntryForm } from './components/memory-form.js?v=categories1';
+import { initEntryForm } from './components/memory-form.js?v=cards1';
 import { initDrawer } from './components/memory-detail.js?v=categories1';
-import { initSettings, loadSettingsView } from './components/settings.js?v=ai-controls1';
+import { initSettings, loadSettingsView } from './components/settings.js?v=center12';
 import { toast } from './components/ui.js';
 import { initThreeBg } from "./components/three-bg.js";
 import { initTodos, refreshTodos } from './components/todos.js?v=checklist1';
-import { initDiet, refreshDiet } from './components/diet.js';
 import { initReminders } from './components/reminders.js?v=window1';
 import { initAihot, loadAihot } from './components/aihot.js?v=reference1';
 import { initStats, loadStats } from './components/stats.js?v=growth1';
-import { initResumeView } from './components/resume.js?v=pm54';
-import { initPptView, loadPptView } from './components/ppt.js?v=academic1';
-import { initJobAgent } from './components/job-agent.js?v=pm54';
-import { initInterviewAgent } from './components/interview-agent.js?v=pm54';
-import { initCareer, loadCareer, openCareer } from './components/career.js?v=reference1';
 import { initSkillManager, loadSkillManager } from './components/skill-manager.js?v=green1';
 
 import { initDesktop } from './components/desktop.js?v=daily1';
@@ -33,34 +27,46 @@ import {initDailyHome,loadDailyHome,noteView} from './components/daily-home.js';
 import {initProactive} from './components/proactive.js';
 import {initGoals,loadGoals} from './components/goals.js';
 import {initRoutines,loadRoutines} from './components/routines.js';
+import {initMobileWorkspace} from './components/mobile-workspace.js';
+import {setToolContext,openTools,selectedTab} from './components/tool-hub.js';
+import {initPlugins, showPlugin, isPlugin, isEnabled,requestTool} from './components/plugins.js';
 initDesktop();
 await initAccountGate();
 await initTeams().catch(error=>console.error('团队空间加载失败',error));
 document.body.classList.remove('account-locked');
 initBackupAccounts();
+await initPlugins();
 
 initClock();
 initStatusBar();
 initEventStream();
 initDrawer();
 initSettings();
+initMobileWorkspace();
+let mobileRefreshTimer;
+window.addEventListener('memory-event',event=>{
+  if(event.detail?.type!=='mobile_sync')return;
+  clearTimeout(mobileRefreshTimer);
+  mobileRefreshTimer=setTimeout(()=>{
+    const view=document.body.dataset.view;
+    if(view==='library')refreshLibrary();
+    if(view==='todos')refreshTodos();
+    document.querySelector('#memory-drawer.open [data-task-panel]')?.refreshTasks?.();
+    if(view==='stats')refreshStats();
+    if(view==='diet' && isEnabled(view)) showPlugin(view);
+  },200);
+});
 initChat();
 initProactive();
 initEntryForm();
 initLibrary();
 initThreeBg();
 initReminders();
-document.getElementById('shell-notifications')?.addEventListener('click',()=>{window.switchView?.('todos');window.pmCheckDailyReminders?.();});
+
 initTodoAlarms();
 initAihot();
 initStats();
 initTodos();
-initDiet();
-initResumeView();
-initPptView();
-initJobAgent();
-initInterviewAgent();
-initCareer();
 initSkillManager();
 initRecycleBin();
 initHelpCenter();
@@ -74,6 +80,22 @@ window.refreshLibrary = refreshLibrary;
 
 /* ---------- 视图切换（侧栏导航） ---------- */
 const tabsBox = document.getElementById('view-tabs');
+// Resizing can move the active tab out of view when the sidebar becomes a horizontal strip.
+if (typeof ResizeObserver !== 'undefined') {
+  new ResizeObserver(() => {
+    const tab = tabsBox.querySelector('.side-item.active');
+    if (!tab) return;
+    const outer = tabsBox.getBoundingClientRect(), inner = tab.getBoundingClientRect();
+    if (tabsBox.scrollWidth > tabsBox.clientWidth) {
+      if (inner.left < outer.left) tabsBox.scrollLeft += inner.left - outer.left - 6;
+      else if (inner.right > outer.right) tabsBox.scrollLeft += inner.right - outer.right + 6;
+    }
+    if (tabsBox.scrollHeight > tabsBox.clientHeight) {
+      if (inner.top < outer.top) tabsBox.scrollTop += inner.top - outer.top - 6;
+      else if (inner.bottom > outer.bottom) tabsBox.scrollTop += inner.bottom - outer.bottom + 6;
+    }
+  }).observe(tabsBox);
+}
 const viewLoads = new Map();
 function loadModule(name, loader) {
   if (viewLoads.has(name)) return viewLoads.get(name);
@@ -99,10 +121,17 @@ function loadModule(name, loader) {
 }
 
 function switchView(name, id = '', preserveEdits = false, historyMode='push') {
+  if(name==='life')return openTools('life');
   if (name === 'import') name = 'chat';
   let careerTarget = '';
   if (['resume','agent','interview'].includes(name)) {
     careerTarget = name; name = 'career';
+  }
+  if (isPlugin(name) && !isEnabled(name)) {
+    if(window.switchView)return requestTool(name,id);
+    const locked=name;
+    queueMicrotask(()=>requestTool(locked));
+    name='chat';
   }
   if(!routeViews.has(name))return;
   if(routeChange(viewFromHash(location.hash),name,historyMode)){const url=new URL(location.href);url.hash=name;history[historyMode==='replace'?'replaceState':'pushState']({view:name},'',url);}
@@ -111,22 +140,20 @@ function switchView(name, id = '', preserveEdits = false, historyMode='push') {
   for (const section of document.querySelectorAll('.view')) {
     section.hidden = section.id !== `view-${name}`;
   }
-  const btn = tabsBox.querySelector(`.side-item[data-view="${name}"]`);
-  tabsBox.querySelectorAll('.side-item').forEach(b => b.classList.toggle('active', b === btn));
+  setToolContext(name);
+  const btn = tabsBox.querySelector(`.side-item[data-view="${selectedTab(name)}"]:not([hidden])`);
+  if (btn && (tabsBox.scrollWidth > tabsBox.clientWidth || tabsBox.scrollHeight > tabsBox.clientHeight)) {
+    btn.scrollIntoView({inline:'nearest', block:'nearest', behavior:'instant'});
+  }
   if (name === 'library') refreshLibrary();
   if (name === 'settings' && !preserveEdits) loadSettingsView();
   if (name === 'stats') loadStats();
   if (name === 'aihot') loadAihot();
-  if (name === 'todos') refreshTodos();
-  if (name === 'diet') refreshDiet(id);
+  if (name === 'todos') refreshTodos(id);
+  if (isPlugin(name)) loadModule(name, () => showPlugin(name, id, careerTarget));
   if (name === 'home') loadDailyHome();
   if (name === 'goals') loadGoals();
   if (name === 'routines') loadRoutines();
-  if (name === 'ppt') loadModule('ppt', loadPptView);
-  if (name === 'career') {
-    if (careerTarget) openCareer(careerTarget, id).catch(error=>toast(error.message,'err'));
-    else loadCareer();
-  }
   if (name === 'skills') loadModule('skills', loadSkillManager);
   if (name === 'teams') loadModule('teams', loadTeams);
 }
@@ -148,7 +175,7 @@ window.addEventListener('open-agent-tool', async event => {
 /* ---------- 全局事件联动 ---------- */
 // 聊天里固化了新记忆 → 刷新记忆库统计
 window.addEventListener('memory-consolidated', () => document.body.dataset.view==='library'?refreshLibrary():refreshStats());
-window.addEventListener('todo-changed', () => refreshTodos());
+
 // 附件/条目变化 → 刷新（由各组件自行调用 window.refreshLibrary）
 
 // 让「查看记忆库」之类跳转更容易

@@ -14,6 +14,10 @@ from backend.pptgen.planning import repair_fixed_outline
 from backend.pptgen.spec import Outline, OutlineSlide
 
 
+from backend.tests.plugin_fixtures import installed_features
+setUpModule = installed_features('ppt')
+
+
 class JointPlanningTests(unittest.TestCase):
     def failing_outline(self):
         slides=[OutlineSlide(title=f'已有概念 {i}',layout='illustration',core=f'concept evidence {i}',art_prompt='Concept modules') for i in range(4)]

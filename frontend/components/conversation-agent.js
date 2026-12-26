@@ -18,8 +18,8 @@ const states={running:'正在执行',waiting_approval:'等待确认',waiting_inp
 const labels={search_memory:'检索记忆',query_ai_news:'查询AI热点',list_todos:'查询待办',create_todo:'创建待办',create_todos:'创建通知待办',write_memory:'保存记忆',prepare_resume:'准备简历草稿',commit_resume:'保存简历',export_resume:'导出简历',prepare_ppt:'准备PPT大纲',generate_ppt:'生成PPT',start_job:'求职准备',start_interview:'模拟面试',read_skill_file:'读取技能资料',run_script:'执行技能脚本',save_skill:'保存新技能'};
 Object.assign(labels,{update_memory:'修改记忆',delete_memory:'删除记忆',update_todo:'修改待办',complete_todo:'完成待办',delete_todo:'删除待办',read_attachment:'读取附件',list_resumes:'查询简历'});
 Object.assign(labels,{web_search:'搜索互联网',read_webpage:'读取网页',list_files:'查找文件',search_files:'检索文件内容',read_file:'读取文本',write_file:'写入文件',edit_file:'修改文件',copy_file:'复制文件',move_file:'移动文件',make_directory:'创建目录',parse_document:'解析文档',run_python:'执行 Python',run_powershell:'执行 PowerShell',date_calculate:'计算日期'});
-Object.assign(labels,{search_knowledge:'查找知识',create_document:'生成文档'});
-Object.assign(labels,{get_diet_summary:'查询饮食记录',search_diet_foods:'查询常吃食物',draft_diet_meal:'生成饮食待确认草稿'});
+Object.assign(labels,{search_knowledge:'查找知识',create_document:'生成文档',read_image:'识别图片与文字',list_chat_files:'查看本轮附件'});
+Object.assign(labels,{priorities_counts:'查看今日重点进度',focus_counts:'统计今日专注时长',quicknotes_counts:'查看灵感速记统计',readinglist_counts:'查看稍后阅读统计',decisions_counts:'查看决策日志统计',playbooks_counts:'查看清单模板数量',timeline_counts:'查看时间轴统计',expiry_counts:'查看到期提醒数量',journal_counts:'查看复盘天数',atlas_counts:'查看图谱统计',minutes_counts:'查看会议跟进情况',roadmap_progress:'查看目标进展',filedesk_counts:'统计附件整理进度',review_progress:'查看学习进度',organizer_counts:'查看归档进度',habit_progress:'查看打卡进度',agenda_summary:'查看日程概况',weekly_summary:'查看个人周报',inbox_count:'查看待处理消息数',ledger_summary:'查询收支汇总',draft_ledger_entry:'生成记账草稿',get_diet_summary:'查询饮食记录',search_diet_foods:'查询常吃食物',draft_diet_meal:'生成饮食待确认草稿'});
 const phases={planning:'规划下一步',acting:'执行工具',observing:'观察结果',waiting_approval:'等待确认',waiting_input:'等待补充',completed:'已完成'};
 labels.plan_task='整理任务清单';
 labels.remember_fact='自主保存长期记忆';
@@ -56,7 +56,7 @@ function links(result){
  if(!result||typeof result!=='object')return '';
  if(Array.isArray(result))return result.map(links).join('');
  const download=typeof result.download==='string'&&result.download.startsWith('/api/')?`<a class="sb-btn" href="${esc(result.download)}" download>下载成品</a>`:'';
- const view=result.view&&['resume','ppt','agent','interview','aihot','todos','diet'].includes(result.view)?`<button class="sb-btn" data-agent-view="${esc(result.view)}" data-id="${esc((result.view==='diet'?result.day:'')||result.resume_id||result.job_task_id||result.interview_task_id||'')}">${result.view==='resume'?'打开已保存简历 · 编辑岗位版本':result.view==='aihot'?'查看AI热点':result.view==='todos'?'查看已创建待办':result.view==='diet'?'打开饮食记录 · 核对草稿':'打开对应功能'}</button>`:'';
+ const view=result.view&&['resume','ppt','agent','interview','aihot','todos','diet','inbox','ledger'].includes(result.view)?`<button class="sb-btn" data-agent-view="${esc(result.view)}" data-id="${esc((['diet','ledger'].includes(result.view)?result.day:'')||result.resume_id||result.job_task_id||result.interview_task_id||'')}">${result.view==='resume'?'打开已保存简历 · 编辑岗位版本':result.view==='aihot'?'查看AI热点':result.view==='todos'?'查看已创建待办':result.view==='diet'?'打开饮食记录 · 核对草稿':result.view==='ledger'?'打开智能记账':result.view==='inbox'?'打开消息中心':'打开对应功能'}</button>`:'';
  const attachments=Array.isArray(result.attachments)?result.attachments.map(a=>typeof a.file_id==='string'?`<a class="sb-btn" href="/api/attachments/${encodeURIComponent(a.file_id)}" download>${esc(a.filename)}</a>`:'').join(''):'';
  return download+view+attachments+(Array.isArray(result.outputs)?result.outputs.map(o=>typeof o.download==='string'&&o.download.startsWith('/api/')?`<a class="sb-btn" href="${esc(o.download)}" download>${esc(o.name)}</a>`:'').join(''):'');
 }
@@ -154,6 +154,10 @@ function showUpdateError(error){
 }
 
 function render(task){
+ const naming=task.file_naming;
+ if(naming?.entries?.length&&task.status!=='running'&&liveTasks.has(task.id)){
+  window.dispatchEvent(new CustomEvent('chat-file-names',{detail:naming.entries}));
+ }
  const box=$('chat-agent-task'),pending=task.status==='waiting_approval'?task.pending:null;
  const sameTask=renderedTask?.id===task.id, scroller=box.closest('.task-activity-content');
  const scrollTop=sameTask&&expandedProcesses.has(task.id)?scroller?.scrollTop:null;
@@ -172,6 +176,8 @@ function render(task){
  setAssistantActivity(box,taskIsProducing(task));
  box.innerHTML=`<div class="agent-section-heading agent-process-heading"><strong>智能助手 · ${esc(completionLabel(task,states[task.status]||task.status))}</strong><div class="agent-actions">${['running','waiting_approval','waiting_input'].includes(task.status)?'<button type="button" class="sb-btn" data-agent-action="cancel">停止执行</button>':''}${feedbackButton(task)}<button type="button" class="sb-btn" data-agent-process="${esc(task.id)}" aria-expanded="${processExpanded}" aria-controls="chat-agent-process">${processExpanded?'收起过程':'展开过程'}</button></div></div>
  <p class="agent-caption agent-compact-progress" role="status">${esc(compactProgress(task))}</p>
+ ${task.phase==='naming'?`<p class="agent-caption" role="status">正在核对附件名称 · ${Number(naming?.done||0)} / ${Number(naming?.total||0)}，原件已保存</p>`:''}
+ ${naming?.entries?.length&&task.status!=='running'?`<p class="agent-caption">已整理 ${Number(naming.renamed??0)} 个文件名${naming.review?'，另有 '+Number(naming.review)+' 个可在消息附件旁核对名称':''}。可随时改名或恢复原名。</p>`:''}
  <div id="chat-agent-process" role="region" aria-label="详细执行过程" ${processExpanded?'':'hidden'}>${processExpanded?processHTML(task):''}</div>
  ${fileResults(task)}
  ${task.reasoning&&!liveTasks.has(task.id)?`<details class="reply-thinking"><summary>思考过程</summary><div class="reply-reasoning">${esc(task.reasoning)}</div></details>`:''}
@@ -221,6 +227,30 @@ async function history(){
  return data.tasks;
 }
 
+function showReceipt(bubble,task){
+ const saved=task.chat_record;
+ if(!bubble||!saved?.undoable||bubble.querySelector('.chat-receipt'))return;
+ const line=document.createElement('div'),label=document.createElement('span'),button=document.createElement('button');
+ line.className='chat-receipt';label.setAttribute('role','status');
+ button.type='button';button.className='sb-btn';button.textContent=saved.duplicate_removed?'撤销删除':saved.correction?'撤销本次更正':'撤销本次记录';
+ function update(undone){
+  if(saved.duplicate_removed)label.textContent=undone?'已恢复原支出':'已移除重复支出';
+  else if(saved.correction)label.textContent=undone?'已恢复更正前的记录':saved.scopes.length>1?'饮食和支出已同步更正':'已更正';
+  else label.textContent=undone?'本次记录已撤销':saved.scopes.length>1?'饮食和收支已同步保存':'已保存';
+  button.hidden=undone;
+ }
+ button.addEventListener('click',async()=>{
+  button.disabled=true;
+  try{
+   await api('/tasks/'+encodeURIComponent(task.id)+'/undo-record',{});
+   saved.undone=true;update(true);
+   window.dispatchEvent(new Event('personal-message-saved'));
+  }catch(error){toast(error.message,'err');button.disabled=false;}
+ });
+ update(Boolean(saved.undone));
+ line.append(label,button);bubble.append(line);
+}
+
 async function detail(force=false){
  clearTimeout(timer);if(!selected)return;
  const id=selected,ticket=++sequence;
@@ -236,12 +266,19 @@ async function detail(force=false){
  $('chat-agent-update-error')?.remove();
  if(renderedTask?.id===task.id)renderedTask=task;
  if(task.status==='completed'&&task.reply&&liveTasks.has(id)&&!replies.has(id)){
-  replies.add(id);streamView(id)({answer:task.reply,reasoning:task.reasoning||'',status:task.status,final:true});streams.get(id)?.abort();
+  replies.add(id);const row=streamView(id)({answer:task.reply,reasoning:task.reasoning||'',status:task.status,final:true});streams.get(id)?.abort();
+  if(task.chat_record?.undoable){
+   showReceipt(row.querySelector('.bubble'),task);
+   window.dispatchEvent(new Event('personal-message-saved'));
+   const log=row.closest('.chat-main');
+   if(log&&log.scrollHeight-log.scrollTop-log.clientHeight<130)log.scrollTop=log.scrollHeight;
+  }
   window.dispatchEvent(new Event('todo-changed'));
   window.dispatchEvent(new CustomEvent('memory-consolidated',{detail:{}}));
  }
  if(task.status!=='running'&&streamedReplies.has(id)&&!replies.has(id))streamView(id)({answer:task.reply||'',reasoning:task.reasoning||'',status:task.status,final:true});
  if(force||task.status!==renderedStatus||!$('chat-agent-answer')&&!$('chat-agent-draft')&&!$('chat-agent-task').querySelector('.agent-answer [data-todo-field], [data-role-review]')||task.status==='running')render(task);
+ if(!liveTasks.has(id))showReceipt($('chat-agent-task').querySelector('.agent-reply'),task);
  if(task.status==='running')timer=setTimeout(()=>detail().catch(showUpdateError),1400);else await history();
 }
 

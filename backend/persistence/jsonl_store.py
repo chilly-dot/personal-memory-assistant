@@ -1,5 +1,4 @@
 """Legacy-compatible memory API backed by the account transactional database."""
-from ..memory.schema import MemoryItem
 from ..runtime_paths import DATA_DIR
 from .core_store import CoreStore
 
@@ -10,6 +9,7 @@ def path_for(memory_type, storage_tier):
 class JsonlStore:
     @staticmethod
     def read(memory_type, storage_tier):
+        from ..memory.schema import MemoryItem
         return [MemoryItem.model_validate(row) for row in CoreStore(DATA_DIR).read(f"{memory_type}.{storage_tier}")]
 
     @staticmethod

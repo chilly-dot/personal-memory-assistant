@@ -46,6 +46,10 @@ def _wipe_resume_storage():
             p.unlink()
 
 
+from backend.tests.plugin_fixtures import installed_features
+setUpModule = installed_features('career')
+
+
 class ResumeDataTests(unittest.TestCase):
     def tearDown(self):
         _wipe_resume_storage()

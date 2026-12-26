@@ -5,8 +5,6 @@ import httpx
 from PIL import Image
 from ..config import config
 from ..llm.prompts import PPT_IMAGE_DESCRIPTION_PROMPT
-from .spec import extract_json
-from . import uploads
 
 
 def preview_data(path):
@@ -38,6 +36,8 @@ async def call_vision(cfg,data_url,prompt):
 
 
 async def describe_images(udir,selected,context):
+    from .spec import extract_json
+    from . import uploads
     manual=[im for im in selected if im.get('kind')=='manual_image']
     if not manual:return []
     cfg=config.get_vision_cfg()

@@ -1,0 +1,12 @@
+[Unit]
+Description=Personal Memory encrypted snapshot and restore verification
+After=docker.service
+Requires=docker.service
+RequiresMountsFor=/srv/pm-private
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/personal-memory/deploy/cloud
+ExecStart=/usr/bin/python3 -I /opt/personal-memory/deploy/cloud/maintenance.py backup
+UMask=0077
+TimeoutStartSec=infinity

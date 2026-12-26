@@ -1,0 +1,23 @@
+#device-settings .dc-head,#device-settings .dc-section {
+  padding:clamp(12px,1.4vw,21px);border-radius:18px;border:1px solid var(--border,#f1e5d6);margin-bottom:14px;background:rgba(255,255,255,.6);overflow-wrap:anywhere;
+}
+#device-settings .dc-head {background:linear-gradient(104deg,#fff9ed,#f6fbec);color:#392d1e}
+#device-settings :is(.dc-title,.dc-line),.dc-dialog .dc-title {display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+#device-settings .dc-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(115px,100%),1fr));gap:10px;margin:16px 0}
+#device-settings .dc-grid div {background:#ffffffcf;padding:13px;border:1px solid #f0e5d7;border-radius:14px}
+#device-settings .dc-grid b {display:block;font-size:24px;margin-bottom:5px;font-variant-numeric:tabular-nums;color:#356222}
+#device-settings .dc-line {padding:12px 0;border-bottom:1px solid #ded6c966}
+#device-settings .dc-line small {display:block;opacity:.8;font-variant-numeric:tabular-nums}
+#device-settings .dc-section h3 {margin:0}
+#device-settings [data-data-center] :is(label,summary) {display:block;margin:12px 0;cursor:pointer}
+#device-settings [data-data-center] summary {color:#8c500e;text-decoration:underline}
+#device-settings [data-data-center] input[type=url] {flex:1;min-width:0;width:100%;padding:10px;border:1px solid #dccaba;border-radius:10px}
+#device-settings [data-data-center] {line-height:1.6}
+#device-settings [data-data-center] p {margin:8px 0}
+#device-settings .dc-warn,.dc-dialog [role=alert] {color:#a9430d}
+#device-settings [data-note]:not(:empty) {position:sticky;bottom:4px;background:#fff7e7;color:#743807;border:1px solid #ffdfb0;padding:10px;border-radius:10px}
+.dc-dialog label {display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #eee4d6}
+.dc-dialog input[type=checkbox],#device-settings [data-daily] {width:18px;height:18px;flex:none;accent-color:#528326;vertical-align:middle}
+.dc-dialog label:has(input:disabled) {opacity:.6}
+.dc-dialog {line-height:1.65}
+@media(max-width:520px){#device-settings .dc-grid {grid-template-columns:repeat(2,minmax(0,1fr))}}

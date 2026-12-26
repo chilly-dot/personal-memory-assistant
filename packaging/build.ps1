@@ -50,11 +50,6 @@ if (Test-Path -LiteralPath $runtimeFrontend) {
     Remove-Item -LiteralPath $resolved -Recurse -Force
 }
 New-Item -ItemType Directory -Path $runtimeFrontend -Force | Out-Null
-Copy-Item frontend\index.html,frontend\app.js -Destination $runtimeFrontend
-Get-ChildItem -LiteralPath (Join-Path $root 'frontend') -Filter '*.css' -File | Copy-Item -Destination $runtimeFrontend
-Copy-Item frontend\components,frontend\assets -Destination $runtimeFrontend -Recurse
-Copy-Item resume-app\dist -Destination (Join-Path $runtimeFrontend 'resume') -Recurse
-
 # Stage only program resources. Never include backend/data, account records,
 # settings, uploads, local backups, test fixtures or development media.
 $runtimeTools = Join-Path $root 'build\runtime-tools'
@@ -74,6 +69,9 @@ foreach ($folder in @('program','share','presets','readmes')) {
 Copy-Item -LiteralPath $Poppler -Destination (Join-Path $runtimeTools 'poppler-24.08.0') -Recurse
 & npm.cmd ci --prefix backend\pptgen\assets --omit=dev
 if ($LASTEXITCODE -ne 0) { throw 'PPT渲染依赖安装失败' }
+
+& $Python scripts/build_plugins.py --stage $runtimeFrontend
+if ($LASTEXITCODE -ne 0) { throw '插件分包失败' }
 
 # Pin Python's own OpenSSL pair. PDF tools can contain identically named DLLs
 # with a different ABI; those must stay inside their own tool directories.
@@ -96,16 +94,21 @@ if ($webViewSignature.Status -ne 'Valid' -or $webViewSignature.SignerCertificate
 
 & $Python scripts\quality_gate.py --verify-existing
 if ($LASTEXITCODE -ne 0) { throw '源码在检查后发生变化，停止打包并要求重新检查' }
+$pluginExclusions = @(& $Python scripts/build_plugins.py --excludes)
+if ($LASTEXITCODE -ne 0) { throw '插件排除列表生成失败' }
 & $Python -m PyInstaller --noconfirm --clean --onedir --windowed `
     --name PersonalMemory `
+    --contents-directory "pm-$appVersion-r24" `
     --icon packaging\assets\app.ico `
     --version-file packaging\assets\version-info.txt `
     --add-binary "$($tls.ssl);." `
     --add-binary "$($tls.crypto);." `
     --add-data "build\runtime-frontend;frontend" `
     --add-data "packaging\assets\app.png;packaging\assets" `
-    --add-data "build\runtime-tools;tools" `
-    --add-data "backend\pptgen\assets;backend\pptgen\assets" `
+    --add-data "build\runtime-tools\node;tools/node" `
+    --add-data "backend\plugin_catalog.json;backend" `
+    --add-data "backend\builtin_tools;backend/builtin_tools" `
+    @pluginExclusions `
     --collect-submodules docx `
     --collect-submodules pypdf `
     --collect-submodules openpyxl `
@@ -119,11 +122,13 @@ if ($LASTEXITCODE -ne 0) { throw '安装资源检查未通过，停止制作安�
 
 $smokeHome = Join-Path $env:TEMP ('personal-memory-packaged-smoke-' + [guid]::NewGuid().ToString('N'))
 $smoke = Join-Path $smokeHome 'result.json'
+$previousPluginPath = $env:PM_SMOKE_PLUGINS
 $previousAppHome = $env:PM_APP_HOME
 $previousDataDir = $env:PM_DATA_DIR
 $previousSkillsDir = $env:PM_SKILLS_DIR
 $previousLocalAppData = $env:LOCALAPPDATA
 try {
+    $env:PM_SMOKE_PLUGINS = Join-Path $root 'dist\plugins'
     $env:PM_APP_HOME = $smokeHome
     $env:PM_DATA_DIR = Join-Path $smokeHome 'data'
     $env:PM_SKILLS_DIR = Join-Path $smokeHome '.PsnMory\skills'
@@ -134,6 +139,7 @@ try {
     $desktopProcess = Start-Process -FilePath (Join-Path $root 'dist\PersonalMemory\PersonalMemory.exe') `
         -ArgumentList @('--desktop-smoke-result', $desktopSmoke) -Wait -PassThru -WindowStyle Hidden
 } finally {
+    $env:PM_SMOKE_PLUGINS = $previousPluginPath
     $env:PM_APP_HOME = $previousAppHome
     $env:PM_DATA_DIR = $previousDataDir
     $env:PM_SKILLS_DIR = $previousSkillsDir
@@ -152,7 +158,7 @@ Copy-Item -LiteralPath $desktopSmoke -Destination (Join-Path $root "build\deskto
 if ($LASTEXITCODE -ne 0) { throw '安装包编译失败' }
 & $Python packaging\verify_icons.py
 if ($LASTEXITCODE -ne 0) { throw '程序或安装包未嵌入新图标' }
-$installerPath = Join-Path $root "dist\installer\PersonalMemory-Setup-$appVersion.exe"
+$installerPath = Join-Path $root "dist\installer\PersonalMemory-Setup-$appVersion-R24-win64.exe"
 $installerHash = (Get-FileHash -LiteralPath $installerPath -Algorithm SHA256).Hash
-Set-Content -LiteralPath ($installerPath + '.sha256') -Value ($installerHash + "  PersonalMemory-Setup-$appVersion.exe") -Encoding ascii
-Write-Host "安装包已生成：$root\dist\installer\PersonalMemory-Setup-$appVersion.exe"
+Set-Content -LiteralPath ($installerPath + '.sha256') -Value ($installerHash + "  PersonalMemory-Setup-$appVersion-R24-win64.exe") -Encoding ascii
+Write-Host "安装包已生成：$root\dist\installer\PersonalMemory-Setup-$appVersion-R24-win64.exe"

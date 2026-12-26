@@ -48,10 +48,13 @@ export function initLegacyMigration() {
       const r = await fetch('/api/backup/legacy/preview',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({source:sourceInput.value})});
       const data = await r.json(); if (!r.ok) throw new Error(data.detail || '预览失败');
       preview = data;
-      categories.innerHTML = Object.entries(labels).map(([key,label]) => `<label class="bk-check"><input type="checkbox" data-legacy-category="${key}" ${data.available_categories.includes(key) ? 'checked' : 'disabled'}> ${label}（${data.counts[key]}）</label>`).join('');
+      const required={resumes:'career',presentations:'ppt'};
+      const needsPlugin=key=>required[key]&&!window.pmEnabledPlugins?.has(required[key]);
+      data.available_categories=data.available_categories.filter(key=>!needsPlugin(key));
+      categories.innerHTML = Object.entries(labels).map(([key,label]) => `<label class="bk-check"><input type="checkbox" data-legacy-category="${key}" ${data.available_categories.includes(key) ? 'checked' : 'disabled'}> ${label}（${data.counts[key]}）${needsPlugin(key)?'需先启用插件':''}</label>`).join('');
       document.getElementById('legacy-details').textContent = `${data.attachments}个附件 · ${data.paper_groups}组论文素材 · ${data.templates}套模板 · ${(data.bytes/1048576).toFixed(1)} MB`;
       summary.hidden = false; importButton.disabled = !data.available_categories.length;
-      status.textContent = data.available_categories.length ? '原文件会保留；合并时保留已有同ID记录，选中的模型设置会更新当前账号。' : '该目录没有可迁移的旧版数据。';
+      status.textContent = data.available_categories.length ? '原文件会保留；合并时保留已有同ID记录，选中的模型设置会更新当前账号。' : '没有可直接迁移的数据，请检查目录或先在插件中心启用对应功能。';
     } catch(err) { status.textContent = err.message; }
     finally { previewButton.disabled = false; }
   };

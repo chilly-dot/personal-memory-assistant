@@ -13,6 +13,15 @@ data class LocalTodo(val id: String, val server: JSONObject?, val revision: Long
 // App-private SQLite is the durable cache AND outbox. Cursor commits with a page,
 // acknowledgements with outbox removal. A killed process can safely retry an op.
 class LocalStore(context: Context) : SQLiteOpenHelper(context, "todos.sqlite3", null, 1) {
+    private val appContext=context.applicationContext
+    @Synchronized fun checkBinding(endpoint:String,account:String) {
+        readableDatabase.rawQuery("SELECT value FROM meta WHERE key='binding'",null).use { c ->
+            if(c.moveToFirst()){val old=JSONObject(c.getString(0));check(old.getString("endpoint")==endpoint&&old.getString("account")==account){"本地待办属于另一个服务或账号，未同步修改已保留"}}
+        }
+    }
+    fun checkWorkspaceBinding(endpoint:String,account:String) {
+        WorkspaceStore(appContext).use{it.checkBinding(endpoint,account)}
+    }
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL("CREATE TABLE todos(id TEXT PRIMARY KEY, revision INTEGER NOT NULL, body TEXT)")
         db.execSQL("CREATE TABLE outbox(id TEXT PRIMARY KEY, item TEXT UNIQUE NOT NULL, body TEXT NOT NULL, conflict TEXT)")
@@ -53,7 +62,8 @@ class LocalStore(context: Context) : SQLiteOpenHelper(context, "todos.sqlite3", 
     @Synchronized fun bind(endpoint: String, device: String, account: String) = tx { db ->
         val binding = JSONObject().put("endpoint",endpoint).put("device",device).put("account",account).toString()
         val old = db.rawQuery("SELECT value FROM meta WHERE key='binding'",null).use { c -> if(c.moveToFirst())c.getString(0) else null }
-        check(old == null || old == binding) { "本地资料绑定的设备或账号不同，已停止同步，离线资料仍保留" }
+        val prior=old?.let{JSONObject(it)}
+        check(prior==null||(prior.getString("endpoint")==endpoint&&prior.getString("account")==account)) { "本地资料绑定的服务或账号不同，已停止同步，离线资料仍保留" }
         db.execSQL("INSERT OR REPLACE INTO meta VALUES ('binding',?)",arrayOf(binding))
     }
     private fun upsert(db: SQLiteDatabase, item: JSONObject) {
@@ -77,8 +87,8 @@ class LocalStore(context: Context) : SQLiteOpenHelper(context, "todos.sqlite3", 
         val values = ContentValues().apply { put("conflict", response.toString()) }
         db.update("outbox", values, "id=?", arrayOf(operation.getString("operation_id")))
     }
-    @Synchronized fun discard(row: LocalTodo) = tx { db -> db.delete("outbox", "item=?", arrayOf(row.id)) }
-    @Synchronized fun resolve(row: LocalTodo) = tx { db ->
+    @Synchronized fun discard(row: LocalTodo) = tx { db -> check(db.delete("outbox", "item=? AND id=? AND conflict IS NOT NULL", arrayOf(row.id,row.operation!!.getString("operation_id")))==1) { "本机修改已变化，请刷新" } }
+    @Synchronized fun resolve(row: LocalTodo, selected:JSONObject?=null) = tx { db ->
         check(row.conflict?.has("conflict") == true) { "请在电脑处理该记录，或保留电脑版本" }
         val current = row.conflict.getJSONObject("conflict")
         val old = row.operation!!
@@ -89,8 +99,8 @@ class LocalStore(context: Context) : SQLiteOpenHelper(context, "todos.sqlite3", 
             val fields = JSONObject().put("title", visible.getString("title")).put("notes",visible.optString("notes", ""))
             if(!visible.isNull("due_at")) fields.put("due_at", visible.getString("due_at"))
             Protocol.operation(Protocol.id(),0,"create",fields)
-        } else Protocol.operation(row.id, current.getLong("revision"), if(old.getString("action")=="create") "update" else old.getString("action"), old.getJSONObject("values"))
-        db.delete("outbox", "item=?", arrayOf(row.id))
+        } else Protocol.operation(row.id, current.getLong("revision"), if(old.getString("action")=="create") "update" else old.getString("action"), selected ?: old.getJSONObject("values"))
+        check(db.delete("outbox", "item=? AND id=? AND conflict IS NOT NULL", arrayOf(row.id,row.operation!!.getString("operation_id")))==1) { "本机修改已变化，请刷新" }
         val values = ContentValues().apply { put("id",operation.getString("operation_id")); put("item",operation.getString("item_id")); put("body",operation.toString()) }
         db.insertOrThrow("outbox", null, values)
     }

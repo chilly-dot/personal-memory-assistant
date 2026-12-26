@@ -27,6 +27,10 @@ def image_bytes(color='navy',size=(400,300)):
     buf=io.BytesIO();Image.new('RGB',size,color).save(buf,format='PNG');return buf.getvalue()
 
 
+from backend.tests.plugin_fixtures import installed_features
+setUpModule = installed_features('ppt')
+
+
 class MaterialTests(unittest.TestCase):
     def setUp(self):self.client=TestClient(app)
 

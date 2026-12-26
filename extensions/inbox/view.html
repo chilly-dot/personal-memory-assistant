@@ -1,0 +1,20 @@
+<section id="view-inbox" class="view" hidden>
+  <div class="pw pw-inbox">
+    <header class="pw-hero"><div><h1>智能消息中心</h1><p>将消息整理为纪要、待办或记账草稿，随时回看原文。</p></div>
+      <img src="/static/assets/todo-reference/header-cat.png" alt="">
+      <button class="pw-primary" data-act="paste">＋ 粘贴消息</button>
+    </header>
+    <div class="pw-grid">
+      <main class="pw-panel">
+        <div class="pw-bar"><nav aria-label="处理状态"></nav><button data-act="refresh">刷新</button></div>
+        <form class="pw-search"><input type="search" aria-label="搜索消息" placeholder="搜索消息内容或来源应用" maxlength="100"><button>搜索</button></form>
+        <div class="pw-items" aria-live="polite"></div>
+      </main>
+      <aside>
+        <section class="pw-panel"><h2>自动创建待办</h2><div class="pw-rule"></div></section>
+        <section class="pw-panel"><h2>消息来源</h2><p>在安卓端选择要共享的应用，并开启通知访问权限。只处理已同步的新通知，不读取历史聊天。</p><button data-act="devices">管理设备 →</button></section>
+        <div class="pw-link"></div>
+      </aside>
+    </div>
+  </div>
+</section>

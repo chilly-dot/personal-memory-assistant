@@ -2061,6 +2061,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .chat-form .chat-attach-btn.disabled { opacity: .5; pointer-events: none; }
 .chat-attachment-list { display: flex; flex-wrap: wrap; gap: 6px; }
 .chat-attachment-list[hidden] { display: none; }
+.chat-image-hint { flex: 1 0 100%; color: var(--ink-2); font-size: 12px; line-height: 1.5; }
 .chat-file-chip {
   display: inline-flex; align-items: center; gap: 4px; max-width: 100%;
   border: 1px solid var(--line); border-radius: 8px; background: rgba(255,255,255,.92);
@@ -2082,6 +2083,15 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   background: rgba(255,255,255,.17); color: #fff; font-size: 10.5px; text-decoration: none;
 }
 .chat-message-files a:hover { background: rgba(255,255,255,.27); }
+.chat-message-files, #chat-form .chat-attachment-list { max-height: min(26vh, 200px); overflow-y: auto; }
+#chat-form .chat-attachment-list .upload-progress { position:sticky; bottom:0; flex:1 0 100%; }
+.chat-message-files [data-chat-file] { display:inline-flex; align-items:center; max-width:100%; gap:4px; }
+.chat-message-files [data-chat-file] a { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.chat-message-files [data-chat-rename] { flex:none; cursor:pointer; background:#fff8ed; color:#753905; border:1px solid #ffddae; font-size:12px; border-radius:8px; padding:3px 7px; }
+.chat-message-files [data-chat-rename].needs-review { background:#fff; font-weight:700; }
+.file-name-editor { display:flex; align-items:center; gap:8px; }
+.file-name-editor input { flex:1; min-width:0; }
+.file-name-editor [data-name-suffix] { font-weight:600; color:var(--ink-2); }
 /* 附件传输：进度星轨与满额替换选择。 */
 .upload-progress {
   flex: 1 0 100%; width: 100%; min-width: 0; box-sizing: border-box;
@@ -3092,6 +3102,13 @@ body {
 .account-card h1 { font-size:24px; margin:0; color:#47362a; }
 .account-card p,.account-card small { margin:0; font-size:13px; line-height:1.7; color:#887462; }
 .account-card label { display:flex; flex-direction:column; gap:8px; font-weight:600; font-size:14px; }
+.account-card [hidden], .pm-security [hidden] { display:none !important; }
+.pm-security section { margin-block:16px; padding:16px; border:1px solid #efdbc9; border-radius:16px; }
+.pm-security h3 { margin:0 0 8px; }
+.pm-security pre { white-space:pre-wrap; overflow-wrap:anywhere; user-select:all; background:#fff7e6; padding:12px; }
+.pm-security [role=status] { color:#954315; }
+.pm-security li { margin:6px 0; overflow-wrap:anywhere; }
+.account-tools[data-alert] summary::before { content:"安全提醒"; color:#ad380b; font-size:12px; }
 .account-card input { width:100%; border:1px solid #ead8c0; border-radius:12px; padding:12px 14px; background:#fff; color:#47362a; }
 .account-card input:focus { outline:2px solid #ffbb5a; outline-offset:2px; }
 .account-card .account-error { color:#b54322; min-height:20px; }

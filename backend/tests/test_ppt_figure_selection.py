@@ -18,6 +18,10 @@ from backend.config import config
 from backend.llm.client import llm_client
 
 
+from backend.tests.plugin_fixtures import installed_features
+setUpModule = installed_features('ppt')
+
+
 class FigureSelectionTests(unittest.TestCase):
     def setUp(self):
         self.client = TestClient(app)

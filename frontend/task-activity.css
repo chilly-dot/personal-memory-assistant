@@ -47,3 +47,7 @@ body[data-view="chat"] .task-activity-dialog .events-cat { display:none; }
   body[data-view="chat"] .chat-agent-toolbar { flex-wrap:wrap; gap:6px; }
 }
 @media(prefers-reduced-motion:reduce) { .task-activity-dialog,.task-activity-dialog .events-panel { animation:none; transition:none; } }
+
+.chat-receipt{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-top:10px;padding-top:9px;border-top:1px solid #daead0;color:#397025;font-size:13px;font-weight:600}
+.chat-receipt .sb-btn{min-height:34px;color:#466537}
+.chat-receipt .sb-btn[hidden]{display:none}

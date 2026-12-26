@@ -42,6 +42,10 @@ def decision(tool, **kwargs):
     return json.dumps({'tool': tool, 'reason': '执行合成验证', **kwargs}, ensure_ascii=False)
 
 
+from backend.tests.plugin_fixtures import installed_features
+setUpModule = installed_features('career')
+
+
 class ExecutionTests(unittest.IsolatedAsyncioTestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()

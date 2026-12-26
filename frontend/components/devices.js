@@ -1,3 +1,4 @@
+import {initDataCenter} from './data-center.js';
 // Device permissions never reuse the account password or model credentials.
 export function initDevices() {
   const root = document.getElementById('device-settings');
@@ -13,10 +14,11 @@ export function initDevices() {
     if (!response.ok) throw new Error(typeof data.detail === 'string' ? data.detail : '设备操作失败');
     return data;
   };
+  const refreshCenter=initDataCenter(root,api);
   const act = async (button, fn) => {
     button.disabled = true;
     try { await fn(); } catch (error) { status.textContent = error.message; }
-    finally { button.disabled = false; }
+    finally { button.disabled = false; refreshCenter?.(); }
   };
   async function refresh() {
     const data = await api('');
@@ -26,7 +28,7 @@ export function initDevices() {
       const name = document.createElement('strong'); name.textContent = device.name;
       const info = document.createElement('p');
       const expired = device.expires * 1000 <= Date.now();
-      info.textContent = `${device.state === 'revoked' ? '已撤销' : expired ? '已过期' : ({pending:'等待核对',approved:'已授权待办同步'}[device.state] || '未知状态')} · 最近连接：${device.last_seen ? new Date(device.last_seen * 1000).toLocaleString() : '暂无'}`;
+      info.textContent = `${device.state === 'revoked' ? '已撤销' : expired ? '已过期' : ({pending:'等待核对',approved:device.workspace?'已授权资料同步':'已授权待办同步'}[device.state] || '未知状态')} · 范围：${device.workspace?'待办、记忆、饮食草稿、体重、提醒和所选通知':'待办读写'} · 最近连接：${device.last_seen ? new Date(device.last_seen * 1000).toLocaleString() : '暂无'}`;
       row.append(name, info);
       if (device.state === 'pending' && !expired) {
         const label = document.createElement('label'); label.textContent = '输入手机上显示的6位验证码 ';
@@ -37,7 +39,7 @@ export function initDevices() {
         button.addEventListener('click', () => act(button, async () => {
           if (!/^\d{6}$/.test(input.value)) throw new Error('请填写手机显示的6位验证码');
           await api(`/${device.id}/approve`, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({verification:input.value})});
-          status.textContent = '设备已授权，仅能读取和修改当前账号的待办。'; await refresh();
+          status.textContent = device.workspace?'已按显示范围授权当前账号资料同步，不包含模型密钥或终端执行。':'设备已授权，仅能读取和修改当前账号的待办。'; await refresh();
         }));
         row.append(label, button);
       }
@@ -59,6 +61,10 @@ export function initDevices() {
     status.textContent = '配对码5分钟有效，只能使用一次；请仅交给你自己的设备。手机申请后，刷新列表并核对验证码。';
   }));
   root.querySelector('[data-device-refresh]').addEventListener('click', event => act(event.currentTarget, refresh));
+  root.querySelector('[data-device-workspace-invite]')?.addEventListener('click',event=>act(event.currentTarget,async()=>{
+    invitation=await api('/workspace-invitations',{method:'POST'});code.textContent=invitation.code;code.hidden=false;
+    status.textContent='资料共享配对码5分钟有效；批准时请核对设备名称、验证码和资料范围。';
+  }));
   document.querySelector('[data-sblock="devices"]')?.addEventListener('click', () => refresh().catch(e => { status.textContent = e.message; }));
   // Codes are not stored in localStorage or diagnostic logs.
   setInterval(() => {

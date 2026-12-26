@@ -5,7 +5,7 @@ const colors={category:'#e9a33d',topic:'#68a28e',entity:'#9b84bb',tag:'#92a66c',
 const short=(text,n=14)=>text.length>n?text.slice(0,n)+'…':text;
 
 export function renderGraph(container,data,focus) {
-  if(!data.nodes.length) { container.innerHTML='<div class="lib-empty"><b>这里还没有记忆关系</b><span>添加记忆，或调整类别和搜索条件。</span></div>'; return; }
+  if(!data.nodes.length) { container.innerHTML='<div class="lib-empty"><b>这里还没有记忆关系</b><span>添加记忆，或调整类别和搜索条件。</span><button type="button" class="sb-btn" data-workspace-go="atlas">查关联路径</button></div>'; return; }
   const degree={}; for(const e of data.edges) { degree[e.source]=(degree[e.source]||0)+1; degree[e.target]=(degree[e.target]||0)+1; }
   // Overview shows shared hubs; focusing reveals every factual link of that neighborhood.
   const nodes=data.nodes.filter(n=>n.kind==='memory'||data.focus||n.kind==='category'||degree[n.id]>1);
@@ -20,7 +20,7 @@ export function renderGraph(container,data,focus) {
     n.x=cx+Math.cos(a)*(center?440+ring*190:340+ring*190); n.y=cy+Math.sin(a)*(center?350+ring*140:290+ring*140); });
   let x0=Math.min(...nodes.map(n=>n.x))-120, y0=Math.min(...nodes.map(n=>n.y))-65;
   let width=Math.max(...nodes.map(n=>n.x))-x0+120,height=Math.max(...nodes.map(n=>n.y))-y0+65;
-  container.innerHTML=`<div class="memory-network"><div class="memory-network-main"><div class="memory-network-tools"><div><strong>${data.focus?'这块记忆的关联网络':'记忆关系总览'}</strong><small>${data.visible_memories} / ${data.total_memories} 块记忆${data.truncated?' · 还有更多，可搜索或筛选':''}</small></div><div class="agent-actions"><button class="sb-btn" data-zoom="in" aria-label="放大图谱">＋</button><button class="sb-btn" data-zoom="out" aria-label="缩小图谱">−</button><button class="sb-btn" data-zoom="fit">适应</button>${data.focus?'<button class="sb-btn" data-overview>总览</button>':''}</div></div>
+  container.innerHTML=`<div class="memory-network"><div class="memory-network-main"><div class="memory-network-tools"><div><strong>${data.focus?'这块记忆的关联网络':'记忆关系总览'}</strong><small>${data.visible_memories} / ${data.total_memories} 块记忆${data.truncated?' · 还有更多，可搜索或筛选':''}</small></div><div class="agent-actions"><button type="button" class="sb-btn" data-workspace-go="atlas">查关联路径</button><button class="sb-btn" data-zoom="in" aria-label="放大图谱">＋</button><button class="sb-btn" data-zoom="out" aria-label="缩小图谱">−</button><button class="sb-btn" data-zoom="fit">适应</button>${data.focus?'<button class="sb-btn" data-overview>总览</button>':''}</div></div>
     <svg class="memory-network-svg" viewBox="${x0} ${y0} ${width} ${height}" role="group" aria-label="记忆图谱，可拖动背景、滚轮缩放，点击或用键盘选择记忆块">
     ${edges.map(e=>{const a=byId.get(e.source),b=byId.get(e.target);return `<g class="memory-link ${e.kind==='conflict'?'conflict':''}"><line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}"/>${data.focus&&nodes.length<25?`<text x="${(a.x+b.x)/2}" y="${(a.y+b.y)/2-5}">${kinds[e.kind]||esc(e.kind)}</text>`:''}</g>`;}).join('')}
     ${nodes.map(n=>{ const chosen=n.id===data.focus, memory=n.kind==='memory', w=memory?(chosen?240:170):110, h=memory?(chosen?94:60):38, color=memory?(CATEGORY_META[n.category]||CATEGORY_META.other).color:colors[n.kind]||'#b8a69a';

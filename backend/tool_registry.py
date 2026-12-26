@@ -23,6 +23,7 @@ class ReplyInput(BaseModel):
     source_ids: list[str] = Field(default_factory=list, max_length=50,
         description='答复引用的完整source_id或已获取URL；文件ID、resource_id、文件名都不是source_id；citations已填时可留空')
     citations: list[CitationInput] = Field(default_factory=list,max_length=20,description='回答文件中的事实时附上结论与逐字引文，优先使用解析结果evidence中的定位来源ID')
+    file_ids: list[str] = Field(default_factory=list,max_length=20,description='本次最终交付的真实resource_id；只能选择实际检索结果，不能用文件名或编造ID，系统会补上受权限保护的下载链接')
 
 
 @dataclass(frozen=True)

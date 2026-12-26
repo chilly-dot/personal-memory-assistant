@@ -65,7 +65,8 @@ def impacts(db, item):
     primary = source('memory', item.model_dump(mode='json'))
     for row in db.read('todos'):
         if row.get('status') != 'pending': continue
-        exact = row.get('memory_id') == item.id or row.get('id') == item.metadata.get('todo_id')
+        exact = (row.get('memory_id') == item.id or row.get('id') == item.metadata.get('todo_id')
+                 or item.id in row.get('reference_memory_ids', ()))
         possible = related(primary, source('todo', row))
         if exact or possible:
             todos.append({'relation': 'linked' if exact else 'possible', 'item': row,

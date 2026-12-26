@@ -128,8 +128,7 @@ class TodoAttachmentTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(memory_api.EntryRequest(text="记忆", attachments=attachments).attachments), 10)
         with self.assertRaises(ValidationError):
             TodoInput(title="附件过多", attachments=attachments + [eleventh])
-        with self.assertRaises(ValidationError):
-            chat_api.ChatRequest(text="创建待办", attachments=attachments + [eleventh])
+        self.assertEqual(len(chat_api.ChatRequest(text="创建待办", attachments=attachments + [eleventh]).attachments),11)
         with self.assertRaises(ValidationError):
             memory_api.EntryRequest(text="记忆", attachments=attachments + [eleventh])
         with self.assertRaises(HTTPException) as import_limit:

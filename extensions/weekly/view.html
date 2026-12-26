@@ -1,0 +1,20 @@
+<section id="view-weekly" class="view" hidden>
+  <div class="pw pw-weekly">
+    <header class="pw-hero">
+      <div><h1>个人周报</h1><p>从这一周的记录中，看看哪些事有了进展。</p></div>
+      <img src="/static/assets/stats-reference/header-cat.png" alt="">
+      <a class="pw-export pw-primary" download>导出周报</a>
+    </header>
+    <div class="pw-bar pw-period">
+      <div><button data-act="prev" aria-label="上一周">‹</button>
+        <input type="date" aria-label="选择日期" min="1900-01-01">
+        <button data-act="next" aria-label="下一周">›</button>
+        <button data-act="today">本周</button>
+      </div>
+      <div role="group" aria-label="统计周期"><button data-act="window" data-id="calendar">自然周</button>
+        <button data-act="window" data-id="rolling">过去 7 天</button><button data-act="refresh">刷新</button></div>
+    </div>
+    <div class="pw-totals"></div>
+    <div class="pw-content" aria-live="polite"></div>
+  </div>
+</section>

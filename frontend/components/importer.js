@@ -7,6 +7,7 @@
 
 import { esc, toast, CATEGORY_META, CATEGORIES, fileIcon, fmtSize } from './ui.js';
 import { uploadFormData, uploadProgressHTML } from './file-upload.js?v=pm13';
+import {reviewFileName} from './file-naming.js';
 
 let drafts = [];        // {category, title, text, event_time, tags, _selected, _attachments?}
 let parsing = false;
@@ -168,6 +169,13 @@ async function parseFileArchive(files) {
       });
       clearUploadProgress();
       const fresh = (j.drafts || []).map(d => ({ ...d, _attachments: d.attachments || [], _selected: true }));
+      for(const draft of fresh){
+        for(let i=0;i<draft._attachments.length;i++){
+          const file=draft._attachments[i];
+          try {draft._attachments[i]=await reviewFileName(file);}catch {warnings.push('原件已保存，可稍后在文件资料中核对名称');}
+        }
+        draft.attachments=draft._attachments;
+      }
       drafts.push(...fresh);
       added += fresh.length;
       if (Array.isArray(j.warnings)) warnings.push(...j.warnings.map(String));

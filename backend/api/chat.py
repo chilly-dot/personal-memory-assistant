@@ -30,7 +30,7 @@ router = APIRouter()
 
 class ChatRequest(BaseModel):
     text: str
-    attachments: list[Attachment] = Field(default_factory=list, max_length=MAX_ATTACHMENTS)
+    attachments: list[Attachment] = Field(default_factory=list)
     replace_file_ids: list[str] = Field(default_factory=list, max_length=MAX_ATTACHMENTS)
     replace_todo_id: str | None = None
 
@@ -133,7 +133,7 @@ async def _handle_file_message(text: str, attachments: list[Attachment], source_
 @router.post("/chat", response_model=ChatResponse)
 async def chat(req: ChatRequest):
     try:
-        attachments = canonicalize_attachments(req.attachments)
+        attachments = canonicalize_attachments(req.attachments,limit=None)
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
     # 1. 写 working（用户输入）
@@ -221,4 +221,6 @@ async def chat(req: ChatRequest):
 
 @router.get('/chat/history')
 async def chat_history():
-    return [item.model_dump() for item in await working_memory.list_all()]
+    import asyncio
+    from .attachments import display_items
+    return await asyncio.to_thread(display_items,[item.model_dump() for item in await working_memory.list_all()])

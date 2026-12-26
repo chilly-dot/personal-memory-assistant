@@ -17,6 +17,10 @@ from backend.todos import TodoItem
 from backend.runtime_paths import account_scope, DATA_DIR
 
 
+from backend.tests.plugin_fixtures import installed_features
+setUpModule = installed_features('career', 'ppt')
+
+
 class LegacyMigrationTests(unittest.TestCase):
     def test_equivalent_root_paths_keep_containment_checks(self):
         from backend.api.legacy import _regular
@@ -125,7 +129,8 @@ class LegacyMigrationTests(unittest.TestCase):
         item,todo = self.seed()
         self.client.post('/api/todos',json={'title':'Current todo'})
         self.client.post('/api/memory/entry',json={'text':'Current memory','category':'project'})
-        result = self.migrate(categories=['memory','todos'])
+        with patch('backend.plugins.states', return_value={}):
+            result = self.migrate(categories=['memory','todos'])
         self.assertEqual(result.status_code,200,result.text)
         self.assertEqual(len(self.client.get('/api/todos').json()),2)
         with account_scope(self.identity):

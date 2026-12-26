@@ -8,6 +8,7 @@ from fastapi import APIRouter, HTTPException, Query
 
 from .attachments import canonicalize_attachments
 from ..memory import semantic_memory
+from ..memory.schema import MAX_ATTACHMENTS
 from ..todo_memory import cleanup_unreferenced_files, sync_todo_memory
 from ..todos import TodoInput, TodoPatch, TodoConflict, is_overdue, todo_store
 from ..daily_reminders import daily_reminders, ReminderConflict
@@ -17,7 +18,10 @@ from ..todos import local_now
 from pydantic import BaseModel, Field
 
 
+from .memory_todos import router as memory_links_router
+
 router = APIRouter()
+router.include_router(memory_links_router)
 log = logging.getLogger(__name__)
 
 
@@ -74,7 +78,7 @@ async def apply_todo_update(item_id,patch,*,origin):
         raise HTTPException(404, "待办不存在")
     try:
         if "attachments" in patch.model_fields_set:
-            patch.attachments = canonicalize_attachments(patch.attachments or [])
+            patch.attachments = canonicalize_attachments(patch.attachments or [],limit=max(MAX_ATTACHMENTS,len(before.attachments)))
         item = todo_store.update(item_id, patch,origin=origin)
     except TodoConflict as exc:
         raise HTTPException(409,{'message':str(exc),'current':exc.current}) from exc
@@ -92,8 +96,11 @@ async def apply_todo_update(item_id,patch,*,origin):
 
 
 @router.post("/todos/{item_id}/complete")
-def complete_todo(item_id: str):
-    result = todo_store.complete(item_id)
+def complete_todo(item_id: str, expected_revision: int | None = None):
+    try:
+        result = todo_store.complete(item_id, expected_revision=expected_revision)
+    except TodoConflict as exc:
+        raise HTTPException(409, '待办已变更，请核对后再完成') from exc
     if not result:
         raise HTTPException(404, "待办不存在")
     completed, following = result

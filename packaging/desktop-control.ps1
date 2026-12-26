@@ -4,21 +4,32 @@
     [switch]$AllowLegacy,
     [string]$LegacyWindowTitle = '个人记忆助手'
 )
-# Exit codes: 0 = exited/not running; 2 = cancelled/unsafe/unavailable.
+# Return a reason code, never a control token or raw response.
 # No process killing: both paths let the old application's own loop exit.
 $ErrorActionPreference = 'Stop'
 try {
+    # Windows PowerShell x86 cannot always read the path of an x64 process.
+    if ([Environment]::Is64BitOperatingSystem -and -not [Environment]::Is64BitProcess) {
+        $native = Join-Path $env:WINDIR 'Sysnative\WindowsPowerShell\v1.0\powershell.exe'
+        $forward = @('-AppHome',$AppHome,'-AppExe',$AppExe,'-LegacyWindowTitle',$LegacyWindowTitle)
+        if ($AllowLegacy) { $forward += '-AllowLegacy' }
+        & $native -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $PSCommandPath @forward
+        exit $LASTEXITCODE
+    }
     $recordPath = Join-Path $AppHome 'port.json'
-    if (-not (Test-Path -LiteralPath $recordPath)) { exit 2 }
-    $record = Get-Content -LiteralPath $recordPath -Raw | ConvertFrom-Json
+    if (-not (Test-Path -LiteralPath $recordPath)) { exit 10 }
+    $record = Get-Content -LiteralPath $recordPath -Raw -Encoding UTF8 | ConvertFrom-Json
     $expectedExe = [IO.Path]::GetFullPath($AppExe)
     if ($record.control_port -and $record.token -and $record.pid) {
         $oldProcess = Get-Process -Id ([int]$record.pid) -ErrorAction SilentlyContinue
         if (-not $oldProcess) { exit 0 }
-        if (-not [string]::Equals($oldProcess.Path, $expectedExe, [StringComparison]::OrdinalIgnoreCase)) { exit 2 }
+        if (-not [string]::Equals($oldProcess.Path, $expectedExe, [StringComparison]::OrdinalIgnoreCase)) { exit 11 }
+        $listener = @(Get-NetTCPConnection -State Listen -LocalAddress '127.0.0.1' -LocalPort ([int]$record.control_port) -ErrorAction SilentlyContinue)
+        if ($listener.Count -ne 1 -or $listener[0].OwningProcess -ne $oldProcess.Id) { exit 12 }
         $uri = 'http://127.0.0.1:' + [int]$record.control_port + '/shutdown'
         $request = [Net.HttpWebRequest]::Create($uri)
         $request.Proxy = $null
+        $request.AllowAutoRedirect = $false
         $request.Method = 'POST'
         $request.ContentLength = 0
         $request.Timeout = 280000
@@ -28,14 +39,18 @@ try {
             $reader = New-Object IO.StreamReader($response.GetResponseStream(), [Text.Encoding]::UTF8)
             try { $answer = $reader.ReadToEnd() | ConvertFrom-Json } finally { $reader.Dispose() }
         } finally { $response.Dispose() }
-        if (-not $answer.ok) { exit 2 }
+        if ($answer.ok -ne $true) {
+            if ($answer.error -match '提醒|闹钟') { exit 13 }
+            if ($answer.error -match '尚未就绪|已有退出请求') { exit 14 }
+            exit 15
+        }
     } elseif ($AllowLegacy) {
         # 1.0.14 and older expose only a backend port. Verify its owner and
         # executable before sending the same stop message pystray uses itself.
         $listener = @(Get-NetTCPConnection -State Listen -LocalAddress '127.0.0.1' -LocalPort ([int]$record.port) -ErrorAction SilentlyContinue)
         if ($listener.Count -ne 1) { exit 2 }
         $oldProcess = Get-Process -Id $listener[0].OwningProcess -ErrorAction Stop
-        if (-not [string]::Equals($oldProcess.Path, $expectedExe, [StringComparison]::OrdinalIgnoreCase)) { exit 2 }
+        if (-not [string]::Equals($oldProcess.Path, $expectedExe, [StringComparison]::OrdinalIgnoreCase)) { exit 11 }
         Add-Type -TypeDefinition @'
 using System;
 using System.Text;
@@ -82,7 +97,7 @@ public static class PMLegacyWindows {
         if ($remaining.Count) { exit 2 }
         foreach ($window in $trayWindows) { [void][PMLegacyWindows]::PostMessage($window, 0x040A, [IntPtr]::Zero, [IntPtr]::Zero) }
     } else { exit 2 }
-    if (-not $oldProcess.WaitForExit(30000)) { exit 2 }
+    if (-not $oldProcess.WaitForExit(60000)) { exit 16 }
     exit 0
 } catch {
     # Never log the control token or user content to installer output.

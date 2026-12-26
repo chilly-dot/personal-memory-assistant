@@ -8,7 +8,7 @@ OUT=ROOT/'build/quality'
 REPORT=OUT/'gate.json'
 def fingerprint():
     paths=[]
-    for folder in ('backend','frontend','resume-app','scripts','qa','packaging','.github'):
+    for folder in ('backend','frontend','resume-app','scripts','qa','packaging','extensions','.github'):
         # Prune before descent: rglob visits every installed dependency even
         # when its files are discarded later, stalling checks on large trees.
         for directory, children, files in os.walk(ROOT/folder, followlinks=False):
@@ -20,7 +20,7 @@ def fingerprint():
                     ('frontend','resume'),('packaging','assets'),('resume-app','dist')}]
             for name in files:
                 p=base/name
-                if p.is_file() and p.suffix in {'.py','.js','.mjs','.cjs','.ts','.vue','.css','.html','.json','.png','.gif','.svg','.woff2','.txt','.ps1','.iss','.yml','.yaml'}:paths.append(p)
+                if p.is_file() and p.suffix in {'.py','.js','.mjs','.cjs','.ts','.vue','.css','.html','.json','.png','.gif','.svg','.woff2','.txt','.ps1','.iss','.yml','.yaml','.pmplugin'}:paths.append(p)
     h=hashlib.sha256()
     for p in sorted(paths):h.update(p.relative_to(ROOT).as_posix().encode());h.update(p.read_bytes())
     model=Path(os.environ.get('PM_TEAM_MODEL_DIR') or ROOT/'models/team-e5')
@@ -35,15 +35,32 @@ def fingerprint():
             with p.open('rb') as stream:h.update(hashlib.file_digest(stream,'sha256').digest())
     return h.hexdigest()
 
+SHARDS = ('backend-1','backend-2','backend-3','backend-4')
+SUITES = ('ui',*SHARDS,'evaluations','retrieval','ranking')
+
+
+def group(name, fast_checks):
+    if name in fast_checks:return 'ui'
+    if name=='backend':return 'backend'
+    if name in ('team-rank-stability','team-vector-cache','team-reranker','team-concurrency'):return 'ranking'
+    if name.startswith('team-'):return 'retrieval'
+    return 'evaluations'
+
+
 def main():
-    parser=argparse.ArgumentParser();parser.add_argument('--verify-existing',action='store_true');args=parser.parse_args()
+    parser=argparse.ArgumentParser()
+    parser.add_argument('--verify-existing',action='store_true')
+    parser.add_argument('--suite', choices=('all',*SUITES), default='all')
+    args=parser.parse_args()
+    # Partial reports cannot authorize a release build, even on a shared runner.
+    report=REPORT if args.suite=='all' else OUT/f'gate-{args.suite}.json'
     OUT.mkdir(parents=True,exist_ok=True)
     if args.verify_existing:
         value=json.loads(REPORT.read_text(encoding='utf-8'))
-        if value.get('status')!='passed' or value.get('source_sha256')!=fingerprint():raise SystemExit('Release blocked: missing/failed/stale quality gate. Run scripts/quality_gate.py again.')
+        if value.get('suite')!='all' or value.get('status')!='passed' or value.get('source_sha256')!=fingerprint():raise SystemExit('Release blocked: missing/failed/stale quality gate. Run scripts/quality_gate.py again.')
         print('Quality gate matches current sources');return
-    result={'status':'running','source_sha256':fingerprint(),'checks':[],'paid_model_calls':False}
-    def save():REPORT.write_text(json.dumps(result,indent=2),encoding='utf-8')
+    result={'suite':args.suite,'status':'running','source_sha256':fingerprint(),'checks':[],'paid_model_calls':False}
+    def save():report.write_text(json.dumps(result,indent=2),encoding='utf-8')
     save()
     npm=shutil.which('npm.cmd' if sys.platform=='win32' else 'npm')
     node=shutil.which('node')
@@ -80,6 +97,17 @@ def main():
     # All checks and the final whole-source fingerprint remain mandatory.
     fast_checks={'markdown','resume-output','ai-worker','resume-build','visual','todo-alarm-ui','proactive-ui','assistant-avatar-ui'}
     steps=[step for step in steps if step[0] in fast_checks]+[step for step in steps if step[0] not in fast_checks]
+    if args.suite in SHARDS:
+        # Keep whole modules (and their setUpModule/tearDownModule) together.
+        modules=sorted(p.stem for p in (ROOT/'backend/tests').glob('test*.py'))
+        selected=modules[SHARDS.index(args.suite)::len(SHARDS)]
+        if not selected:raise RuntimeError('Empty backend partition')
+        result.update(modules=selected, discovered_modules=len(modules))
+        env['PYTHONPATH']=os.pathsep.join([str(ROOT/'backend/tests'),str(ROOT)])
+        steps=[('backend',[sys.executable,'-m','unittest','-v',*selected])]
+    elif args.suite!='all':
+        steps=[step for step in steps if group(step[0],fast_checks)==args.suite]
+        if not steps:raise RuntimeError('Empty quality suite')
     try:
         from backend.team_semantic import available
         if not available():raise RuntimeError('Install backend/requirements-semantic.txt and run scripts/prepare_team_semantic.py before the full quality gate')
@@ -91,11 +119,11 @@ def main():
             with (OUT/(name+'.log')).open('w',encoding='utf-8') as log:
                 # The full fixed large-corpus RAG check took 2239s on the prior
                 # verified release. Give it a bounded hour; keep all thresholds.
-                completed=subprocess.run(command,cwd=ROOT,env=env,stdout=log,stderr=log,timeout=3600 if name=='team-rag' else 1800)
+                completed=subprocess.run(command,cwd=ROOT,env=env,stdout=log,stderr=log,timeout=5400 if name=='backend' else 3600 if name=='team-rag' else 1800)
             result['checks'].append({'name':name,'passed':completed.returncode==0,'seconds':round(time.monotonic()-start,2)});save()
             if completed.returncode:raise RuntimeError(name+' failed; see build/quality/'+name+'.log')
         if result['source_sha256']!=fingerprint():raise RuntimeError('Source files changed during tests; rerun the gate')
-        result['status']='passed';save();print('All quality checks passed',flush=True)
+        result['status']='passed';save();print(f'Quality checks passed ({args.suite})',flush=True)
     except BaseException:
         result['status']='failed';save();raise
     finally:temporary.cleanup()

@@ -7,7 +7,7 @@ from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field
 
-from .. import conversation_agent as agent, job_agent as jobs, skills
+from .. import conversation_agent as agent, agent_store as jobs, skills
 from ..config import config
 from .. import server_mode
 
@@ -123,7 +123,9 @@ async def create(payload:StartInput):
 async def _create(payload,request_id=None):
     cfg=config.get_llm_cfg()
     if not cfg.get('base_url') or not cfg.get('api_key'):
-        raise HTTPException(400,'请先在设置中配置文字模型')
+        from .. import chat_records
+        if not chat_records.can_local(payload.model_dump()):
+            raise HTTPException(400,'请先在设置中配置文字模型')
     try:
         if request_id:
             from ..agent_start_requests import digest
@@ -146,6 +148,18 @@ async def list_tasks():
             pass
     rows = visible
     return {'tasks':[{k:t[k] for k in ('id','input','status','created_at','updated_at','reply','error')} for t in rows]}
+
+
+@router.post('/tasks/{identity}/undo-record')
+async def undo_record(identity:str):
+    from .. import chat_records
+    store,task=get_task(identity)
+    if task['status']!='completed' or not task.get('chat_record',{}).get('undoable'):
+        raise HTTPException(409,'这次对话没有可撤销的记录')
+    result=await asyncio.to_thread(chat_records.undo,identity)
+    task['chat_record']['undone']=True
+    store.save(task)
+    return result
 
 
 @router.get('/tasks/{identity}')
@@ -215,6 +229,10 @@ async def approve(identity:str,payload:ApprovalInput):
         raise HTTPException(409,'当前没有等待批准的操作，请刷新记录')
     if any(key[0]==str(store.path.resolve()) for key in jobs.ACTIVE):
         raise HTTPException(409,'当前账号已有 Agent 正在执行')
+    if payload.approve and task['pending']['tool'] in ('commit_resume','generate_ppt'):
+        from ..plugins import agent_plugins
+        if ('career' if task['pending']['tool']=='commit_resume' else 'ppt') not in agent_plugins():
+            raise HTTPException(403,'请先启用相应插件并授予 AI 调用权限')
     if task['pending'].get('category_proposal'):
         if payload.arguments is not None or payload.draft is not None:
             raise HTTPException(422, '分类确认不接受修改记忆内容，请先同意或拒绝')
@@ -311,6 +329,7 @@ async def continue_task(identity:str,payload:ContinueInput):
     task['pending']=None
     agent.agent_safety.reset(task)
     task.pop('retry_failures',None);task.pop('retry_pause',None)
+    task.pop('image_read_failures',None)
     if not task.get('budget_locked'):
         task.pop('ai_budget', None)  # Routine continuations keep their original shared cap.
     launch(store,task)

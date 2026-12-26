@@ -643,7 +643,12 @@ async def execute(task, tool, args, *, read_limit=8000):
         if resource is None:
             resource = (file_resources.register_attachment(args['file_id'],path=path) if args['file_id']
                         else file_resources.register_path(task,path))
-        from . import document_evidence
+        from . import document_evidence, file_metadata
+        if path.suffix.lower() in file_metadata.IMAGE_SUFFIXES:
+            from .agent_images import read_resource
+            if not resource or args.get('path'):
+                raise ValueError('读图请使用已上传的图片附件编号')
+            return await read_resource(task, resource, args['offset'])
         document = await asyncio.to_thread(document_evidence.extract,path)
         if args.get('query'):
             terms=[t.casefold() for t in re.split(r'[\s,，/|]+',args['query']) if t][:8]
@@ -654,7 +659,7 @@ async def execute(task, tool, args, *, read_limit=8000):
         if resource and (file_resources.status(resource)!='available' or file_resources.get(resource['id'])['version']!=resource['version']):
             raise ValueError('读取期间文件版本发生变化，请重新查找后读取')
         if not text.strip():
-            raise ValueError('没有可抽取的文字；扫描PDF和图片暂不支持OCR')
+            raise ValueError('没有可抽取的文字，扫描PDF请先将相关页面作为图片上传')
         return {'source': args.get('resource_id') or args['file_id'] or str(path),
                 **({'file_id':args['file_id']} if args['file_id'] else {}),
                 **({'resource_id':resource['id'],'version':resource['version']} if resource else {}),
@@ -691,7 +696,7 @@ DEFINITIONS = [
     ('copy_file', '复制单个文件至尚不存在的目标文件；源和目标均须在授权目录', TransferInput, 'confirm'),
     ('move_file', '移动单个文件至尚不存在的目标文件，执行前确认源和目标', TransferInput, 'confirm'),
     ('make_directory', '创建一个新目录；父目录须已存在，执行前确认', PathInput, 'confirm'),
-    ('parse_document', '解析PDF、DOCX、XLSX/XLSM、PPTX、CSV或文本，支持授权路径或当前账号附件file_id；无OCR', DocumentInput, 'read'),
+    ('parse_document', '解析PDF、DOCX、XLSX/XLSM、PPTX、CSV或文本。图片附件可用file_id或resource_id读取画面与文字，优先用read_image', DocumentInput, 'read'),
     ('run_python', '执行Python计算、数据处理或文件转换；显示完整代码供逐次确认，本机用户权限；输出保存到PSNMORY_WORKSPACE可下载', PythonInput, 'execute'),
     ('run_powershell', '执行PowerShell命令；显示完整命令供逐次确认，使用本机用户权限；指定cwd须为授权目录', ShellInput, 'execute'),
     ('date_calculate', '计算当前日期时间、相对日期、时差和工作日；默认UTC+8，工作日仅周一至周五及用户提供的假期/补班', DateInput, 'read'),

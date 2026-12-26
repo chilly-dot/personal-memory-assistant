@@ -20,6 +20,7 @@ test('archive budget warning preserves drafts, escapes text and stops uploading 
     const ui = 'data:text/javascript;base64,' + Buffer.from(await readFile(new URL('../components/ui.js', import.meta.url), 'utf8')).toString('base64');
     let source = await readFile(new URL('../components/importer.js', import.meta.url), 'utf8');
     source = source.replace("'./ui.js'", JSON.stringify(ui))
+      .replace("'./file-naming.js'",JSON.stringify(new URL('../components/file-naming.js',import.meta.url).href))
       .replace(/import \{ uploadFormData, uploadProgressHTML \} from .*?;/, 'const uploadFormData = globalThis.syntheticArchiveUpload; const uploadProgressHTML = () => "";');
     source += '\nexport {parseFileArchive, commit}; export const archiveDrafts = () => drafts;';
     const module = await import('data:text/javascript;base64,' + Buffer.from(source).toString('base64'));

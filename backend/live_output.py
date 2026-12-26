@@ -6,13 +6,13 @@ def begin(task,store=None):
     while len(buffers)>20:buffers.pop(next(iter(buffers)))
     from .stream_journal import preview
     if store is None:
-        from .job_agent import TaskStore
+        from .agent_store import TaskStore
         store=TaskStore()
     preview(store,task,{'reasoning':task.get('reasoning',''),'answer':''},reset=True)
 def update(task,value,baseline,store=None):
     buffers[task['id']]={'reasoning':(baseline+value['reasoning'])[-64000:],'answer':value['answer'][-64000:],'round':task['calls']}
     from .stream_journal import preview
     if store is None:
-        from .job_agent import TaskStore
+        from .agent_store import TaskStore
         store=TaskStore()
     preview(store,task,value,baseline)

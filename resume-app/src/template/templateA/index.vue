@@ -181,7 +181,7 @@ watch(
 <style scoped>
 @font-face {
   font-family: 'zql';
-  src: url('./zql.woff2') format('woff2')
+  src: url('@/assets/fonts/zql.woff2') format('woff2')
 }
 
 .resume-container {

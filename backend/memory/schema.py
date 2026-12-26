@@ -81,7 +81,8 @@ class MemoryItem(BaseModel):
     category: Optional[str] = None
     tags: List[str] = Field(default_factory=list)
     event_time: Optional[str] = None
-    attachments: List[Attachment] = Field(default_factory=list, max_length=MAX_ATTACHMENTS)
+    # Chat can retain an entire batch. Manual forms enforce their own limits.
+    attachments: List[Attachment] = Field(default_factory=list)
 
     # ---- 引擎生命周期字段 ----
     created_at: int = Field(default_factory=now_ms)

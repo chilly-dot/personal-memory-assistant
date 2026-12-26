@@ -12,6 +12,10 @@ from backend.goals import GoalService,CreateGoal,GoalInput
 DAY=date(2026,12,15)
 def ms(day):return int(datetime.fromisoformat(day).replace(tzinfo=LOCAL_TZ).timestamp()*1000)
 
+from backend.tests.plugin_fixtures import installed_features
+setUpModule = installed_features('diet')
+
+
 class RoutineTests(unittest.TestCase):
     def setUp(self):
         self.temp=tempfile.TemporaryDirectory();self.service=RoutineService(Path(self.temp.name));self.db=self.service.db

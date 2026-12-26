@@ -464,7 +464,7 @@ def _run_node_renderer(spec: DeckSpec, pdir: Path) -> Path:
     _atomic_write_json(spec_path, json.loads(spec.model_dump_json()))
     out_path = pdir / "deck.pptx"
     fig_dir = pdir / ASSETS_DIRNAME
-    bundled_node = Path(__file__).resolve().parents[2] / "tools" / "node" / "node.exe"
+    bundled_node = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parents[2])) / "tools" / "node" / "node.exe"
     node_cmd = str(bundled_node) if bundled_node.is_file() else "node"
     cmd = [node_cmd, str(assets_dir / "deck_renderer.js"), str(spec_path), str(out_path), str(fig_dir)]
     creationflags = getattr(subprocess, "CREATE_NO_WINDOW", 0)

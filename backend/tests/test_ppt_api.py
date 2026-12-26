@@ -33,6 +33,10 @@ def _client() -> TestClient:
     return TestClient(app, raise_server_exceptions=False)
 
 
+from backend.tests.plugin_fixtures import installed_features
+setUpModule = installed_features('ppt')
+
+
 class SpecTests(unittest.TestCase):
     """规格模型与校验。"""
 

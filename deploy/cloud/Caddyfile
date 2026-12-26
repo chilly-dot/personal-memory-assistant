@@ -1,0 +1,27 @@
+{$PM_DOMAIN} {
+    encode zstd gzip
+    request_body {
+        max_size 128MB
+    }
+    header {
+        Strict-Transport-Security "max-age=31536000"
+        X-Content-Type-Options "nosniff"
+        Referrer-Policy "same-origin"
+        Permissions-Policy "geolocation=(), camera=(), microphone=()"
+        -Server
+    }
+    @private_docs path /docs /docs/* /redoc /openapi.json
+    handle @private_docs {
+        respond 404
+    }
+    handle_path /downloads/* {
+        root * /srv/mobile
+        header Content-Disposition "attachment"
+        file_server
+    }
+    handle {
+        reverse_proxy app:8000 {
+            flush_interval -1
+        }
+    }
+}

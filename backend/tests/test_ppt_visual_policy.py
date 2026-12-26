@@ -16,6 +16,10 @@ from backend.pptgen.spec import Outline, OutlineSlide, DeckSpec, DeckSlide
 from backend.pptgen.visual_policy import auto_budget, improve_visuals
 
 
+from backend.tests.plugin_fixtures import installed_features
+setUpModule = installed_features('ppt')
+
+
 class VisualPolicyTests(unittest.TestCase):
     def originals(self,count):
         return [{'file':f'original-{i}.png','source':'paper.txt','figure_number':str(i+1),

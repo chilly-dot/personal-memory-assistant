@@ -256,6 +256,20 @@ async def _file_draft(filename: str, raw: bytes, att: dict) -> dict:
             from ..ocr import ocr_image
             ocr = await ocr_image(raw)
             if ocr:
+                # Reuse this already-paid OCR result for future photo searches.
+                # OCR document dates never become photo capture dates.
+                if att.get('resource_id'):
+                    try:
+                        from .. import file_resources as resources,file_metadata as annotations
+                        row=resources.get(att['resource_id'])
+                        with annotations.LOCK.instance():
+                            value=annotations.index_local(row)
+                            value.update(title=ocr['title'][:80],visual_description=ocr['text'][:1200],
+                                         tags=ocr['tags'][:8],description_source='vision_model',content_sha256=row.get('sha256'))
+                            annotations.write(row,value)
+                        att.update(resources.public(row))
+                    except (ValueError,OSError):
+                        log.warning('OCR search index pending; original retained')
                 await bus.publish({
                     "type": "import.stage",
                     "memory_type": None, "storage_tier": None,
